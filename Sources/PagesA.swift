@@ -145,7 +145,7 @@ struct DropZone: View {
 enum HomeCard: String, CaseIterable, Identifiable {
     case usage = "Plan usage", now = "Now", ask = "Quick box", switches = "Switches", levels = "Sound and brightness"
     var id: String { rawValue }
-    static var possible: [HomeCard] { allCases.filter { $0 != .usage } }
+    static var possible: [HomeCard] { allCases.filter { $0 != .usage || UsageStore.shared.known } }
     var on: Bool { let h = Prefs.shared.hiddenCards; return self == .ask && Prefs.d.object(forKey: "hiddenCards") == nil ? !AccountStore.shared.on : !h.contains(rawValue) }
     func set(_ v: Bool) {
         var h = Prefs.shared.hiddenCards; if Prefs.d.object(forKey: "hiddenCards") == nil, AccountStore.shared.on { h.insert(HomeCard.ask.rawValue) }
@@ -156,6 +156,7 @@ struct HomePage: View {
     @ObservedObject private var prefs = Prefs.shared
     @ObservedObject private var accounts = AccountStore.shared
     @ObservedObject private var ask = AskStore.shared
+    @ObservedObject private var usage = UsageStore.shared
     var body: some View {
         let all = accounts.list, cards = HomeCard.possible.filter(\.on)
         VStack(spacing: 10) {

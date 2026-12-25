@@ -18,7 +18,7 @@ enum Tab: String, CaseIterable, Identifiable {
     static var left: [Tab] { let s = shown; return Array(s.prefix((s.count + 1) / 2)) }
     static var right: [Tab] { let s = shown; return Array(s.dropFirst((s.count + 1) / 2)) }
     /// Claude's pages only exist for people who use Claude.
-    var possible: Bool { self != .usage && (![.claude, .helper].contains(self) || AccountStore.shared.on) }          // plan limits would need the Claude sign-in, which belongs to Claude's own apps only
+    var possible: Bool { self == .usage ? UsageStore.shared.known : ![.claude, .helper].contains(self) || AccountStore.shared.on }
     var about: String {
         switch self {
         case .home: return "Everything at a glance"; case .claude: return "Your chats, and a box to ask"; case .helper: return "Talk, and it uses your Mac"; case .usage: return "How much of your plan is left"; case .music: return "What's playing"
@@ -86,7 +86,7 @@ final class NotchModel: ObservableObject {
     func unmount() { if phase != .open { mounted = false } }
     private var suggested: Tab { !ChatStore.shared.needing.isEmpty && Tab.shown.contains(.claude) ? .claude : Tab.shown[0] }
     private func warm() {
-        ControlStore.shared.refresh(); UsageStore.shared.fetch(); TokenStore.shared.update(); ChatStore.shared.refresh(); Live.shared.remood()
+        ControlStore.shared.refresh(); UsageStore.shared.fetch(force: true); TokenStore.shared.update(); ChatStore.shared.refresh(); Live.shared.remood()
     }
     func close() {
         guard phase == .open, !prompting else { return }

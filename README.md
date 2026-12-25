@@ -76,6 +76,7 @@ Blinky reads the window in front, decides the steps with your own Claude, and ca
 - **Notes:** a notepad that turns into a teleprompter right under the camera.
 - **Mac:** processor, memory, network, battery, and the apps using the most memory.
 - **Claude:** every Claude Code chat on this Mac, and a box that asks Claude or does small things directly, such as `timer 10`, `volume 40` or `23*7`. This page also needs Claude Code.
+- **Plan usage:** how much of your 5-hour and weekly Claude limits is left, and whether you'll run out early. The numbers come from Claude's own `/usage` command, which costs nothing.
 
 You choose which pages you see.
 
@@ -98,7 +99,7 @@ You choose which pages you see.
 ![Diagram: Blinky, the claude tool and the panel run on your Mac. Your words, name, window text and sometimes a picture go to Claude, speech goes to Apple only if your Mac can't handle your language, and weather or currency questions go to public services](docs/fig/what-leaves-your-mac.svg)
 
 - **No account, no tracking, no server of ours.** The app opens no network ports.
-- **Your Claude sign-in stays with Claude.** Blinkline starts the `claude` tool that is already on your Mac. It never asks for your password, and it has no code that reads or stores your sign-in.
+- **Your Claude sign-in stays with Claude.** Blinkline starts the `claude` tool that is already on your Mac. It never asks for your password, and it has no code that reads or stores your sign-in. The plan usage numbers come from that same tool.
 - **What Blinky sends to Claude:** what you said, your name as set on this Mac, the text of the window in front, and, when text isn't enough, a picture of your screen. Password managers are cut out of the picture. Pictures are kept in memory for a minute at most.
 - **When Blinky looks:** only when you talk to it, or while it works on a task you gave it. For a longer task it checks one window for the words it waits for, also when it isn't listening.
 - **What the ask box sends to Claude:** your question, or a file from the shelf when you ask about it. It can't run or change anything.

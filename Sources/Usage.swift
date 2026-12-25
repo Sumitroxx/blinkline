@@ -51,9 +51,40 @@ final class UsageStore: ObservableObject {
     func schedule() {
         timer?.invalidate(); timer = every(Double(Prefs.shared.minutes * 60)) { [weak self] in self?.fetch() }
     }
+    /// The accounts whose numbers are known. Without any, the usage page and card stay away.
+    var known: Bool { Account.all.contains { !self[$0].limits.isEmpty } }
+    /// Claude's own command tells the limits with /usage, which costs nothing. This app never sees or opens a sign-in.
     func fetch(force: Bool = false) {
-        // Left empty on purpose: asking for plan limits needs the Claude sign-in, and that belongs to Claude's own apps only.
+        guard !Helper.testing, !busy, AccountStore.shared.on, let exe = Paths.claude, Date().timeIntervalSince(lastFetch) > (force ? 120 : 600) else { return }
+        let at = UsageStore.places(Account.all.map(\.name)) { Paths.exists(Paths.home + "/" + $0) }; busy = true; lastFetch = Date(); ask(Account.all.filter { at[$0.name] != nil }, at, exe)
     }
+    /// One account after the other, so it stays light.
+    private func ask(_ l: [Account], _ at: [String: String], _ exe: String) {
+        guard let a = l.first, let folder = at[a.name] else { busy = false; save(); return }
+        var e = ["USAGECARD_SKIP": "1"]; if !folder.isEmpty { e["CLAUDE_CONFIG_DIR"] = Paths.home + "/" + folder }
+        run(exe, ["-p", "/usage", "--output-format", "stream-json", "--verbose", "--strict-mcp-config", "--no-session-persistence", "--tools", "", "--setting-sources", ""], env: e) { [weak self] out, _ in
+            guard let self else { return }; let got = UsageStore.report(out)
+            self.take(a, got.isEmpty ? Usage(error: "No new numbers from Claude") : Usage(limits: got, updated: Date())); self.ask(Array(l.dropFirst()), at, exe)
+        }
+    }
+    /// Where Claude keeps each account. A folder with the account's name, such as .claude-work, is clear. The usual folder, written as "", belongs to the one account that is left. When several are left nobody can say whose it is, so none of them gets its numbers.
+    static func places(_ names: [String], _ there: (String) -> Bool) -> [String: String] {
+        var p: [String: String] = [:]
+        for n in names { var s = n.lowercased(); if s.hasPrefix("claude ") { s.removeFirst(7) }; let f = ".claude-" + s.replacingOccurrences(of: " ", with: "-"); if there(f) { p[n] = f } }
+        let left = names.filter { p[$0] == nil }; if left.count == 1 { p[left[0]] = "" }; return p
+    }
+    /// Reads the limits out of what the command wrote.
+    static func report(_ out: String) -> [Limit] {
+        for l in out.split(separator: "\n") where l.contains("\"usage_report\"") {
+            guard let o = try? JSONSerialization.jsonObject(with: Data(l.utf8)) as? [String: Any], let u = o["usage_report"] as? [String: Any], let all = (u["rate_limits"] as? [String: Any])?["limits"] as? [[String: Any]] else { continue }
+            return all.compactMap { x in
+                guard let p = (x["percent"] as? NSNumber)?.doubleValue, let k = x["kind"] as? String, k == "session" || k == "weekly_all" else { return nil }; let five = k == "session"
+                return Limit(key: five ? "five_hour" : "seven_day", title: five ? "5-hour" : "Weekly", pct: p, reset: (x["resets_at"] as? String).flatMap(when), window: five ? 18000 : 604800)
+            }
+        }
+        return []
+    }
+    private static func when(_ s: String) -> Date? { let f = ISO8601DateFormatter(); if let d = f.date(from: s) { return d }; f.formatOptions.insert(.withFractionalSeconds); return f.date(from: s) }
     static func limits(_ x: Any?) -> [Limit] {
         (x as? [[String: Any]] ?? []).compactMap { l in
             guard let k = l["key"] as? String, let t = l["title"] as? String, let p = (l["pct"] as? NSNumber)?.doubleValue else { return nil }
