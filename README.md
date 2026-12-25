@@ -6,9 +6,9 @@
 
 Free and open source, for Macs with or without a camera notch.
 
-[![Blinky hears a request and works through it, then the panel opens](docs/demo.gif)](docs/demo.mp4)
+[![Blinky does five tasks in a row: it fixes the spelling in a list, adds three items, makes the title bold, checks the weather and sets a timer](docs/blinky.gif)](docs/blinky.mp4)
 
-*Illustration: the app's own interface, drawn with sample data. Not a live recording. [Watch the 40-second film](docs/demo.mp4), without sound.*
+*A real screen recording: five tasks, one take, normal speed. The tasks were typed; you can also say them. [Watch it as a video](docs/blinky.mp4), without sound.*
 
 ## Two features in one app
 
@@ -60,9 +60,13 @@ Blinky reads the window in front, decides the steps with your own Claude, and ca
 
 **You stay in charge.** Blinky asks before it sends, pays, deletes or changes a permission. It never types passwords. Move the mouse and it waits. `Esc` stops it.
 
-**It isn't perfect.** In one morning's log of an earlier version, 51 of 69 requests were done. It recognizes buttons by their labels, so it can miss one. Watch it while it works, and don't leave it alone with anything important.
+**It isn't perfect.** In one morning's log of an earlier version, 51 of 69 requests were done. It recognizes buttons by their labels, so it can miss one. The five tasks in the recording above were filmed three times, and all 15 got done. In two of those takes it first made the whole list bold, noticed, undid it and then did it right. Watch it while it works, and don't leave it alone with anything important.
 
 ## 2. The panel
+
+[![Blinky works on a request, then the panel opens and shows its pages](docs/demo.gif)](docs/demo.mp4)
+
+*Illustration: the app's own interface, drawn with sample data. Not a live recording. [Watch the 40-second film](docs/demo.mp4), without sound.*
 
 - **Closed, it's one line.** Grey means quiet, gliding means Claude is working, amber means a chat needs you, green means a chat is done.
 - **Music:** artwork, a scrubber, and a button that jumps to the tab or app that's playing.
