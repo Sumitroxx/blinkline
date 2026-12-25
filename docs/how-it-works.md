@@ -2,7 +2,7 @@
 
 *Mechanisms, measurements and failures of a voice-driven computer-use agent*
 
-This is Blinky, the voice helper in [Blinkline](../README.md), a macOS app in the notch area of the screen. It takes spoken requests and carries them out in other apps, with the user's real pointer and keyboard. It has about 9,400 lines of Swift in 40 files and is built without Xcode and without packages. By my count, 23 of the files with about 4,400 lines are the agent and its tests.
+This is Blinky, the voice helper in [Blinkline](../README.md), a macOS app in the notch area of the screen. It takes spoken requests and carries them out in other apps, with the user's real pointer and keyboard. It has about 9,600 lines of Swift in 41 files and is built without Xcode and without packages. By my count, 23 of the files with about 4,400 lines are the agent and its tests.
 
 The model is reached through the `claude` command line tool. It runs as one long child process and exchanges JSON lines with the app over two pipes. On the same pipes the app is also the tool server that the model calls, by the Model Context Protocol (MCP). So no port is open. A request that can mean only one thing on the current screen is carried out without the model.
 
@@ -306,7 +306,7 @@ The first action of a normal sentence then comes 1.60 s after the last sound, ag
 <details>
 <summary><b>A guess as the model reads it</b></summary>
 
-The text around the words is written by `send()` (Helper.swift:646). Every uncertainty of the pipeline is passed on in plain language, and the model has a cheap way to say no.
+The text around the words is written by `send()` (Helper.swift:652). Every uncertainty of the pipeline is passed on in plain language, and the model has a cheap way to say no.
 
 ```text
 open the shopping list and
@@ -409,7 +409,7 @@ The direct way would be the Messages API over HTTPS. It gives full control over 
 
 Two other ways to offer the tools were judged by their documentation and not tried. An MCP server over stdio [is started by its client](https://modelcontextprotocol.io/specification/2025-06-18/basic/transports), so it would need another channel to the app that holds the permissions. A server on localhost would be a port that can click and type. Its calls would also travel apart from the fragments they were written in, and [acting on an unfinished plan](#the-plan-overtakes-its-own-request) depends on their order.
 
-The flags turn a coding agent into an engine that can use only what the app offers ([documentation](https://code.claude.com/docs/en/cli-reference), Helper.swift:1218):
+The flags turn a coding agent into an engine that can use only what the app offers ([documentation](https://code.claude.com/docs/en/cli-reference), Helper.swift:1309):
 
 ```text
 claude -p --model … --effort low --verbose --include-partial-messages
@@ -455,7 +455,7 @@ cli> {"type":"stream_event",…}                      from here on the new one
 
 *Reconstructed from the code, the test double and the [source of the public SDK](https://github.com/anthropics/claude-agent-sdk-python/blob/main/src/claude_agent_sdk/_internal/query.py). `…` marks content left out. I found no specification of the control envelope.*
 
-**Interrupting without waiting.** The last four lines hold a trap. An interrupted turn still ends with its own `result`, and [the documentation](https://code.claude.com/docs/en/agent-sdk/python) tells callers to drain it before the next question. The app counts instead. Each interrupt adds 1 to `skip`, and each `result` takes 1 away. While `skip` is above zero, events are ignored and tool calls refused (Helper.swift:1309). If no `result` comes within 2.5 s, the process is replaced.
+**Interrupting without waiting.** The last four lines hold a trap. An interrupted turn still ends with its own `result`, and [the documentation](https://code.claude.com/docs/en/agent-sdk/python) tells callers to drain it before the next question. The app counts instead. Each interrupt adds 1 to `skip`, and each `result` takes 1 away. While `skip` is above zero, events are ignored and tool calls refused (Helper.swift:1400). If no `result` comes within 2.5 s, the process is replaced.
 
 **Repeating only while nothing can have happened.** Before the first event of an answer no step can have run. After it, a repeat could click twice. A watchdog checks twice a second:
 
@@ -481,7 +481,7 @@ The second connection gets a summary of what came before and the whole screen. I
 <details>
 <summary><b>The complete MCP server</b> in one <code>switch</code>, and the 20 tools</summary>
 
-It needs no library, no port and no thread. A notification has no id, yet the envelope around it still needs an answer (Helper.swift:1294).
+It needs no library, no port and no thread. A notification has no id, yet the envelope around it still needs an answer (Helper.swift:1385).
 
 ```swift
 case "control_request":
@@ -562,7 +562,7 @@ Token counts predict the wait badly. The 90 lines are 1,890 tokens and cost no m
 
 **Choosing instead of repeating.** I also sent each request to two or three connections that were already quick and took the first answer. That gave medians of 1.11 to 1.13 s, against 1.14 to 1.16 s for one of them alone. Write the time of a request as *C* + *E*, where *C* belongs to the connection and *E* to the single request. [Hedging](https://www.barroso.org/publications/TheTailAtScale.pdf) takes the minimum over *E*, and that pays off where *E* has a long tail. Here *C* varies by up to a second and stays. So the choice is made once per connection. Hedging has kept one job, the second copy after 5 s without a first event.
 
-In a quiet moment the app opens three processes and asks each three questions with a one-word answer (`pick()`, Helper.swift:394). The first answer is dropped, and the slower of the other two counts. The app changes over only if that takes at most 88 % of the current time. The log shows three candidates and the connection in use, in seconds to the first sign of an answer:
+In a quiet moment the app opens three processes and asks each three questions with a one-word answer (`pick()`, Helper.swift:395). The first answer is dropped, and the slower of the other two counts. The app changes over only if that takes at most 88 % of the current time. The log shows three candidates and the connection in use, in seconds to the first sign of an answer:
 
 ```text
 connections: 0.74 0.93 0.71, now 2.37
@@ -601,7 +601,7 @@ A step runs as soon as its own closing brace has arrived. At that moment the too
 
 The [documented way](https://platform.claude.com/docs/en/agents-and-tools/tool-use/fine-grained-tool-streaming) is to collect the fragments and parse when the block closes. Then the first click waits for the last word of the plan. A tolerant parser is no way out. [One in a public SDK](https://github.com/anthropics/anthropic-sdk-typescript/blob/main/src/_vendor/partial-json-parser/parser.ts) drops an unfinished number and closes the object, so `{"do":"click","n":4` becomes `{"do":"click"}`. [Another](https://gregale.dev/articles/openai-streaming-tool-calls-partial-arguments) kept the number, and a refund of 1,250 dollars became 1.25.
 
-The model is told to put every step it already knows into one tool, `do`, whose argument is a list. A scanner counts brackets outside of strings, byte by byte, and hands out only complete objects (`scan()`, Helper.swift:1323):
+The model is told to put every step it already knows into one tool, `do`, whose argument is a list. A scanner counts brackets outside of strings, byte by byte, and hands out only complete objects (`scan()`, Helper.swift:1414):
 
 | Fragment | What the app can use |
 |---|---|
@@ -615,7 +615,7 @@ The model is told to put every step it already knows into one tool, `do`, whose 
 
 *The cut points are an example. The right column was computed with a port of the scanner.*
 
-A `Plan` object stands in for the missing request. It holds the position, the first failure and an empty slot for the reply. If step 1 fails while step 3 is still being written, the error waits there for its request. When the call arrives, `act()` checks that what was done is the beginning of what was asked (Helper.swift:783):
+A `Plan` object stands in for the missing request. It holds the position, the first failure and an empty slot for the reply. If step 1 fails while step 3 is still being written, the error waits there for its request. When the call arrives, `act()` checks that what was done is the beginning of what was asked (Helper.swift:847):
 
 ```swift
 if name == "do", let p = plan, p.turn == mine, !p.whole {
@@ -632,7 +632,7 @@ Without the comparison, a changed plan would go on at the old position. The same
 
 ![The plan overtakes its own request. The click and the first letters happen while the tool call is still being written](fig/plan-overtakes.svg)
 
-**Typing into an open string.** The scanner also reports a step whose text isn't finished. Two statements complete the document and leave the rest to the normal parser (`typing()`, Helper.swift:1342):
+**Typing into an open string.** The scanner also reports a step whose text isn't finished. Two statements complete the document and leave the rest to the normal parser (`typing()`, Helper.swift:1433):
 
 ```swift
 if let u = t.range(of: #"\\u[0-9a-fA-F]{0,3}$"#, options: .regularExpression) {
@@ -749,11 +749,11 @@ Written down, the machine has eight invariants. 27 of the 60 defects from a [rev
 - *Symptom.* The user interrupts while text is being typed. After that no request can act until the app is restarted.
 - *Evidence.* Found in review. There is no log of it.
 - *Mechanism.* On an interruption the permit stays with the step under way, which returns it when it ends. The typing loop ended without doing so. Two safety nets failed with it. Escape went through the same function. The watchdog stood still, because it doesn't count while a tool call is with the app.
-- *Repair.* `leave()` on all three early exits of the loop (Helper.swift:825).
+- *Repair.* `leave()` on all three early exits of the loop (Helper.swift:889).
 - *Left open.* No test reaches the loop. A permit object that returns itself when it is destroyed would rule out the whole class.
 
 <details>
-<summary><b>The two releases that belong together</b> (Helper.swift:552 and 825)</summary>
+<summary><b>The two releases that belong together</b> (Helper.swift:554 and 889)</summary>
 
 The condition in `drop()` is right only because `leave()` exists.
 
@@ -851,7 +851,7 @@ Four other projects reported modifiers that stay down in 2026, in [May](https://
 **A touch by the user holds the app back.** While the app works, a monitor compares the process number in each event with the app's own. After a foreign click, a key or 14 points of movement the app holds still, until 0.85 s after the last touch. It looks before each step, each 8 ms frame of the pointer's path and each piece of text.
 
 <details>
-<summary><b>One step in the order of its checks</b> (Helper.swift:874)</summary>
+<summary><b>One step in the order of its checks</b> (Helper.swift:961)</summary>
 
 1. Does the step belong to the current request? If `turn` has changed, nothing is touched.
 2. Was exactly this step tried on exactly this screen before the last look? Then it is refused. Arrows, Tab, Space and Delete are exempt, because repeating them is normal.
@@ -868,7 +868,7 @@ Four other projects reported modifiers that stay down in 2026, in [May](https://
 <details>
 <summary><b>Lending the stop key out</b>, telling the user from the app, and the curves of motion</summary>
 
-Releasing the hot key alone isn't enough. Without the flag `lent`, the next change of state would take it back in the middle (Helper.swift:768):
+Releasing the hot key alone isn't enough. Without the flag `lent`, the next change of state would take it back in the middle (Helper.swift:832):
 
 ```swift
 private func lendEsc(_ mine: Bool) {
@@ -885,7 +885,7 @@ private func grabEsc(_ on: Bool) {
 }
 ```
 
-One field of the event tells a person from the app. A path under 14 points is no takeover (Helper.swift:511):
+One field of the event tells a person from the app. A path under 14 points is no takeover (Helper.swift:512):
 
 ```swift
 guard let self, let c = e.cgEvent else { return }
@@ -1059,13 +1059,15 @@ Everything else is done without a question, against the rule of [fail-safe defau
 
 *Vague* and *talk* leave the question open. *Change* and *new request* answer no, and the sentence is handled as a request. After 90 s the question itself counts as a no. With two common voice stacks, an "ok" spoken over the agent became an agreement [in 5 of 30 test calls](https://arxiv.org/html/2611.19118v1).
 
+**A task that goes on by itself gets no extra rights, and a few more questions.** It wakes when the words it waited for appear, or go away. In such a round nobody has just spoken, so an earlier "send it" no longer counts. In another assistant's chat, an answer that agrees to something ("yes", "go ahead", "push it") needs your yes too, and so do buttons such as "Yes" or "Approve". When nobody answers, nothing is done and the task waits. It never starts while you type, use the mouse or are away behind a locked screen. `Goal.swift` holds these limits, outside the model's reach.
+
 <a name="i-yes"></a>
 **Incident: a yes for something else**
 
 - *Symptom.* A confirmed key lands in another app, or a message goes out without a question.
 - *Evidence.* Found in review.
 - *Mechanism.* A question stays open while the user thinks. The stored step knew what to do and nothing about where. Meanwhile another app came to the front, or the text changed. An old "typed" also counted as approval for a new message. This is [time of check against time of use](https://cwe.mitre.org/data/definitions/367.html).
-- *Repair.* App and text are stored with the question and compared after the yes (Helper.swift:952, below). Since the frozen copy the control is compared as well.
+- *Repair.* App and text are stored with the question and compared after the yes (Helper.swift:1017, below). Since the frozen copy the control is compared as well.
 - *Left open.* A yes to a question that the model itself asked is bound to neither app nor text.
 
 ```swift
@@ -1272,7 +1274,7 @@ As far as the records show, no automated layer found one of these first. They ca
 - **Somebody else's yes.** A clear "yes" from the next desk answers a question about money.
 - **Drawn content.** A canvas has no names. It needs pictures, and `Guard` has no label to judge there.
 - **A quick way that fails slowly.** One "open" took 7.40 s, because the quick way needed 5 s to fail. I found no repair for that in the frozen source.
-- **Long tasks.** A task ends after 40 steps, and each round sends the whole window again.
+- **Long tasks.** A round ends after 40 steps, and each round sends the whole window again. A longer task may take 30 rounds and 6 hours, and ends after three failed tries. It isn't kept when the app quits, and it needs the watched window to stay open at the same chat or tab.
 - **Flags without a lock.** The time of the user's last touch and the flag for the microphone in use are shared between threads without a lock. By Swift's rules that is a data race (found by reading).
 - **Another Mac.** Everything was measured on one. Second displays and other keyboard layouts are untested, and the next macOS can change every private function.
 

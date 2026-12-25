@@ -190,15 +190,19 @@ final class Watch: NSObject, ObservableObject, SCStreamOutput, SCStreamDelegate 
 
     // MARK: tell me when
 
-    struct Wait: Identifiable { let id = UUID(); let window: AXUIElement; let app: String, words: String, gone: Bool, say: String, until: Date; var place: (title: String, page: String); var there = 0 }
+    struct Wait: Identifiable { let id = UUID(); var task: UUID?; let window: AXUIElement; let app: String, words: String, gone: Bool, say: String, until: Date; var place: (title: String, page: String); var there = 0 }
     @Published private(set) var waits: [Wait] = []
     private var clock: Timer?
     /// Keeps an eye on one window and speaks up when some words appear in it, or go away.
-    func tell(_ w: AXUIElement, _ app: String, _ words: String, gone: Bool, say: String, minutes: Double) {
-        waits.append(Wait(window: w, app: app, words: words.lowercased(), gone: gone, say: say, until: Date().addingTimeInterval(max(1, min(240, minutes)) * 60), place: Hands.place(of: w))); if waits.count > 5 { waits.removeFirst() }
+    func tell(_ w: AXUIElement, _ app: String, _ words: String, gone: Bool, say: String, minutes: Double, task: UUID? = nil) {
+        if let task { waits.removeAll { $0.task == task } }          // a task waits for one thing at a time
+        waits.append(Wait(task: task, window: w, app: app, words: words.lowercased(), gone: gone, say: say, until: Date().addingTimeInterval(max(1, min(240, minutes)) * 60), place: Hands.place(of: w))); if waits.count > 5 { waits.remove(at: waits.firstIndex { $0.task == nil } ?? 0) }
         if clock == nil { clock = Timer.scheduledTimer(withTimeInterval: 2.5, repeats: true) { [weak self] _ in self?.tick() } }
     }
     func drop(_ id: UUID) { waits.removeAll { $0.id == id }; if waits.isEmpty { clock?.invalidate(); clock = nil } }
+    func drop(task: UUID) { waits.filter { $0.task == task }.forEach { drop($0.id) } }
+    /// Tells you, or lets the task go on that waited for it.
+    private func over(_ w: Wait, _ why: Goal.Why, _ say: String, _ more: String) { drop(w.id); if let t = w.task { Helper.shared.woke(t, why) } else { Helper.shared.announce(say, more) } }
     private var reading = false
     /// Another tab is in front in that window. A chat may change its title or its address while it answers, but not both.
     static func elsewhere(_ a: (title: String, page: String), _ b: (title: String, page: String)) -> Bool { a.title != b.title && a.page != b.page }
@@ -209,11 +213,11 @@ final class Watch: NSObject, ObservableObject, SCStreamOutput, SCStreamDelegate 
             DispatchQueue.main.async { guard let self else { return }; self.reading = false
                 for (id, seen, place) in r {
                     guard let i = self.waits.firstIndex(where: { $0.id == id }) else { continue }; let w = self.waits[i]; if !Watch.elsewhere(w.place, place) { self.waits[i].place = place }
-                    if Date() > w.until { self.drop(id); Helper.shared.announce("Still waiting for it", "I stopped watching \(w.app)"); continue }
+                    if Date() > w.until { self.over(w, .late, "Still waiting for it", "I stopped watching \(w.app)"); continue }
                     switch seen {
-                    case .gone: self.drop(id); Helper.shared.announce("That window was closed", w.app)
+                    case .gone: self.over(w, .closed, "That window was closed", w.app)
                     case .unsure: self.waits[i].there = 0
-                    case .yes, .no: if (seen == .yes) != w.gone { self.waits[i].there += 1; if self.waits[i].there >= (w.gone ? 2 : 1) { self.drop(id); Helper.shared.announce(w.say, w.app) } } else { self.waits[i].there = 0 }
+                    case .yes, .no: if (seen == .yes) != w.gone { self.waits[i].there += 1; if self.waits[i].there >= (w.gone ? 2 : 1) { self.over(w, .came, w.say, w.app) } } else { self.waits[i].there = 0 }
                     }
                 }
             }

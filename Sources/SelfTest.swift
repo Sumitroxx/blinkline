@@ -127,6 +127,29 @@ enum SelfTest {
         let q = Reroute.ask("2026-12-22 21:36:06 [info] Emitted tool permission request 00000000-5555-6666-7777-888888888888 for Bash in session \(id)")
         check("a question is seen at once", q?.0 == id && q?.1 == "Bash" && Reroute.ask("LocalSessions.setFocusedSession: sessionId=\(id)") == nil)
         check("no click, no jump", Reroute.step("[warn] Session \"\(id)\" not found after session load; skipping", &f) == nil)
+        // a task that goes on by itself
+        do {
+            var g = Goal("get the other chat to finish the release notes", until: "the notes are in the chat"), n = 0; g.wait("Claude", "Stop response", then: "read the answer")
+            if case .go(let t) = g.next(.came) { check("it goes on with the whole story", t.contains("release notes") && t.contains("read the answer") && t.contains("no new message") && g.phase == .working) } else { check("it goes on with the whole story", false) }
+            func goes(_ w: Goal.Why, at d: Date = Date()) -> Bool { if case .go = g.next(w, now: d) { return true }; return false }
+            check("two failed tries, then the third ends it", goes(.late) && goes(.closed) && !goes(.broke)); g = Goal("x", until: "y"); check("good news doesn't wipe out failed tries", goes(.late) && goes(.came) && goes(.late) && goes(.came) && !goes(.late))
+            g = Goal("x", until: "y"); check("a way that failed counts too", g.failed("a") == nil && g.failed("b") == nil && g.failed("c") != nil); check("your go on starts the count again", goes(.asked) && g.fails == 0)
+            g = Goal("x", until: "y"); check("ending too early is pushed twice", goes(.unfinished) && goes(.unfinished) && !goes(.unfinished))
+            g = Goal("x", until: "y"); while n < 99, goes(.came) { n += 1 }; check("never more than \(Goal.most) rounds", n == Goal.most); g = Goal("x", until: "y"); check("never longer than \(Int(Goal.hours)) hours", !goes(.came, at: Date().addingTimeInterval(Goal.hours * 3600 + 9)))
+            for i in 0..<20 { g.tell("step \(i)") }; check("the story stays short", g.story.count == 8 && g.story.last == "step 19")
+        }
+        for u in ["stop", "stop the task", "okay stop it please", "never mind", "stop watching the chat", "bas karo", "रुको"] { check("ends the task: \(u)", Goal.word(u) == .off) }
+        for u in ["go on", "please continue", "carry on with the task", "keep going"] { check("goes on: \(u)", Goal.word(u) == .on) }
+        for u in ["stop the music", "open the bus stop page", "continue the story in Notes", "cancel my order", "go on YouTube", "don't stop"] { check("not about the task: \(u)", Goal.word(u) == nil) }
+        func own(_ s: String, _ l: String, _ d: String = "", _ app: String = "Claude", _ url: String = "") -> Bool { Goal.asks(s, l, draft: d, app: app, url: url) != nil }
+        for d in ["Yes, go ahead", "ok", "1", "Please push it to main", "You can publish the repo", "make the repo public", "delete the old release", "haan", "approved"] { check("alone it doesn't agree: \(d)", own("key", "return", d) && own("key", "cmd+enter", d)) }
+        for d in ["Use the blue one", "The file is called notes.md", "Please also add a test for that", "What does the error say?"] { check("alone it may answer: \(d)", !own("key", "return", d)) }
+        check("an empty Return can say yes there", own("key", "return") && own("key", "1") && own("key", "y") && !own("key", "shift+return", "yes") && !own("key", "down"))
+        check("also on the web", own("key", "return", "yes", "Brave Browser", "https://claude.ai/chat/1") && !own("key", "return", "yes", "Brave Browser", "https://notclaude.ai.example.com"))
+        check("elsewhere Return is as before", !own("key", "return", "yes bank", "Safari", "https://example.com"))
+        for l in ["Yes, and don't ask again", "Approve plan", "2. Yes", "Run", "Create PR", "Allow once"] { check("alone it doesn't press: \(l)", own("click", l)) }
+        for l in ["New chat", "Copy", "Scroll to bottom", "Expand"] { check("alone it may press: \(l)", !own("click", l)) }
+        check("yes is yes in every app", own("click", "Yes", "", "Notes") && own("click", "Confirm order", "", "Safari") && !own("click", "Continue", "", "Safari"))
         func g(_ n: String, _ app: String = "Brave Browser", _ url: String = "https://example.com", role: String = "button", secure: Bool = false, bundle: String = "x") -> Guard.Say { Guard.click(n, role, secure: secure, app: app, bundle: bundle, url: url) }
         func asks(_ s: Guard.Say) -> Bool { if case .ask = s { return true }; return false }
         func never(_ s: Guard.Say) -> Bool { if case .never = s { return true }; return false }

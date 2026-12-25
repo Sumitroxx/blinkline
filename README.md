@@ -56,6 +56,8 @@ Blinky reads the window in front, decides the steps with your own Claude, and ca
 
 ![Flowchart: you speak, words become text, a simple command runs at once and anything else goes to your own Claude, every step passes a safety check, risky steps ask you first, then Blinky looks again until the task is done](docs/fig/how-blinky-works.svg)
 
+**It can finish longer tasks.** Ask Blinky to get another chat to do a job, and it waits for the reply, answers and goes on until the job is done. It gives up after three failed tries, 30 rounds or six hours, and it still asks before anything risky.
+
 **You stay in charge.** Blinky asks before it sends, pays, deletes or changes a permission. It never types passwords. Move the mouse and it waits. `Esc` stops it.
 
 **It isn't perfect.** In one morning's log of an earlier version, 51 of 69 requests were done. It recognizes buttons by their labels, so it can miss one. Watch it while it works, and don't leave it alone with anything important.
@@ -94,7 +96,7 @@ You choose which pages you see.
 - **No account, no tracking, no server of ours.** The app opens no network ports.
 - **Your Claude sign-in stays with Claude.** Blinkline starts the `claude` tool that is already on your Mac. It never asks for your password, and it has no code that reads or stores your sign-in.
 - **What Blinky sends to Claude:** what you said, your name as set on this Mac, the text of the window in front, and, when text isn't enough, a picture of your screen. Password managers are cut out of the picture. Pictures are kept in memory for a minute at most.
-- **When Blinky looks:** only when you talk to it, or while it watches a task you gave it.
+- **When Blinky looks:** only when you talk to it, or while it works on a task you gave it. For a longer task it checks one window for the words it waits for, also when it isn't listening.
 - **What the ask box sends to Claude:** your question, or a file from the shelf when you ask about it. It can't run or change anything.
 - **Your voice** is turned into text on your Mac when macOS supports that for your language. If not, Apple's speech service does it.
 - **Weather and currency** questions go to open-meteo.com and open.er-api.com, with just the place or the currency.

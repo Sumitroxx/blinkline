@@ -136,6 +136,7 @@ struct HelperPage: View {
 struct LearnedCard: View {
     @ObservedObject private var l = Learn.shared
     @ObservedObject private var w = Watch.shared
+    @ObservedObject private var h = Helper.shared
     @Local private var open = false
     @Local private var sure = false
     private var sum: String {
@@ -151,7 +152,11 @@ struct LearnedCard: View {
                 if l.ready + l.lessons.count + l.slips.count > 0 { Chip(sure ? "Sure?" : "Forget", on: sure, tint: .hot) { if sure { l.forgetAll(); Helper.shared.newRules(); sure = false } else { sure = true; after(3) { sure = false } } } }
             }
             if open { ForEach(l.lessons.reversed().prefix(30)) { x in row("lightbulb.fill", LearnedCard.say(x) + (x.own ? " (found by itself)" : ""), Color(hex: 0xFFB340)) { l.forget(x.id); Helper.shared.newRules() } } }
-            ForEach(w.waits) { x in row("eye.fill", "Watching \(x.app): \(x.gone ? "until “\(x.words)” is gone" : "for “\(x.words)”")", Color(hex: 0x3D9BFF)) { w.drop(x.id) } }
+            if let g = h.goal {
+                row("arrow.triangle.2.circlepath", g.label, Color(hex: 0x3D9BFF)) { h.endGoal("Stopped the task") }
+                if g.phase == .held { Chip("Go on", icon: "play.fill", on: true) { NotchModel.shared.close(); h.resumeGoal() } }
+            }
+            ForEach(w.waits.filter { $0.task == nil }) { x in row("eye.fill", "Watching \(x.app): \(x.gone ? "until “\(x.words)” is gone" : "for “\(x.words)”")", Color(hex: 0x3D9BFF)) { w.drop(x.id) } }
         }.padding(.horizontal, 14).padding(.vertical, 10).card(18)
     }
     private func row(_ i: String, _ t: String, _ c: Color, _ f: @escaping () -> Void) -> some View {
