@@ -132,7 +132,7 @@ final class Health: ObservableObject {
     let ram = ProcessInfo.processInfo.physicalMemory
     private var timer: Timer?, users = 0
     private var ticks: (Double, Double) = (0, 0), net: (UInt64, UInt64) = (0, 0), at = Date(), spent: [Int32: UInt64] = [:]
-    private let queue = DispatchQueue(label: "notch.health", qos: .utility)
+    private let queue = DispatchQueue(label: "blinkline.health", qos: .utility)
     private let base: Double = { var t = mach_timebase_info(); mach_timebase_info(&t); return Double(t.numer) / Double(t.denom) / 1e9 }()
 
     func begin() { users += 1; guard timer == nil else { return }; sample(); timer = every(2) { [weak self] in self?.sample() } }

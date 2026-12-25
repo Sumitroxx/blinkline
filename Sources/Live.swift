@@ -1,5 +1,5 @@
 // Live: what the closed notch shows. Short moments (a chat finished, volume, charger) and ongoing things
-// (timer, a render, music). Any script can add its own with the `notch` command.
+// (timer, a render, music). Any script can add its own with the `blinkline` command.
 import AppKit
 import SwiftUI
 
@@ -23,7 +23,7 @@ final class Live: ObservableObject {
     private var jobs: [String: (Peek, Date)] = [:], order: [String] = []
     private var moodUntil = Date.distantPast, forced: Mood?
     private var inbox: FileWatch?, offset: UInt64 = 0, renderDir: FileWatch?
-    private let file = Paths.share + "/notch.jsonl"
+    private let file = Paths.share + "/blinkline.jsonl"
 
     func start() {
         let P = Prefs.shared
@@ -118,9 +118,9 @@ final class Live: ObservableObject {
     func changed() {
         var p: Peek?
         let F = FocusStore.shared, M = MediaStore.shared
-        if Helper.shared.active, !Helper.shared.idle { p = Peek(id: "helper", title: "Helper", mood: .focused) }
+        if Helper.shared.active, !Helper.shared.idle { p = Peek(id: "helper", title: "Blinky", mood: .focused) }
         else if let s = showing { p = s.0 }
-        else if Helper.shared.idle { p = Peek(id: "helper", title: "Helper", mood: .curious) }          // a small sign that it is listening
+        else if Helper.shared.idle { p = Peek(id: "helper", title: "Blinky", mood: .curious) }          // a small sign that it is listening
         else if F.active { p = Peek(id: "timer", icon: .ring, tint: F.resting ? .good : Color(hex: 0xFF9F0A), mood: F.paused != nil ? .sleepy : .focused, clock: true) }
         else if let k = order.last, let j = jobs[k] { p = j.0 }
         else if M.now.playing, Prefs.shared.peekMusic { p = Peek(id: "music", icon: .art, tint: Color(nsColor: M.tint), mood: .groove, wave: true) }
@@ -136,7 +136,7 @@ final class Live: ObservableObject {
     func feel(_ m: Mood, _ s: Double) { forced = m; moodUntil = Date().addingTimeInterval(s); remood(); after(s + 0.05) { [weak self] in self?.remood() } }
     func sparkle() { if !Move.calm { burst += 1 } }
 
-    // MARK: the `notch` command, and renders started with render-run
+    // MARK: the `blinkline` command, and renders started with render-run
 
     private func read() {
         guard let h = FileHandle(forReadingAtPath: file) else { return }

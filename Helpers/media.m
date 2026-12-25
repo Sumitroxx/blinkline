@@ -1,4 +1,4 @@
-// notch-media: Now Playing for the notch. macOS only lets Apple-signed tools read Now Playing,
+// blinkline-media: Now Playing for the notch. macOS only lets Apple-signed tools read Now Playing,
 // so the app loads this into /usr/bin/perl (Apple's own) and talks to it over pipes.
 // stdout: one JSON line whenever something changes. stdin: toggle | next | prev | seek <sec>.
 #import <Foundation/Foundation.h>
@@ -23,10 +23,10 @@ static void work(void) {
   SetElapsed seek = (SetElapsed)dlsym(h, "MRMediaRemoteSetElapsedTime");
   Register reg = (Register)dlsym(h, "MRMediaRemoteRegisterForNowPlayingNotifications");
   Class R = NSClassFromString(@"MRNowPlayingRequest");
-  const char *own = getenv("NOTCH_SHARE");
+  const char *own = getenv("BLINKLINE_SHARE");
   NSString *dir = own ? @(own) : [NSHomeDirectory() stringByAppendingPathComponent:@".local/share/usagecard"], *file = [dir stringByAppendingPathComponent:@"nowplaying-art"];
   dispatch_semaphore_t wake = dispatch_semaphore_create(0);
-  dispatch_queue_t q = dispatch_queue_create("notch.media", DISPATCH_QUEUE_SERIAL);
+  dispatch_queue_t q = dispatch_queue_create("blinkline.media", DISPATCH_QUEUE_SERIAL);
   if (reg) reg(q);     // macOS wakes us on changes; the slow loop below is only a safety net
   for (NSString *n in @[@"kMRMediaRemoteNowPlayingInfoDidChangeNotification", @"kMRMediaRemoteNowPlayingApplicationIsPlayingDidChangeNotification", @"kMRMediaRemoteNowPlayingApplicationDidChangeNotification"])
     [NSNotificationCenter.defaultCenter addObserverForName:n object:nil queue:nil usingBlock:^(NSNotification *x) { dispatch_semaphore_signal(wake); }];

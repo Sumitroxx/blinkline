@@ -30,7 +30,7 @@ final class ChatStore: ObservableObject {
     private var marks: [String: Mark] = [:], started: [String: Double] = [:], transcripts: [String: String] = [:]
     private let events = Paths.share + "/alerts.jsonl"
     private var offset: UInt64 = 0, watch: FileWatch?, tick: Timer?, n = 0
-    private let queue = DispatchQueue(label: "notch.chats", qos: .userInitiated)
+    private let queue = DispatchQueue(label: "blinkline.chats", qos: .userInitiated)
 
     var working: [Chat] { chats.filter { $0.state == .working } }
     var needing: [Chat] { chats.filter { $0.state == .needs } }
@@ -289,7 +289,7 @@ final class ChatStore: ObservableObject {
         let e = NSAppleEventDescriptor(eventClass: AEEventClass(kInternetEventClass), eventID: AEEventID(kAEGetURL), targetDescriptor: NSAppleEventDescriptor(processIdentifier: r.processIdentifier),
                                        returnID: AEReturnID(kAutoGenerateReturnID), transactionID: AETransactionID(kAnyTransactionID))
         e.setParam(NSAppleEventDescriptor(string: "claude://code/continue?session=\(host)"), forKeyword: AEKeyword(keyDirectObject))
-        do { _ = try e.sendEvent(options: [.noReply], timeout: 3) } catch { NSLog("notch: couldn't hand over the chat link: \(error)") }
+        do { _ = try e.sendEvent(options: [.noReply], timeout: 3) } catch { NSLog("blinkline: couldn't hand over the chat link: \(error)") }
     }
     /// The chat this account had open last.
     static func lastHost(of a: Account) -> String? { let id = onScreen(a.name); return id.flatMap { known()[$0]?.host }.flatMap { $0.isEmpty ? nil : $0 } }
@@ -312,9 +312,9 @@ final class ChatStore: ObservableObject {
 /// takes you to the chat in the right app. If Claude's log ever changes, nothing breaks: clicks just behave as before.
 final class Reroute {
     static let shared = Reroute()
-    private let file = ProcessInfo.processInfo.environment["NOTCH_CLAUDE_LOG"] ?? Paths.home + "/Library/Logs/Claude/main.log"      // the variable is for testing
+    private let file = ProcessInfo.processInfo.environment["BLINKLINE_CLAUDE_LOG"] ?? Paths.home + "/Library/Logs/Claude/main.log"      // the variable is for testing
     private var watch: FileWatch?, offset: UInt64 = 0, focus: (String, Date)?, rest = Data()
-    private let queue = DispatchQueue(label: "notch.reroute", qos: .userInitiated)
+    private let queue = DispatchQueue(label: "blinkline.reroute", qos: .userInitiated)
     func start() {
         guard watch == nil, Paths.exists(file) else { return }
         offset = size; watch = FileWatch(file) { [weak self] in self?.queue.async { self?.read() } }

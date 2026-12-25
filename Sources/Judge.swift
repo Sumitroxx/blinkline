@@ -104,7 +104,7 @@ enum Judge {
             }
         }
     }
-    static let most = Double(ProcessInfo.processInfo.environment["NOTCH_MOST"] ?? "") ?? 25          // seconds for one answer. More on a busy Mac
+    static let most = Double(ProcessInfo.processInfo.environment["BLINKLINE_MOST"] ?? "") ?? 25          // seconds for one answer. More on a busy Mac
     static func run() -> Never {
         Brain.most = max(Brain.most, most); setbuf(stdout, nil); let a = CommandLine.arguments, i = a.firstIndex(of: "--judge")!, H = Helper.shared; let file = a.firstIndex(of: "--cases").map { a[$0 + 1] }, list = file.map(load) ?? Judge.list; if a.count > i + 1 { H.smart = a[i + 1] }; if a.count > i + 2 { Brain.effort = a[i + 2] }
         let only = a.count > i + 3 ? Set(a[(i + 3)...].prefix { $0 != "--cases" }.compactMap(Int.init)) : []; H.speaks = false; H.wire(); Helper.guessing = false; Helper.dryTime = 0.03; var acts: [String] = [], right = 0, asked = 0, total = 0, times: [Double] = [], t0 = Date()

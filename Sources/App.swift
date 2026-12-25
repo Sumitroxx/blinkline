@@ -61,20 +61,20 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         HotKeys.shared.add(kVK_ANSI_N, controlKey | optionKey) { NotchModel.shared.open ? NotchModel.shared.close() : NotchModel.shared.open(pinned: true) }
         HotKeys.shared.add(kVK_ANSI_L, controlKey | optionKey) { Helper.shared.toggleListening("shortcut") }
         HotKeys.shared.add(kVK_ANSI_K, controlKey | optionKey) { NotchModel.shared.open(.claude, pinned: true) }
-        if let t = ProcessInfo.processInfo.environment["NOTCH_TASK"] {            // for testing: one or more tasks, split by |
-            setbuf(stdout, nil); if ProcessInfo.processInfo.environment["NOTCH_LIVE"] != nil { Helper.shared.rehearseLive(true) }; let t0 = Date(); var last = "", todo = t.split(separator: "|").map(String.init), quiet = Date(), asked = Date()
+        if let t = ProcessInfo.processInfo.environment["BLINKLINE_TASK"] {            // for testing: one or more tasks, split by |
+            setbuf(stdout, nil); if ProcessInfo.processInfo.environment["BLINKLINE_LIVE"] != nil { Helper.shared.rehearseLive(true) }; let t0 = Date(); var last = "", todo = t.split(separator: "|").map(String.init), quiet = Date(), asked = Date()
             Timer.scheduledTimer(withTimeInterval: 0.05, repeats: true) { _ in
                 let h = Helper.shared, l = "\(h.state) \(h.line)"; if l != last { last = l; asked = Date(); print(String(format: "%.2f", Date().timeIntervalSince(t0)), l) }
                 if h.busy || h.live && !h.idle { quiet = max(quiet, Date()); if h.state == .asking, Date().timeIntervalSince(asked) > 15 { print("nobody answered, so No"); h.reply(false) } }
-                else if Date().timeIntervalSince(quiet) > (Double(ProcessInfo.processInfo.environment["NOTCH_GAP"] ?? "") ?? 3) {
+                else if Date().timeIntervalSince(quiet) > (Double(ProcessInfo.processInfo.environment["BLINKLINE_GAP"] ?? "") ?? 3) {
                     if todo.isEmpty { print("all done"); exit(0) }; let n = todo.removeFirst(); quiet = Date(); print("== \(n)")
-                    if ProcessInfo.processInfo.environment["NOTCH_LIVE"] != nil { if !h.live { h.rehearseLive(true) }; quiet = Date().addingTimeInterval(h.hearWords(n) + 1); after(Double(n.split(separator: " ").count) * 0.26) { print(String(format: "%.2f", Date().timeIntervalSince(t0)), "(last word)") } } else { h.run(n) }          // spoken word by word, or typed
+                    if ProcessInfo.processInfo.environment["BLINKLINE_LIVE"] != nil { if !h.live { h.rehearseLive(true) }; quiet = Date().addingTimeInterval(h.hearWords(n) + 1); after(Double(n.split(separator: " ").count) * 0.26) { print(String(format: "%.2f", Date().timeIntervalSince(t0)), "(last word)") } } else { h.run(n) }          // spoken word by word, or typed
                 }
             }
         }
         if !Prefs.shared.ready { after(1) { NotchModel.shared.open(.home, pinned: true); SetupStore.shared.begin(.hello, single: false) } }
         if Prefs.shared.ready, Keeper.clicked { after(1) { NotchModel.shared.open(pinned: true) } }
-        if let t = ProcessInfo.processInfo.environment["NOTCH_OPEN"] { after(1.5) { NotchModel.shared.open(Tab(rawValue: t), pinned: true) } }     // for testing
+        if let t = ProcessInfo.processInfo.environment["BLINKLINE_OPEN"] { after(1.5) { NotchModel.shared.open(Tab(rawValue: t), pinned: true) } }     // for testing
     }
     func applicationWillTerminate(_ n: Notification) { NoteStore.shared.write() }
     /// Clicking the icon while the notch is already running opens it.
@@ -92,8 +92,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         @discardableResult func add(_ t: String, to x: NSMenu, on: Bool? = nil, _ f: @escaping () -> Void) -> NSMenuItem { let i = Item(t, f); if let on { i.state = on ? .on : .off }; x.addItem(i); return i }
         func sub(_ t: String, _ f: (NSMenu) -> Void) { let i = NSMenuItem(title: t, action: nil, keyEquivalent: ""), s = NSMenu(); f(s); i.submenu = s; m.addItem(i) }
         if Helper.shared.enabled { add(Helper.shared.live ? "Stop listening" : "Start listening", to: m) { Helper.shared.toggleListening("menu") } }
-        add("Open the notch", to: m) { NotchModel.shared.open(pinned: true) }
-        add("Show the notch", to: m, on: P.island) { [weak self] in P.island.toggle(); self?.notch.apply() }
+        add("Open Blinkline", to: m) { NotchModel.shared.open(pinned: true) }
+        add("Show Blinkline", to: m, on: P.island) { [weak self] in P.island.toggle(); self?.notch.apply() }
         add("Settings", to: m) { NotchModel.shared.open(.settings, pinned: true) }
         m.addItem(.separator())
         m.addItem(.separator()); add("Quit", to: m) { NSApp.terminate(nil) }

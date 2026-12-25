@@ -6,7 +6,7 @@ enum Phase { case tucked, peek, open }
 enum Tab: String, CaseIterable, Identifiable {
     case home, claude, helper, usage, music, focus, controls, shelf, notes, mac, settings
     var id: String { rawValue }
-    var title: String { self == .mac ? "Mac" : rawValue.capitalized }
+    var title: String { self == .helper ? "Blinky" : rawValue.capitalized }
     var symbol: String {
         switch self {
         case .home: return "house.fill"; case .claude: return "bubble.left.and.text.bubble.right.fill"; case .helper: return "hand.point.up.left.fill"; case .usage: return "chart.line.uptrend.xyaxis"; case .music: return "music.note"
@@ -169,7 +169,7 @@ final class NotchController: NSObject {
         panel.isOpaque = false; panel.backgroundColor = .clear; panel.hasShadow = false; panel.hidesOnDeactivate = false; panel.isMovable = false
         panel.level = .popUpMenu; panel.becomesKeyOnlyIfNeeded = true; panel.ignoresMouseEvents = true; panel.animationBehavior = .none
         panel.contentView = NotchHost(rootView: RootView())
-        apply(); if ProcessInfo.processInfo.environment["NOTCH_NOHOVER"] == nil { watch() }
+        apply(); if ProcessInfo.processInfo.environment["BLINKLINE_NOHOVER"] == nil { watch() }
         NotificationCenter.default.addObserver(forName: NSApplication.didChangeScreenParametersNotification, object: nil, queue: .main) { [weak self] _ in self?.apply() }
     }
     func apply() {

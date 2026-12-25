@@ -1,0 +1,19 @@
+name: Something doesn't work
+description: Tell us what went wrong
+labels: [bug]
+body:
+  - type: dropdown
+    id: part
+    attributes: { label: "Which part?", options: ["Blinky, the voice helper", "The panel", "Installing", "Something else"] }
+    validations: { required: true }
+  - type: textarea
+    id: what
+    attributes: { label: "What happened, and what did you expect?", description: "For Blinky, write what you said and what it did. Please leave out private names and text." }
+    validations: { required: true }
+  - type: input
+    id: mac
+    attributes: { label: macOS version and kind of Mac, placeholder: "macOS 15.6, Apple silicon, no camera notch" }
+    validations: { required: true }
+  - type: input
+    id: version
+    attributes: { label: Blinkline version, placeholder: "0.3.0" }

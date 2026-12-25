@@ -39,7 +39,7 @@ final class Helper: ObservableObject {
     var ready: Bool { AccountStore.shared.on && Paths.claude != nil && Hands.allowed }
 
     /// A copy started for testing. It never listens, never uses the Option key and never asks for a permission.
-    static let testing = ProcessInfo.processInfo.environment["NOTCH_TASK"] != nil || CommandLine.arguments.contains { ["--rehearse", "--judge", "--flow", "--speed", "--second-ear", "--self-test"].contains($0) } || Bundle.main.bundleIdentifier?.hasSuffix(".test") == true
+    static let testing = ProcessInfo.processInfo.environment["BLINKLINE_TASK"] != nil || CommandLine.arguments.contains { ["--rehearse", "--judge", "--flow", "--speed", "--second-ear", "--self-test"].contains($0) } || Bundle.main.bundleIdentifier?.hasSuffix(".test") == true
 
     // MARK: the key
 
@@ -135,7 +135,7 @@ final class Helper: ObservableObject {
         if hit("\\b(remove|close|hide|dismiss|clear|delete|get rid of|take away|hatao|hata do|hata|band karo)\\b.{0,16}\\b\(it)\\b") || hit("\\b\(it)\\b.{0,8}\\b(hatao|hata do|hata|band karo|band kar do|away|close)\\b") { return bubble || p.contains("bubble") ? .hide : nil }
         let big = hit("\\b(bigger|larger|big|large|increase|enlarge|bada|badi|bade)\\b"), small = hit("\\b(smaller|small|decrease|reduce|chota|chhota|choti|chhoti)\\b")
         if big != small, p.contains("bubble") || bubble && hit("\\b(text|font|letters|answer|note|writing)\\b") { return big ? .bigger : .smaller }
-        if hit("^(please )?(mute|unmute)( (yourself|your voice|the voice|voice|the helper))?( please)?$") { return ["mute", "please mute", "mute please", "unmute", "please unmute", "unmute please"].contains(p) ? nil : p.contains("unmute") ? .speak : .mute }          // "mute" alone is about the Mac's sound
+        if hit("^(please )?(mute|unmute)( (yourself|your voice|the voice|voice|the helper|blinky))?( please)?$") { return ["mute", "please mute", "mute please", "unmute", "please unmute", "unmute please"].contains(p) ? nil : p.contains("unmute") ? .speak : .mute }          // "mute" alone is about the Mac's sound
         if hit("\\b(don t|dont|do not|stop|no more|without)\\b.{0,10}\\b(speak|speaking|talk|talking|say it|reading)\\b") && !hit("\\b(to|with|about)\\b") || hit("^(be quiet|quiet|shut up|chup|chup raho|chup ho jao|awaaz band karo|awaz band karo|voice off|turn off (your|the) voice|only text|just text|text only|just write)( please)?$") { return .mute }
         if hit("^(please )?(speak|talk)( to me)?( again| out loud| aloud)( please)?$") || hit("^(voice on|turn on (your|the) voice|bolo|speak your answers)$") { return .speak }
         return nil
@@ -531,7 +531,7 @@ final class Helper: ObservableObject {
     fileprivate var paused: HelperState?, before = ""        // what it was doing when you cut in
     private var letGo: Date?
     private(set) var reaction: Double?                   // seconds from letting go to the first action or answer
-    static let telling = ProcessInfo.processInfo.environment["NOTCH_TELL"] != nil
+    static let telling = ProcessInfo.processInfo.environment["BLINKLINE_TELL"] != nil
     static var dryTime = 0.05, guessing = true, fakeLive = false, fake: String?, dry: ((String, [String: Any]) -> String)?, dryGuard: ((String, [String: Any]) -> Guard.Say)?       // for testing
     /// Only the words: capitals and full stops often change at the last moment.
     static func plain(_ t: String) -> String { t.lowercased().components(separatedBy: CharacterSet.alphanumerics.inverted).filter { !$0.isEmpty }.joined(separator: " ") }
@@ -1133,7 +1133,7 @@ final class Helper: ObservableObject {
     /// What you wrote on the Helper page, such as "always use Brave".
     static var rules: String { let t = Prefs.str("helperRules", "").trimmingCharacters(in: .whitespacesAndNewlines); return t.isEmpty ? "" : "\n\nThe user's own rules. Follow them always, except where they go against Safety above:\n" + t.prefix(1500) }
     static let prompt = """
-    You are the voice helper inside a Mac app. The user is called \(NSFullUserName()): that is who "me" and "my" are. The user speaks to you, and you use their Mac for them with your tools while they watch. Be like a sharp assistant sitting next to them: understand what they want to happen, then make it happen.
+    You are Blinky, the voice helper inside a Mac app called Blinkline. The user is called \(NSFullUserName()): that is who "me" and "my" are. The user speaks to you, and you use their Mac for them with your tools while they watch. Be like a sharp assistant sitting next to them: understand what they want to happen, then make it happen.
 
     Understand
     - Read the intent from three things together: their words, the screen (what is in front, what their pointer is on, which windows are open, what just changed) and what you two just did. Then choose the action that gives them that result, not the one whose name merely resembles their words.
@@ -1369,8 +1369,8 @@ final class Ear {
         guard !Helper.testing else { back("Test copies don't listen."); return }
         guard Bundle.main.object(forInfoDictionaryKey: "NSSpeechRecognitionUsageDescription") != nil else { back("Voice only works in the installed app."); return }
         SFSpeechRecognizer.requestAuthorization { st in DispatchQueue.main.async {
-            guard st == .authorized else { Ear.settings("Privacy_SpeechRecognition"); back("Switch on Speech Recognition for the notch. I opened the page for you."); return }
-            AVCaptureDevice.requestAccess(for: .audio) { ok in DispatchQueue.main.async { ok ? self.begin(tongue, back) : { Ear.settings("Privacy_Microphone"); back("Switch on the Microphone for the notch. I opened the page for you.") }() } }
+            guard st == .authorized else { Ear.settings("Privacy_SpeechRecognition"); back("Switch on Speech Recognition for Blinkline. I opened the page for you."); return }
+            AVCaptureDevice.requestAccess(for: .audio) { ok in DispatchQueue.main.async { ok ? self.begin(tongue, back) : { Ear.settings("Privacy_Microphone"); back("Switch on the Microphone for Blinkline. I opened the page for you.") }() } }
         } }
     }
     private var ticket = 0
@@ -1455,7 +1455,7 @@ final class Ear {
         guard let rec, engine != nil, !deaf else { return }; if let o = now, o.done == nil { o.task?.cancel(); o.task = nil }
         let u = Utter(); u.r.shouldReportPartialResults = true; u.r.taskHint = .dictation; u.r.requiresOnDeviceRecognition = rec.supportsOnDeviceRecognition          // your voice stays on the Mac whenever it can
         let apps = NSWorkspace.shared.runningApplications.filter { $0.activationPolicy == .regular }.compactMap { $0.localizedName?.trimmingCharacters(in: CharacterSet.alphanumerics.inverted) }
-        u.r.contextualStrings = Array((apps + ["WhatsApp", "YouTube", "Gmail"] + Learn.shared.names + Ear.names).reduce(into: [String]()) { if !$0.contains($1) { $0.append($1) } }.prefix(100)); otherText = twoText?() ?? ""; twoNext?(); now = u; feed(u.r)
+        u.r.contextualStrings = Array((apps + ["Blinky", "WhatsApp", "YouTube", "Gmail"] + Learn.shared.names + Ear.names).reduce(into: [String]()) { if !$0.contains($1) { $0.append($1) } }.prefix(100)); otherText = twoText?() ?? ""; twoNext?(); now = u; feed(u.r)
         u.task = rec.recognitionTask(with: u.r) { [weak self] res, err in DispatchQueue.main.async {
             guard let self else { return }
             if let res { let t = res.bestTranscription.formattedString; if t != u.text, !(t.isEmpty && !u.text.isEmpty) { u.text = t; u.changed = Date(); if self.now === u { self.faults = 0; self.onText?(t) } } }

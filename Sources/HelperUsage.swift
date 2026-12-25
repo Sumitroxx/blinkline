@@ -65,7 +65,7 @@ struct HelperUsageCard: View {
             Rectangle().fill(.primary.opacity(0.1)).frame(width: 1, height: 40).padding(.horizontal, 14)
             if let s = u.share, let l = u.limit { part("This week", (s < 0.1 ? "Under 0.1%" : "About " + HelperUsage.short(s)) + " of your limit", "All use on \(u.account ?? "this account"): \(Int(l.pct.rounded()))%") }
             else { part("Last 7 days", "\(shortCount(w.fresh)) new tokens", "\(w.tasks) tasks") }
-        }.padding(.horizontal, 14).padding(.vertical, 10).card(18).help("The helper's own use, apart from your other Claude work. The share is worked out from Claude's own cost reports, so it is close but not exact.")
+        }.padding(.horizontal, 14).padding(.vertical, 10).card(18).help("Blinky's own use, apart from your other Claude work. The share is worked out from Claude's own cost reports, so it is close but not exact.")
     }
     private func part(_ t: String, _ big: String, _ small: String) -> some View { VStack(alignment: .leading, spacing: 2) { Text(t).quiet(11.5); Text(big).font(.system(size: 14, weight: .semibold)).lineLimit(1).minimumScaleFactor(0.8); Text(small).quiet(11).lineLimit(1) }.frame(maxWidth: .infinity, alignment: .leading) }
 }

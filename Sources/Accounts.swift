@@ -59,7 +59,7 @@ final class AccountStore: ObservableObject {
     /// Every Claude desktop profile that has Claude Code chats, or the command line tool on its own, or nothing.
     static func find() -> [Account] {
         let fm = FileManager.default, support = Paths.home + "/Library/Application Support"
-        let places = ProcessInfo.processInfo.environment["NOTCH_APPS"].map { [$0] } ?? ["/Applications", Paths.home + "/Applications"]       // the variable is for testing
+        let places = ProcessInfo.processInfo.environment["BLINKLINE_APPS"].map { [$0] } ?? ["/Applications", Paths.home + "/Applications"]       // the variable is for testing
         let apps = places.flatMap { d in ((try? fm.contentsOfDirectory(atPath: d)) ?? []).filter { $0.hasPrefix("Claude") && $0.hasSuffix(".app") }.map { d + "/" + $0 } }
             .filter { (Bundle(path: $0)?.bundleIdentifier ?? "").hasPrefix("com.anthropic.claudefordesktop") }
         let main = apps.first { $0.hasSuffix("/Claude.app") } ?? apps.first
@@ -104,7 +104,7 @@ enum ClaudeHook {
         }
         s["hooks"] = h.isEmpty ? nil : h
         guard let d = try? JSONSerialization.data(withJSONObject: s, options: [.prettyPrinted, .withoutEscapingSlashes, .sortedKeys]) else { return false }
-        let fm = FileManager.default, keep = settings + ".before-notch"
+        let fm = FileManager.default, keep = settings + ".before-blinkline"
         try? fm.createDirectory(atPath: Paths.home + "/.claude", withIntermediateDirectories: true)
         if fm.fileExists(atPath: settings), !fm.fileExists(atPath: keep) { try? fm.copyItem(atPath: settings, toPath: keep) }
         return (try? d.write(to: URL(fileURLWithPath: settings), options: .atomic)) != nil
@@ -118,7 +118,7 @@ enum Parts {
     static func unpack() {
         let fm = FileManager.default; try? fm.createDirectory(atPath: Paths.share, withIntermediateDirectories: true)
         guard !Paths.legacy, let r = Bundle.main.resourcePath else { return }
-        for n in ["notch-media.dylib", "claude-hook", "notch"] {
+        for n in ["blinkline-media.dylib", "claude-hook", "blinkline"] {
             guard let d = fm.contents(atPath: r + "/" + n) else { continue }; let to = Paths.share + "/" + n
             // Written only when it differs, so a copy that already works is left alone.
             if fm.contents(atPath: to) != d { try? fm.removeItem(atPath: to); try? d.write(to: URL(fileURLWithPath: to)); try? fm.setAttributes([.posixPermissions: 0o755], ofItemAtPath: to) }
@@ -141,7 +141,7 @@ enum Keeper {
     static var plan: [String: Any]? { FileManager.default.contents(atPath: file).flatMap { try? PropertyListSerialization.propertyList(from: $0, format: nil) as? [String: Any] } }
     static let mine = ProcessInfo.processInfo.environment["XPC_SERVICE_NAME"] == "local.usagecard"
     static func handOver() -> Bool {
-        guard Paths.legacy, !mine, Bundle.main.bundleIdentifier == "local.usagecard", plan?["KeepAlive"] != nil, !ProcessInfo.processInfo.environment.keys.contains(where: { $0.hasPrefix("NOTCH_") }) else { return false }
+        guard Paths.legacy, !mine, Bundle.main.bundleIdentifier == "local.usagecard", plan?["KeepAlive"] != nil, !ProcessInfo.processInfo.environment.keys.contains(where: { $0.hasPrefix("BLINKLINE_") }) else { return false }
         Prefs.d.set(Date().timeIntervalSince1970, forKey: "clicked"); let me = "gui/\(getuid())"
         if ctl("kickstart", me + "/local.usagecard") { return true }
         _ = ctl("bootstrap", me, file); return ctl("kickstart", me + "/local.usagecard")          // the job was missing

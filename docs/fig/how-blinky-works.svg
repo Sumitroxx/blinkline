@@ -1,0 +1,58 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 640" width="1200" height="640" role="img" aria-labelledby="t d" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif">
+<title id="t">What happens when you talk to Blinky</title>
+<desc id="d">You speak, and your words become text. A simple command runs at once. Anything else goes to your own Claude, which picks the steps. Every step passes a safety check. Safe steps are done, risky ones are asked first. Blinky then looks at the screen again and goes on until the task is done.</desc>
+<defs><marker id="a" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M1 1L9 5L1 9" fill="none" stroke="#6b7480" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></marker></defs>
+<rect width="1200" height="640" rx="18" fill="#1d2025"/>
+<text x="40" y="52" font-size="26" fill="#f1f3f5" font-weight="600" text-anchor="start">What happens when you talk to Blinky</text>
+<text x="40" y="82" font-size="18" fill="#bcc3cd" font-weight="400" text-anchor="start">Every step goes through the same safety check, whoever chose it</text>
+<rect x="40" y="200" width="200" height="104" rx="14" fill="#282c33" stroke="#ff8a5c" stroke-width="1.6"/>
+<text x="140.0" y="234.0" font-size="20" fill="#f1f3f5" font-weight="600" text-anchor="middle">You speak</text>
+<text x="140.0" y="261.0" font-size="17" fill="#bcc3cd" font-weight="400" text-anchor="middle">tap right Option</text>
+<text x="140.0" y="285.0" font-size="17" fill="#bcc3cd" font-weight="400" text-anchor="middle">and talk</text>
+<rect x="300" y="200" width="220" height="104" rx="14" fill="#282c33" stroke="#6b7480" stroke-width="1.6"/>
+<text x="410.0" y="234.0" font-size="20" fill="#f1f3f5" font-weight="600" text-anchor="middle">Words become text</text>
+<text x="410.0" y="261.0" font-size="17" fill="#bcc3cd" font-weight="400" text-anchor="middle">on your Mac,</text>
+<text x="410.0" y="285.0" font-size="17" fill="#bcc3cd" font-weight="400" text-anchor="middle">when it can</text>
+<path d="M240 252H298" fill="none" stroke="#6b7480" stroke-width="2" stroke-linejoin="round" marker-end="url(#a)"/>
+<path d="M410 200V166H588" fill="none" stroke="#6b7480" stroke-width="2" stroke-linejoin="round" marker-end="url(#a)"/>
+<path d="M410 304V338H588" fill="none" stroke="#6b7480" stroke-width="2" stroke-linejoin="round" marker-end="url(#a)"/>
+<rect x="590" y="118" width="260" height="96" rx="14" fill="#282c33" stroke="#4ade94" stroke-width="1.6"/>
+<text x="720.0" y="148.0" font-size="20" fill="#f1f3f5" font-weight="600" text-anchor="middle">Simple command</text>
+<text x="720.0" y="175.0" font-size="17" fill="#bcc3cd" font-weight="400" text-anchor="middle">“next slide” runs at once,</text>
+<text x="720.0" y="199.0" font-size="17" fill="#bcc3cd" font-weight="400" text-anchor="middle">without Claude</text>
+<rect x="590" y="290" width="260" height="96" rx="14" fill="#282c33" stroke="#7fb0ff" stroke-width="1.6"/>
+<text x="720.0" y="320.0" font-size="20" fill="#f1f3f5" font-weight="600" text-anchor="middle">Anything else</text>
+<text x="720.0" y="347.0" font-size="17" fill="#bcc3cd" font-weight="400" text-anchor="middle">your own Claude reads the</text>
+<text x="720.0" y="371.0" font-size="17" fill="#bcc3cd" font-weight="400" text-anchor="middle">window and picks the steps</text>
+<path d="M850 166H905V226H948" fill="none" stroke="#6b7480" stroke-width="2" stroke-linejoin="round" marker-end="url(#a)"/>
+<path d="M850 338H905V278H948" fill="none" stroke="#6b7480" stroke-width="2" stroke-linejoin="round" marker-end="url(#a)"/>
+<rect x="950" y="200" width="210" height="104" rx="14" fill="#282c33" stroke="#ffb340" stroke-width="1.6"/>
+<text x="1055.0" y="234.0" font-size="20" fill="#f1f3f5" font-weight="600" text-anchor="middle">Safety check</text>
+<text x="1055.0" y="261.0" font-size="17" fill="#bcc3cd" font-weight="400" text-anchor="middle">before every</text>
+<text x="1055.0" y="285.0" font-size="17" fill="#bcc3cd" font-weight="400" text-anchor="middle">single step</text>
+<path d="M1005 304V438" fill="none" stroke="#6b7480" stroke-width="2" stroke-linejoin="round" marker-end="url(#a)"/>
+<path d="M1105 304V438" fill="none" stroke="#6b7480" stroke-width="2" stroke-linejoin="round" marker-end="url(#a)"/>
+<text x="995" y="380" font-size="17" fill="#4ade94" font-weight="600" text-anchor="end">safe</text>
+<text x="1095" y="380" font-size="17" fill="#ffb340" font-weight="600" text-anchor="end">risky</text>
+<rect x="850" y="440" width="185" height="104" rx="14" fill="#282c33" stroke="#4ade94" stroke-width="1.6"/>
+<text x="942.5" y="474.0" font-size="20" fill="#f1f3f5" font-weight="600" text-anchor="middle">It does it</text>
+<text x="942.5" y="501.0" font-size="17" fill="#bcc3cd" font-weight="400" text-anchor="middle">real pointer</text>
+<text x="942.5" y="525.0" font-size="17" fill="#bcc3cd" font-weight="400" text-anchor="middle">and keyboard</text>
+<rect x="1055" y="440" width="115" height="104" rx="14" fill="#282c33" stroke="#ffb340" stroke-width="1.6"/>
+<text x="1112.5" y="486.5" font-size="20" fill="#f1f3f5" font-weight="600" text-anchor="middle">Asks you</text>
+<text x="1112.5" y="513.5" font-size="17" fill="#bcc3cd" font-weight="400" text-anchor="middle">yes or no</text>
+<path d="M1055 520H1037" fill="none" stroke="#6b7480" stroke-width="2" stroke-linejoin="round" marker-end="url(#a)"/>
+<path d="M850 492H782" fill="none" stroke="#6b7480" stroke-width="2" stroke-linejoin="round" marker-end="url(#a)"/>
+<rect x="560" y="440" width="220" height="104" rx="14" fill="#282c33" stroke="#6b7480" stroke-width="1.6"/>
+<text x="670.0" y="474.0" font-size="20" fill="#f1f3f5" font-weight="600" text-anchor="middle">Looks again</text>
+<text x="670.0" y="501.0" font-size="17" fill="#bcc3cd" font-weight="400" text-anchor="middle">did it work, and is</text>
+<text x="670.0" y="525.0" font-size="17" fill="#bcc3cd" font-weight="400" text-anchor="middle">the task done?</text>
+<path d="M720 440V388" fill="none" stroke="#6b7480" stroke-width="2" stroke-linejoin="round" marker-end="url(#a)"/>
+<text x="734" y="420" font-size="17" fill="#bcc3cd" font-weight="400" text-anchor="start">not yet</text>
+<path d="M560 492H472" fill="none" stroke="#6b7480" stroke-width="2" stroke-linejoin="round" marker-end="url(#a)"/>
+<rect x="270" y="440" width="200" height="104" rx="14" fill="#282c33" stroke="#ff8a5c" stroke-width="1.6"/>
+<text x="370.0" y="474.0" font-size="20" fill="#f1f3f5" font-weight="600" text-anchor="middle">Done</text>
+<text x="370.0" y="501.0" font-size="17" fill="#bcc3cd" font-weight="400" text-anchor="middle">and it tells you</text>
+<text x="370.0" y="525.0" font-size="17" fill="#bcc3cd" font-weight="400" text-anchor="middle">in a few words</text>
+<text x="40" y="600" font-size="17" fill="#bcc3cd" font-weight="400" text-anchor="start">Risky means sending, paying, deleting, or giving a permission. Passwords are never typed. Esc stops everything at any moment.</text>
+</svg>

@@ -7,15 +7,15 @@ enum Paths {
     static let home = NSHomeDirectory()
     /// The first version kept its files here. Installs that started there stay there.
     private static let old = home + "/.local/share/usagecard"
-    static let legacy = ProcessInfo.processInfo.environment["NOTCH_SHARE"] == nil && (Bundle.main.bundleIdentifier ?? "local.usagecard") == "local.usagecard" && FileManager.default.fileExists(atPath: old)
-    static let share = ProcessInfo.processInfo.environment["NOTCH_SHARE"] ?? (legacy ? old : home + "/Library/Application Support/Notch")
+    static let legacy = ProcessInfo.processInfo.environment["BLINKLINE_SHARE"] == nil && (Bundle.main.bundleIdentifier ?? "local.usagecard") == "local.usagecard" && FileManager.default.fileExists(atPath: old)
+    static let share = ProcessInfo.processInfo.environment["BLINKLINE_SHARE"] ?? (legacy ? old : home + "/Library/Application Support/Blinkline")
     static let state = home + "/.local/state"
     static let shelf = share + "/shelf"
     static let snapshot = legacy ? state + "/usagecard.json" : share + "/usage.json"
     static let bin = home + "/.local/bin"
     /// Claude's command line tool: installed on its own, or the one inside the Claude app.
     static let claude: String? = {
-        if Helper.testing, let t = ProcessInfo.processInfo.environment["NOTCH_CLAUDE"] { return t }          // a pretend Claude, to see what happens when it doesn't answer
+        if Helper.testing, let t = ProcessInfo.processInfo.environment["BLINKLINE_CLAUDE"] { return t }          // a pretend Claude, to see what happens when it doesn't answer
         let fm = FileManager.default, own = [home + "/.local/node/current/bin/claude", bin + "/claude", home + "/.claude/local/claude", "/opt/homebrew/bin/claude", "/usr/local/bin/claude"]
         if let p = own.first(where: { fm.isExecutableFile(atPath: $0) }) { return p }
         for d in ["claude-code-fixed", "claude-code"] {
@@ -160,7 +160,7 @@ func run(_ exe: String, _ args: [String], env extra: [String: String] = [:], inp
         var e = ProcessInfo.processInfo.environment
         let h = Paths.home
         e["PATH"] = "\(h)/.local/node/current/bin:\(h)/.local/bin:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin"
-        e["NOTCH_SHARE"] = Paths.share; extra.forEach { e[$0] = $1 }; p.environment = e
+        e["BLINKLINE_SHARE"] = Paths.share; extra.forEach { e[$0] = $1 }; p.environment = e
         p.currentDirectoryURL = URL(fileURLWithPath: Paths.exists(Paths.share) ? Paths.share : h)
         let out = Pipe(), inp = Pipe(); p.standardOutput = out; p.standardError = out; p.standardInput = inp
         do { try p.run() } catch { DispatchQueue.main.async { done?("Couldn't start \(exe).", -1) }; return }

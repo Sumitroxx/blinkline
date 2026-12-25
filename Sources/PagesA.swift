@@ -296,7 +296,7 @@ struct ChatsGlance: View {
     }
 }
 extension Chat {
-    /// "Editing Notch.swift · 4m", "Needs you", "Done · 12m"
+    /// "Editing Panel.swift · 4m", "Needs you", "Done · 12m"
     var line: String {
         switch state {
         case .working: return (note.isEmpty ? "Working" : note) + " · " + ago(since)

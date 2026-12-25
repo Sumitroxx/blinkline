@@ -2,7 +2,7 @@
 
 *Mechanisms, measurements and failures of a voice-driven computer-use agent*
 
-This is a macOS app in the notch area of the screen. It takes spoken requests and carries them out in other apps, with the user's real pointer and keyboard. It has about 9,400 lines of Swift in 40 files and is built without Xcode and without packages. By my count, 23 of the files with about 4,400 lines are the agent and its tests.
+This is Blinky, the voice helper in [Blinkline](../README.md), a macOS app in the notch area of the screen. It takes spoken requests and carries them out in other apps, with the user's real pointer and keyboard. It has about 9,400 lines of Swift in 40 files and is built without Xcode and without packages. By my count, 23 of the files with about 4,400 lines are the agent and its tests.
 
 The model is reached through the `claude` command line tool. It runs as one long child process and exchanges JSON lines with the app over two pipes. On the same pipes the app is also the tool server that the model calls, by the Model Context Protocol (MCP). So no port is open. A request that can mean only one thing on the current screen is carried out without the model.
 
@@ -1338,7 +1338,7 @@ The app builds with Apple's Command Line Tools (`xcode-select --install`, Swift 
 <app> --self-test                              the unit checks
 <app> --judge opus low                         pretend screens, real model
 <app> --judge opus low --cases my-cases.json   your own cases, without a build
-NOTCH_FLOW="$PWD/scenes.json" NOTCH_CLAUDE="$PWD/claude.py" <app> --flow
+BLINKLINE_FLOW="$PWD/scenes.json" BLINKLINE_CLAUDE="$PWD/claude.py" <app> --flow
                                                the scripted conversations
 ```
 

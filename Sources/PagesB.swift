@@ -131,7 +131,7 @@ struct ShelfPage: View {
     var body: some View {
         VStack(spacing: 10) {
             if s.items.isEmpty {
-                VStack(spacing: 8) { Image(systemName: "tray.and.arrow.down.fill").font(.system(size: 28, weight: .semibold)).foregroundStyle(.primary.opacity(0.4)); Text("Drag anything to the notch").font(.system(size: 15, weight: .semibold)); Text("Files, images and text wait here until you need them in another app.").quiet() }
+                VStack(spacing: 8) { Image(systemName: "tray.and.arrow.down.fill").font(.system(size: 28, weight: .semibold)).foregroundStyle(.primary.opacity(0.4)); Text("Drag anything up here").font(.system(size: 15, weight: .semibold)); Text("Files, images and text wait here until you need them in another app.").quiet() }
                     .frame(maxWidth: .infinity).frame(height: 138).overlay(RoundedRectangle(cornerRadius: 22, style: .continuous).strokeBorder(.primary.opacity(0.18), style: StrokeStyle(lineWidth: 1.4, lineCap: .round, dash: [7, 8]))).arrive(0)
             } else {
                 HStack { Text(s.items.count == 1 ? "1 item" : "\(s.items.count) items").quiet(); Spacer(); Chip("AirDrop all", icon: "dot.radiowaves.left.and.right") { s.airdrop(s.items); NotchModel.shared.close() }; Chip("Clear", icon: "xmark") { s.clear() } }.arrive(0)
@@ -251,7 +251,7 @@ enum Camera {
 /// Live camera picture, flipped like a real mirror. Nothing is recorded.
 struct CameraView: NSViewRepresentable {
     final class V: NSView {
-        let session = AVCaptureSession(); private let q = DispatchQueue(label: "notch.camera")
+        let session = AVCaptureSession(); private let q = DispatchQueue(label: "blinkline.camera")
         override init(frame f: NSRect) {
             super.init(frame: f); wantsLayer = true
             guard let d = AVCaptureDevice.default(for: .video), let i = try? AVCaptureDeviceInput(device: d), session.canAddInput(i) else { return }
@@ -356,7 +356,7 @@ struct SettingsPage: View {
                 ForEach(HomeCard.possible) { c in Chip(c.rawValue, on: c.on) { haptic(); withAnimation(Move.pop) { c.set(!c.on) } } }
             }.padding(.horizontal, 14).frame(height: 46).card(18).arrive(2)
             VStack(spacing: 5) {
-                Toggle2("Show every app's notifications in the notch", notices.on && !notices.allowed ? "Waiting for macOS: allow \(Paths.appName) under Privacy & Security, Accessibility" : "Alerts that need an answer stay on the right. macOS asks for Accessibility once.", notices.on) { notices.set($0) }
+                Toggle2("Show every app's notifications in Blinkline", notices.on && !notices.allowed ? "Waiting for macOS: allow \(Paths.appName) under Privacy & Security, Accessibility" : "Alerts that need an answer stay on the right. macOS asks for Accessibility once.", notices.on) { notices.set($0) }
                 if AccountStore.shared.on { LoginToggle() }
             }.padding(.horizontal, 14).padding(.vertical, 7).card(18, tint: notices.on && !notices.allowed ? .amber : nil).arrive(2)
             HStack(spacing: 7) {

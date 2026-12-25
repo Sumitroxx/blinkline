@@ -4,11 +4,11 @@ import Foundation
 
 enum Flow {
     static func run() -> Never {
-        setbuf(stdout, nil); let e = ProcessInfo.processInfo.environment; guard let f = e["NOTCH_FLOW"], let d = FileManager.default.contents(atPath: f), let l = try? JSONSerialization.jsonObject(with: d) as? [[String: Any]] else { print("no scenes"); exit(1) }
+        setbuf(stdout, nil); let e = ProcessInfo.processInfo.environment; guard let f = e["BLINKLINE_FLOW"], let d = FileManager.default.contents(atPath: f), let l = try? JSONSerialization.jsonObject(with: d) as? [[String: Any]] else { print("no scenes"); exit(1) }
         let H = Helper.shared, a = CommandLine.arguments, only = Set(a.compactMap(Int.init)); H.speaks = false; H.wire(); Line.start(); var acts: [String] = [], said: [String] = [], right = 0, all = 0
         func one(_ i: Int) {
             guard i < l.count else { print("== \(right) of \(all) right"); exit(right == all ? 0 : 1) }; if !only.isEmpty, !only.contains(i) { one(i + 1); return }
-            let s = l[i], name = s["name"] as? String ?? "\(i)", most = (s["most"] as? NSNumber)?.doubleValue ?? 14; all += 1; acts = []; said = []; setenv("NOTCH_SCENE", "\(i)", 1); try? FileManager.default.removeItem(atPath: f + ".used\(i)")
+            let s = l[i], name = s["name"] as? String ?? "\(i)", most = (s["most"] as? NSNumber)?.doubleValue ?? 14; all += 1; acts = []; said = []; setenv("BLINKLINE_SCENE", "\(i)", 1); try? FileManager.default.removeItem(atPath: f + ".used\(i)")
             H.rehearseLive(false); H.stop(); H.forget(); H.clearTrail(); Learn.shared.forgetAll(); for k in s["knows"] as? [[String: String]] ?? [] { _ = Learn.shared.add(k["kind"] ?? "meaning", k["said"] ?? "", k["means"] ?? "", heard: [k["said"] ?? ""]) }
             Helper.fake = s["screen"] as? String ?? "App in front: Notes\nWindow: \"Notes\" (w1)\n[3] button \"Share\" @90,4\n[4] text box \"Note\" @60,50"; Helper.fakeLive = true; Helper.dryTime = (s["step"] as? NSNumber)?.doubleValue ?? 0.2
             let asks = s["asks"] as? [Int] ?? []; Helper.dryGuard = { n, a in n == "click" && asks.contains((a["n"] as? NSNumber)?.intValue ?? -1) ? .ask("Send this?\n“Hello”", (s["kind"] as? String).map { ["pay": .pay, "lose": .lose, "run": .run][$0] ?? .send } ?? .send) : .fine }

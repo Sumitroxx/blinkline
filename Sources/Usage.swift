@@ -146,14 +146,14 @@ final class TokenStore: ObservableObject {
     @Published private(set) var scanning = false
     private(set) var costs: [String: [Int: Double]] = [:]                // account -> hour number -> cost, last 8 days
     private var files: [String: FileState] = [:], loaded = false, last = Date.distantPast
-    private let queue = DispatchQueue(label: "notch.tokens", qos: .utility)
+    private let queue = DispatchQueue(label: "blinkline.tokens", qos: .utility)
     private let cacheFile = Paths.share + "/tokens-2.json", root = Paths.home + "/.claude/projects"
     static let keep = 35 * 86400.0
 
     static func day(_ t: Double) -> Int { Int((t + Double(TimeZone.current.secondsFromGMT())) / 86400) }
 
     func update(minGap: Double = 60) {
-        guard AccountStore.shared.on, !scanning, Date().timeIntervalSince(last) > minGap, ProcessInfo.processInfo.environment["NOTCH_NOTOKENS"] == nil else { return }
+        guard AccountStore.shared.on, !scanning, Date().timeIntervalSince(last) > minGap, ProcessInfo.processInfo.environment["BLINKLINE_NOTOKENS"] == nil else { return }
         scanning = true; last = Date()
         var starts: [String: Double] = [:]
         for a in Account.all { if let r = UsageStore.shared[a].week?.reset { starts[a.name] = r.timeIntervalSince1970 - 7 * 86400 } }

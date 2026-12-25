@@ -1,5 +1,5 @@
 #!/bin/zsh
-# Installs Notch on this Mac: builds it here, puts it in Applications and opens it. Run it again to update.
+# Installs Blinkline on this Mac: builds it here, puts it in Applications and opens it. Run it again to update.
 # Building it on your own Mac is why macOS opens it without a warning.
 set -e
 DIR=${0:A:h}; source $DIR/app.conf

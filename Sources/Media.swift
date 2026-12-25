@@ -18,15 +18,15 @@ final class MediaStore: ObservableObject {
     @Published private(set) var tint2 = hexNS(0x5A5A66)
     var onTrack: ((NowPlaying) -> Void)?
     private var proc: Process?, input: FileHandle?, buffer = Data(), artId = ""
-    private let helper = Paths.share + "/notch-media.dylib"
+    private let helper = Paths.share + "/blinkline-media.dylib"
     var has: Bool { !now.title.isEmpty }
 
     func start() {
-        guard proc == nil, Paths.exists(helper), ProcessInfo.processInfo.environment["NOTCH_NOMEDIA"] == nil else { return }
+        guard proc == nil, Paths.exists(helper), ProcessInfo.processInfo.environment["BLINKLINE_NOMEDIA"] == nil else { return }
         let p = Process(), out = Pipe(), inp = Pipe()
         p.executableURL = URL(fileURLWithPath: "/usr/bin/perl")
         p.arguments = ["-e", "use DynaLoader; DynaLoader::dl_load_file($ARGV[0], 0); sleep 86400 while 1", helper]
-        p.environment = ["USAGECARD_MEDIA": "1", "HOME": Paths.home, "NOTCH_SHARE": Paths.share]
+        p.environment = ["USAGECARD_MEDIA": "1", "HOME": Paths.home, "BLINKLINE_SHARE": Paths.share]
         p.standardOutput = out; p.standardInput = inp; p.standardError = FileHandle.nullDevice
         out.fileHandleForReading.readabilityHandler = { [weak self] h in
             let d = h.availableData; if d.isEmpty { h.readabilityHandler = nil; return }

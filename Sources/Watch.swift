@@ -9,7 +9,7 @@ final class Watch: NSObject, ObservableObject, SCStreamOutput, SCStreamDelegate 
     static let shared = Watch()
     static var on: Bool { Prefs.bool("helperWatch", true) }
     struct Event: Equatable { let at: Date, what: String; var gone = false }
-    private let work = DispatchQueue(label: "notch.watch", qos: .userInitiated), side = DispatchQueue(label: "notch.watch.look", qos: .utility), lock = NSLock()          // side: for looking closer, which can be slow. The pictures must not wait for that
+    private let work = DispatchQueue(label: "blinkline.watch", qos: .userInitiated), side = DispatchQueue(label: "blinkline.watch.look", qos: .utility), lock = NSLock()          // side: for looking closer, which can be slow. The pictures must not wait for that
     private var stream: SCStream?, wanted = false, starting = false, quick = false, seen: NSObjectProtocol?
     private var frame: CVPixelBuffer?, moved = Date.distantPast, own = Date.distantPast, started = Date.distantPast
     private var scale: CGFloat = 1, screen = CGRect.zero, events: [Event] = [], stills: [(at: Date, jpg: Data)] = [], recent: [(at: Date, box: CGRect, area: CGFloat)] = []

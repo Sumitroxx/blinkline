@@ -82,7 +82,7 @@ struct HelperPage: View {
                     ZStack { Circle().fill(LinearGradient(colors: [Color(hex: 0x7B85FF), Color(hex: 0xFF7F4D)], startPoint: .topLeading, endPoint: .bottomTrailing)); if h.state == .listening { Bars(level: h.level, tint: .white) } else { Image(systemName: "mic.fill").font(.system(size: 22, weight: .semibold)).foregroundStyle(.white) } }.frame(width: 64, height: 64).shadow(color: Color(hex: 0x7B85FF).opacity(0.5), radius: 12)
                 }.buttonStyle(Press(scale: 0.9)).disabled(!h.enabled || !h.ready).opacity(h.enabled && h.ready ? 1 : 0.4)
                 VStack(alignment: .leading, spacing: 3) { HStack(spacing: 7) { Circle().fill(h.live ? Color.listen : Color.primary.opacity(0.25)).frame(width: 9, height: 9); Text(h.live ? "Listening" : "Tap the right Option key and talk").font(.system(size: 16, weight: .bold)); if h.live { Chip("Stop listening", icon: "stop.fill", on: true, tint: .hot) { h.stopListening("button") } } }; Text("To end it: tap again, press Control Option L, or say “stop listening”. Tap twice to type. Esc stops a task, twice ends it all.").quiet(12.5) }
-                Spacer(minLength: 0); Toggle2("", "", h.enabled) { h.enabled = $0; if $0 { h.askAll() } }.frame(width: 44).accessibilityLabel("Voice helper")
+                Spacer(minLength: 0); Toggle2("", "", h.enabled) { h.enabled = $0; if $0 { h.askAll() } }.frame(width: 44).accessibilityLabel("Blinky, the voice helper")
             }.padding(14).card().arrive(0)
             if !h.ready || !Hands.canSee { needs.arrive(1) }
             if h.enabled, h.ready {

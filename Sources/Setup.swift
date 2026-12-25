@@ -86,7 +86,7 @@ struct SetupPage: View {
             title(s.found.isEmpty ? "Do you use Claude?" : s.found.count == 1 ? "I found Claude" : "I found \(s.found.count) Claude accounts",
                   s.found.isEmpty ? "I didn't find it on this Mac. That's fine: everything else works without it." : "Names and colors are only for you. Click a dot to change its color.")
             VStack(spacing: 6) {
-                Toggle2("Show Claude's pages", "Live chats, a box to ask, and the voice helper", s.uses) { v in s.uses = v; if v, s.drafts.isEmpty { s.add() } }
+                Toggle2("Show Claude's pages", "Live chats, a box to ask, and Blinky, the voice helper", s.uses) { v in s.uses = v; if v, s.drafts.isEmpty { s.add() } }
                 if s.uses {
                     ForEach($s.drafts) { $d in
                         HStack(spacing: 11) {
@@ -96,7 +96,7 @@ struct SetupPage: View {
                         }.padding(.leading, 13).padding(.trailing, 6).frame(height: 40).background(.primary.opacity(0.07), in: Capsule())
                     }
                     HStack { if s.drafts.count < 4 { Chip("Add an account", icon: "plus") { s.add() } }; Spacer() }
-                    Toggle2("Tell me when a chat needs me", "Adds the notch to Claude Code's own settings, and keeps a copy of the old ones", s.alerts) { s.alerts = $0 }
+                    Toggle2("Tell me when a chat needs me", "Adds Blinkline to Claude Code's own settings, and keeps a copy of the old ones", s.alerts) { s.alerts = $0 }
                 }
             }.padding(.horizontal, 14).padding(.vertical, 10).card()
         }
@@ -146,5 +146,5 @@ struct SetupPage: View {
 }
 struct LoginToggle: View {
     @Local private var on = LoginItem.on
-    var body: some View { Toggle2("Start with the Mac", "If you quit it, press Command Space and type Notch to open it again.", on) { LoginItem.set($0); on = LoginItem.on } }
+    var body: some View { Toggle2("Start with the Mac", "If you quit it, press Command Space and type Blinkline to open it again.", on) { LoginItem.set($0); on = LoginItem.on } }
 }

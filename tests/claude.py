@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # A pretend Claude for flow tests: speaks the same stream-json as the real one, but answers from a script.
 import json,os,sys,threading,queue,time
-scene=json.load(open(os.environ['NOTCH_FLOW']))[int(os.environ['NOTCH_SCENE'])]; rules=scene.get('brain',[]); used=os.environ['NOTCH_FLOW']+'.used'+os.environ['NOTCH_SCENE']
+scene=json.load(open(os.environ['BLINKLINE_FLOW']))[int(os.environ['BLINKLINE_SCENE'])]; rules=scene.get('brain',[]); used=os.environ['BLINKLINE_FLOW']+'.used'+os.environ['BLINKLINE_SCENE']
 lock=threading.Lock(); inbox=queue.Queue(); replies={}; cut=threading.Event(); n=0
 def out(o):
     with lock: sys.stdout.write(json.dumps(o)+'\n'); sys.stdout.flush()
@@ -61,5 +61,5 @@ threading.Thread(target=reader,daemon=True).start()
 while True:
     t=inbox.get(); cut.clear()
     if 'only tests the connection' in t: ev({'type':'message_start','message':{}}); result('ok'); continue
-    open(os.environ['NOTCH_FLOW']+'.asked','a').write(json.dumps([int(os.environ['NOTCH_SCENE']),t.split('<screen>')[0].strip()])+'\n')
+    open(os.environ['BLINKLINE_FLOW']+'.asked','a').write(json.dumps([int(os.environ['BLINKLINE_SCENE']),t.split('<screen>')[0].strip()])+'\n')
     if not answer(t) and cut.is_set(): result('',False)
