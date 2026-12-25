@@ -10,7 +10,7 @@ for a in ${=ARCHS:-arm64 x86_64}; do
   swiftc -O -swift-version 5 -suppress-warnings -target $a-apple-macos15.0 -parse-as-library -o $T/app-$a $DIR/Sources/*.swift
 done
 lipo -create $T/app-*(N) -output "$APP/Contents/MacOS/$NAME"
-clang -dynamiclib -O2 -fobjc-arc ${=${(j: :)${(@)${(s: :)${ARCHS:-arm64 x86_64}}/#/-arch }}} -mmacosx-version-min=15.0 -framework Foundation $DIR/Helpers/media.m -o "$R/notch-media.dylib"
+clang -dynamiclib -O2 -fobjc-arc ${=${(j: :)${(@)${(s: :)${ARCHS:-arm64 x86_64}}/#/-arch }}} -mmacosx-version-min=15.0 -framework Foundation -install_name @rpath/notch-media.dylib $DIR/Helpers/media.m -o "$R/notch-media.dylib"
 install -m 755 $DIR/Helpers/claude-hook $DIR/Helpers/notch $R/
 [[ -f $DIR/icon.icns ]] && cp $DIR/icon.icns $R/icon.icns
 cat > "$APP/Contents/Info.plist" <<P
@@ -33,6 +33,8 @@ P
   codesign -s "$SIGN_ID" --force --timestamp --options runtime --entitlements $T/ent.plist "$APP"
 else codesign -s - --force $R/notch-media.dylib 2>/dev/null; codesign -s - --force "$APP" 2>/dev/null; echo "Not signed with a Developer ID, so macOS will warn people who download it. Installing with install.command avoids that."; fi
 codesign --verify --strict "$APP"
+# Nothing about the Mac that built it may be in the app people download.
+if grep -rqaF "$HOME" "$APP"; then echo "Stopped: the path of your home folder is inside the app."; exit 1; fi
 if [[ $DMG == no ]]; then rm -rf $T; echo "Ready: $APP"; exit 0; fi
 mkdir $T/dmg; ditto "$APP" "$T/dmg/$NAME.app"; ln -s /Applications $T/dmg/Applications; hdiutil create -quiet -volname "$NAME" -srcfolder $T/dmg -ov -format UDZO "$OUT/$NAME.dmg"
 if [[ -n $SIGN_ID && -n $NOTARY ]]; then codesign -s "$SIGN_ID" --timestamp "$OUT/$NAME.dmg"; xcrun notarytool submit "$OUT/$NAME.dmg" --keychain-profile $NOTARY --wait; xcrun stapler staple "$OUT/$NAME.dmg"; fi
