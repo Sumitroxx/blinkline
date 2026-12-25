@@ -201,6 +201,7 @@ enum SelfTest {
         check("no usage when Claude says nothing", UsageStore.report("").isEmpty && UsageStore.report("Not logged in").isEmpty && UsageStore.report("{\"usage_report\":{}}").isEmpty)
         let work = UsageStore.places(["Claude", "Claude Work"]) { $0 == ".claude-work" }
         check("whose usage it is", work == ["Claude": "", "Claude Work": ".claude-work"] && UsageStore.places(["Me"]) { _ in false } == ["Me": ""] && UsageStore.places(["A", "B"]) { _ in false }.isEmpty)
+        check("doesn't keep asking for nothing", UsageStore.gap(0, true) == 120 && UsageStore.gap(2, false) == 600 && UsageStore.gap(3, true) == 21600)
         check("token weights", abs(Tok.weigh("Sonnet 5.5", ["input_tokens": 2, "cache_creation_input_tokens": 803, "output_tokens": 4]) - 0.003256) < 0.0000001 && HelperUsage.short(0.34) == "0.3%" && HelperUsage.short(0.01) == "under 0.1%" && HelperUsage.short(12.4) == "12%")
         check("the right Google", does("open Google Images") == ["Opening Google Images"] && does("search Google Images for red cars") == ["Searching Google Images"] && does("open google photos") == ["Opening Google Photos"])
         check("shortcuts", Hands.combo("cmd+shift+n")?.0 == 45 && Hands.combo("return")?.0 == 36 && Hands.combo("cmd+") == nil && Hands.combo("banana") == nil)

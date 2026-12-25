@@ -55,15 +55,18 @@ final class UsageStore: ObservableObject {
     var known: Bool { Account.all.contains { !self[$0].limits.isEmpty } }
     /// Claude's own command tells the limits with /usage, which costs nothing. This app never sees or opens a sign-in.
     func fetch(force: Bool = false) {
-        guard !Helper.testing, !busy, AccountStore.shared.on, let exe = Paths.claude, Date().timeIntervalSince(lastFetch) > (force ? 120 : 600) else { return }
-        let at = UsageStore.places(Account.all.map(\.name)) { Paths.exists(Paths.home + "/" + $0) }; busy = true; lastFetch = Date(); ask(Account.all.filter { at[$0.name] != nil }, at, exe)
+        guard !Helper.testing, !busy, AccountStore.shared.on, let exe = Paths.claude, Date().timeIntervalSince(lastFetch) > UsageStore.gap(misses, force) else { return }
+        let at = UsageStore.places(Account.all.map(\.name)) { Paths.exists(Paths.home + "/" + $0) }; busy = true; found = false; lastFetch = Date(); ask(Account.all.filter { at[$0.name] != nil }, at, exe)
     }
+    /// Seconds until it may ask again. A Claude that gave no numbers three times in a row is asked four times a day, not all the time.
+    static func gap(_ misses: Int, _ open: Bool) -> Double { misses > 2 ? 21600 : open ? 120 : 600 }
+    private var misses = 0, found = false
     /// One account after the other, so it stays light.
     private func ask(_ l: [Account], _ at: [String: String], _ exe: String) {
-        guard let a = l.first, let folder = at[a.name] else { busy = false; save(); return }
+        guard let a = l.first, let folder = at[a.name] else { busy = false; misses = found ? 0 : misses + 1; save(); return }
         var e = ["USAGECARD_SKIP": "1"]; if !folder.isEmpty { e["CLAUDE_CONFIG_DIR"] = Paths.home + "/" + folder }
         run(exe, ["-p", "/usage", "--output-format", "stream-json", "--verbose", "--strict-mcp-config", "--no-session-persistence", "--tools", "", "--setting-sources", ""], env: e) { [weak self] out, _ in
-            guard let self else { return }; let got = UsageStore.report(out)
+            guard let self else { return }; let got = UsageStore.report(out); if !got.isEmpty { self.found = true }
             self.take(a, got.isEmpty ? Usage(error: "No new numbers from Claude") : Usage(limits: got, updated: Date())); self.ask(Array(l.dropFirst()), at, exe)
         }
     }
