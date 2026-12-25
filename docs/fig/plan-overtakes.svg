@@ -1,0 +1,79 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 700" width="1200" height="700" role="img" aria-labelledby="t d" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif">
+<title id="t">The first steps run while the tool call is still being written</title>
+<desc id="d">Seven fragments of a tool argument arrive in order. Step 1 is complete at fragment 3 and clicks control 44. Text grows under fragments 4 to 6. The tools/call message arrives after fragment 7. Below, real times of another request: 0, 820, 2,030 and 2,780 ms.</desc>
+<defs><pattern id="h" width="9" height="9" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="9" height="9" fill="#8d96a3"/><rect width="3" height="9" fill="#1d2025" fill-opacity="0.55"/></pattern></defs>
+<rect width="1200" height="700" rx="18" fill="#1d2025"/>
+<text x="40" y="48" font-size="24" fill="#f1f3f5" xml:space="preserve" font-weight="600">The first steps run while the tool call is still being written</text>
+<text x="40" y="76" font-size="17" fill="#bcc3cd" xml:space="preserve">Upper part: order only, no time axis</text>
+<text x="40" y="112" font-size="17" fill="#6ba6ff" xml:space="preserve" font-weight="600">Fragments from the model</text>
+<rect x="40" y="124" width="128" height="88" rx="5" fill="#262a31" stroke="#6ba6ff" stroke-width="1.5"/>
+<text x="48" y="144" font-size="15" fill="#bcc3cd" xml:space="preserve">1</text>
+<text x="48" y="164" font-size="15" fill="#f1f3f5" xml:space="preserve" font-family="ui-monospace, Menlo, Consolas, monospace">{"steps":</text>
+<text x="48" y="183" font-size="15" fill="#f1f3f5" xml:space="preserve" font-family="ui-monospace, Menlo, Consolas, monospace"> [{"do":</text>
+<rect x="178" y="124" width="128" height="88" rx="5" fill="#262a31" stroke="#6ba6ff" stroke-width="1.5"/>
+<text x="186" y="144" font-size="15" fill="#bcc3cd" xml:space="preserve">2</text>
+<text x="186" y="164" font-size="15" fill="#f1f3f5" xml:space="preserve" font-family="ui-monospace, Menlo, Consolas, monospace"> "click",</text>
+<text x="186" y="183" font-size="15" fill="#f1f3f5" xml:space="preserve" font-family="ui-monospace, Menlo, Consolas, monospace"> "n": 4</text>
+<rect x="316" y="124" width="128" height="88" rx="5" fill="#262a31" stroke="#6ba6ff" stroke-width="1.5"/>
+<text x="324" y="144" font-size="15" fill="#bcc3cd" xml:space="preserve">3</text>
+<text x="324" y="164" font-size="15" fill="#f1f3f5" xml:space="preserve" font-family="ui-monospace, Menlo, Consolas, monospace">4}, {"do":</text>
+<text x="324" y="183" font-size="15" fill="#f1f3f5" xml:space="preserve" font-family="ui-monospace, Menlo, Consolas, monospace"> "type",</text>
+<text x="324" y="202" font-size="15" fill="#f1f3f5" xml:space="preserve" font-family="ui-monospace, Menlo, Consolas, monospace"> "n": 44,</text>
+<rect x="454" y="124" width="128" height="88" rx="5" fill="#262a31" stroke="#6ba6ff" stroke-width="1.5"/>
+<text x="462" y="144" font-size="15" fill="#bcc3cd" xml:space="preserve">4</text>
+<text x="462" y="164" font-size="15" fill="#f1f3f5" xml:space="preserve" font-family="ui-monospace, Menlo, Consolas, monospace"> "text":</text>
+<text x="462" y="183" font-size="15" fill="#f1f3f5" xml:space="preserve" font-family="ui-monospace, Menlo, Consolas, monospace"> "On my</text>
+<rect x="592" y="124" width="128" height="88" rx="5" fill="#262a31" stroke="#6ba6ff" stroke-width="1.5"/>
+<text x="600" y="144" font-size="15" fill="#bcc3cd" xml:space="preserve">5</text>
+<text x="600" y="164" font-size="15" fill="#f1f3f5" xml:space="preserve" font-family="ui-monospace, Menlo, Consolas, monospace"> way, ten</text>
+<rect x="730" y="124" width="128" height="88" rx="5" fill="#262a31" stroke="#6ba6ff" stroke-width="1.5"/>
+<text x="738" y="144" font-size="15" fill="#bcc3cd" xml:space="preserve">6</text>
+<text x="738" y="164" font-size="15" fill="#f1f3f5" xml:space="preserve" font-family="ui-monospace, Menlo, Consolas, monospace"> minutes."</text>
+<text x="738" y="183" font-size="15" fill="#f1f3f5" xml:space="preserve" font-family="ui-monospace, Menlo, Consolas, monospace">}],</text>
+<rect x="868" y="124" width="128" height="88" rx="5" fill="#262a31" stroke="#6ba6ff" stroke-width="1.5"/>
+<text x="876" y="144" font-size="15" fill="#bcc3cd" xml:space="preserve">7</text>
+<text x="876" y="164" font-size="15" fill="#f1f3f5" xml:space="preserve" font-family="ui-monospace, Menlo, Consolas, monospace"> "final":</text>
+<text x="876" y="183" font-size="15" fill="#f1f3f5" xml:space="preserve" font-family="ui-monospace, Menlo, Consolas, monospace"> "Typed it"}</text>
+<text x="316" y="246" font-size="17" fill="#f1f3f5" xml:space="preserve" font-weight="600">The Plan object in the app, created at fragment 3</text>
+<rect x="316" y="258" width="854" height="52" rx="5" fill="#262a31" stroke="#79818d" stroke-width="1.5"/>
+<text x="328" y="290" font-size="17" fill="#f1f3f5" xml:space="preserve">position, first failure</text>
+<rect x="592" y="266" width="410" height="36" rx="4" fill="#1d2025" stroke="#8d96a3" stroke-width="1.5" stroke-dasharray="6 5"/>
+<text x="797" y="290" font-size="17" fill="#f1f3f5" xml:space="preserve" text-anchor="middle">reply slot: empty</text>
+<rect x="1028" y="266" width="132" height="36" rx="4" fill="#6ba6ff"/>
+<text x="1094" y="290" font-size="17" fill="#14171b" xml:space="preserve" text-anchor="middle">slot filled</text>
+<text x="316" y="344" font-size="17" fill="#46c08a" xml:space="preserve" font-weight="600">Pointer and keys</text>
+<rect x="316" y="356" width="128" height="54" rx="5" fill="#46c08a"/>
+<text x="380" y="388" font-size="16" fill="#14171b" xml:space="preserve" font-weight="600" text-anchor="middle">click 44</text>
+<rect x="454" y="356" width="128" height="54" rx="5" fill="#46c08a"/>
+<text x="518" y="388" font-size="16" fill="#14171b" xml:space="preserve" text-anchor="middle">On my</text>
+<rect x="592" y="356" width="128" height="54" rx="5" fill="#46c08a"/>
+<text x="656" y="388" font-size="16" fill="#14171b" xml:space="preserve" text-anchor="middle">On my way, ten</text>
+<rect x="730" y="356" width="128" height="54" rx="5" fill="#46c08a"/>
+<text x="794" y="378" font-size="16" fill="#14171b" xml:space="preserve" text-anchor="middle">On my way, ten</text>
+<text x="794" y="399" font-size="16" fill="#14171b" xml:space="preserve" text-anchor="middle">minutes.</text>
+<line x1="1016" y1="98" x2="1016" y2="440" stroke="#6ba6ff" stroke-width="3"/>
+<text x="1030" y="132" font-size="17" fill="#f1f3f5" xml:space="preserve" font-weight="600">tools/call</text>
+<text x="1030" y="154" font-size="17" fill="#f1f3f5" xml:space="preserve" font-weight="600">arrives</text>
+<polyline points="316,420 316,428 582,428 582,420" fill="none" stroke="#bcc3cd" stroke-width="1.5" stroke-linejoin="round"/>
+<text x="316" y="451" font-size="17" fill="#f1f3f5" xml:space="preserve">click and first letters, before the call exists</text>
+<text x="40" y="484" font-size="16" fill="#bcc3cd" xml:space="preserve">Order computed with a port of the scanner. The cut points are an example, long fragments are wrapped to fit.</text>
+<!-- strip with real times -->
+<rect x="24" y="504" width="1152" height="144" rx="10" fill="#262a31"/>
+<text x="40" y="530" font-size="17" fill="#f1f3f5" xml:space="preserve" font-weight="600">Another request, measured: a dictated message, milliseconds after the last word</text>
+<rect x="44" y="560" width="295.2" height="30" rx="0" fill="#8d96a3"/>
+<text x="191.6" y="581" font-size="16" fill="#14171b" xml:space="preserve" text-anchor="middle">waiting</text>
+<rect x="341.2" y="561" width="431.6" height="28" rx="0" fill="#8d96a3" stroke="#8d96a3" stroke-width="1.5" stroke-dasharray="6 5" fill-opacity="0.16"/>
+<text x="557" y="581" font-size="16" fill="#f1f3f5" xml:space="preserve" text-anchor="middle">until the first letters</text>
+<rect x="774.8" y="560" width="270" height="30" rx="0" fill="#46c08a"/>
+<text x="909.8" y="581" font-size="16" fill="#14171b" xml:space="preserve" text-anchor="middle">typed, 750 ms</text>
+<line x1="44" y1="560" x2="44" y2="600" stroke="#f1f3f5" stroke-width="2"/>
+<text x="44" y="620" font-size="16" fill="#f1f3f5" xml:space="preserve">0 last word</text>
+<line x1="339.2" y1="560" x2="339.2" y2="600" stroke="#f1f3f5" stroke-width="2"/>
+<text x="335.2" y="620" font-size="16" fill="#f1f3f5" xml:space="preserve">820 sentence over</text>
+<line x1="774.8" y1="560" x2="774.8" y2="600" stroke="#f1f3f5" stroke-width="2"/>
+<text x="770.8" y="620" font-size="16" fill="#f1f3f5" xml:space="preserve">2,030 first letters</text>
+<line x1="1044.8" y1="560" x2="1044.8" y2="600" stroke="#f1f3f5" stroke-width="2"/>
+<text x="1040.8" y="620" font-size="16" fill="#f1f3f5" xml:space="preserve">2,780 done</text>
+<circle cx="44" cy="575" r="6" fill="#f2913d" stroke="#1d2025" stroke-width="2"/>
+<text x="40" y="676" font-size="16" fill="#bcc3cd" xml:space="preserve">n = 1, from the time stamps of one trace. Strip to scale.</text>
+</svg>

@@ -1,0 +1,1228 @@
+[
+{
+"name": "the same question again while it works on it",
+"events": [
+{
+"at": 0,
+"say": "is there any action item on me in this ppt"
+},
+{
+"at": 4.2,
+"say": "is there any action item on me in this ppt"
+}
+],
+"brain": [
+{
+"if": "action item",
+"do": [
+{
+"do": "scroll",
+"direction": "down"
+}
+],
+"wait": 4,
+"then": "Two items\nCall 12 vendors"
+}
+],
+"says": [
+"Two items"
+],
+"times": {
+"scroll": 1
+},
+"unasked": [
+"cut in"
+]
+},
+{
+"name": "three dots after the sentence is over",
+"events": [
+{
+"at": 0,
+"say": "open the sales report"
+}
+],
+"brain": [
+{
+"if": "They stopped there",
+"do": [
+{
+"do": "click",
+"n": 3
+}
+],
+"final": "Opened it"
+},
+{
+"if": "open the sales",
+"wait": 2.2,
+"say": "..."
+}
+],
+"did": [
+"click 3"
+],
+"says": [
+"Opened it"
+]
+},
+{
+"name": "a dash, then the same words again",
+"events": [
+{
+"at": 0,
+"say": "put it on the big one"
+},
+{
+"at": 5,
+"say": "put it on the big one"
+}
+],
+"brain": [
+{
+"if": "said this twice",
+"do": [
+{
+"do": "click",
+"n": 3
+}
+],
+"final": "Moved it"
+},
+{
+"if": "big one",
+"say": "-"
+}
+],
+"did": [
+"click 3"
+],
+"asked": [
+"said this twice"
+],
+"says": [
+"Moved it"
+]
+},
+{
+"name": "yes to its own question",
+"events": [
+{
+"at": 0,
+"say": "open my list with the milk"
+},
+{
+"at": 5,
+"say": "yes"
+}
+],
+"brain": [
+{
+"if": "answers your question",
+"do": [
+{
+"do": "click",
+"n": 3
+}
+],
+"final": "Opened it"
+},
+{
+"if": "milk",
+"say": "In Notes?"
+}
+],
+"did": [
+"click 3"
+],
+"asked": [
+"This answers your question"
+],
+"says": [
+"In Notes?",
+"Opened it"
+]
+},
+{
+"name": "okay when nothing was asked",
+"events": [
+{
+"at": 0,
+"say": "okay"
+},
+{
+"at": 2.5,
+"say": "hmm yeah"
+}
+],
+"brain": [],
+"requests": 0,
+"never": [
+"click"
+],
+"rest": 3
+},
+{
+"name": "no right after a step",
+"events": [
+{
+"at": 0,
+"say": "open my list with the milk"
+},
+{
+"at": 5,
+"say": "no"
+}
+],
+"brain": [
+{
+"if": [
+"probably correcting",
+"no"
+],
+"do": [
+{
+"do": "key",
+"keys": "cmd+z"
+}
+],
+"final": "Put it back"
+},
+{
+"if": "milk",
+"do": [
+{
+"do": "click",
+"n": 3
+}
+],
+"final": "Opened it"
+}
+],
+"did": [
+"click 3",
+"key cmd+z"
+]
+},
+{
+"name": "next while it is busy",
+"screen": "App in front: Microsoft PowerPoint\nWindow: \"Plan.pptx\" (w1)\n[3] button \"Share\" @90,4",
+"step": 2.2,
+"events": [
+{
+"at": 0,
+"say": "make this title shorter for me"
+},
+{
+"at": 4.4,
+"say": "next"
+}
+],
+"brain": [
+{
+"if": "title shorter",
+"do": [
+{
+"do": "click",
+"n": 3
+}
+],
+"final": "Shorter now"
+}
+],
+"did": [
+"click 3",
+"key pagedown"
+],
+"times": {
+"pagedown": 1
+},
+"rest": 7
+},
+{
+"name": "next next next, quickly",
+"screen": "App in front: Brave Browser\nWindow: \"Review.pptx - Brave\" (w1)\nPage: company.sharepoint.com/:p:/r/sites/a\n[3] button \"Back\" @2,4\n[4] button \"Share\" @90,4",
+"events": [
+{
+"at": 0,
+"say": "next"
+},
+{
+"at": 1.8,
+"say": "next"
+},
+{
+"at": 3.6,
+"say": "back"
+}
+],
+"brain": [],
+"did": [
+"key pagedown",
+"key pagedown",
+"key pageup"
+],
+"requests": 0,
+"never": [
+"click"
+],
+"rest": 4
+},
+{
+"name": "it is corrected while it works",
+"step": 3.2,
+"events": [
+{
+"at": 0,
+"say": "open the notes about the trip"
+},
+{
+"at": 4.2,
+"say": "no open the shopping list instead"
+}
+],
+"brain": [
+{
+"if": [
+"cut in",
+"shopping"
+],
+"do": [
+{
+"do": "click",
+"n": 4
+}
+],
+"final": "Shopping list"
+},
+{
+"if": "trip",
+"do": [
+{
+"do": "click",
+"n": 3
+},
+{
+"do": "click",
+"n": 9
+}
+],
+"then": "Trip"
+}
+],
+"did": [
+"click 4"
+],
+"never": [
+"click 9"
+],
+"unasked": [
+"carry on with your task"
+],
+"says": [
+"Shopping list"
+],
+"rest": 9
+},
+{
+"name": "someone talks while it works, and it carries on",
+"step": 1,
+"events": [
+{
+"at": 0,
+"say": "clean up the notes about the trip"
+},
+{
+"at": 4,
+"say": "yaar I told him to come on Monday"
+}
+],
+"brain": [
+{
+"if": "carry on with your task",
+"do": [
+{
+"do": "click",
+"n": 9
+}
+],
+"final": "Cleaned up"
+},
+{
+"if": [
+"cut in",
+"Monday"
+],
+"say": "-"
+},
+{
+"if": "clean up",
+"wait": 6,
+"do": [
+{
+"do": "click",
+"n": 9
+}
+],
+"final": "Cleaned up"
+}
+],
+"did": [
+"click 9"
+],
+"asked": [
+"carry on with your task"
+],
+"says": [
+"Cleaned up"
+]
+},
+{
+"name": "two people talk, and it still knows the first task",
+"step": 1,
+"events": [
+{
+"at": 0,
+"say": "clean up the notes about the trip"
+},
+{
+"at": 4,
+"say": "yaar I told him to come on Monday"
+},
+{
+"at": 7.4,
+"say": "and she said that Tuesday is better"
+}
+],
+"brain": [
+{
+"if": [
+"carry on with your task",
+"clean up"
+],
+"do": [
+{
+"do": "click",
+"n": 9
+}
+],
+"final": "Cleaned up"
+},
+{
+"if": [
+"cut in",
+"Tuesday"
+],
+"say": "-"
+},
+{
+"if": [
+"cut in",
+"Monday"
+],
+"wait": 5,
+"say": "-"
+},
+{
+"if": "clean up",
+"wait": 9,
+"do": [
+{
+"do": "click",
+"n": 9
+}
+],
+"final": "Cleaned up"
+}
+],
+"did": [
+"click 9"
+],
+"unasked": [
+"it: “yaar"
+],
+"says": [
+"Cleaned up"
+],
+"most": 20
+},
+{
+"name": "the connection dies in the middle of a plan",
+"events": [
+{
+"at": 0,
+"say": "clean up the notes about the trip"
+},
+{
+"at": 6,
+"say": "open the shopping list please"
+}
+],
+"brain": [
+{
+"if": "clean up",
+"die": true,
+"do": [
+{
+"do": "click",
+"n": 3
+},
+{
+"do": "click",
+"n": 5
+},
+{
+"do": "click",
+"n": 9
+}
+],
+"final": "Cleaned up"
+},
+{
+"if": "shopping",
+"do": [
+{
+"do": "click",
+"n": 4
+}
+],
+"final": "Shopping list"
+}
+],
+"did": [
+"click 4"
+],
+"says": [
+"Shopping list"
+]
+},
+{
+"name": "an error in the middle of a plan",
+"events": [
+{
+"at": 0,
+"say": "clean up the notes about the trip"
+},
+{
+"at": 6,
+"say": "open the shopping list please"
+}
+],
+"brain": [
+{
+"if": "clean up",
+"fail": true,
+"do": [
+{
+"do": "click",
+"n": 3
+},
+{
+"do": "click",
+"n": 5
+}
+],
+"final": "Cleaned up"
+},
+{
+"if": "shopping",
+"do": [
+{
+"do": "click",
+"n": 4
+}
+],
+"final": "Shopping list"
+}
+],
+"did": [
+"click 4"
+],
+"says": [
+"Shopping list"
+]
+},
+{
+"name": "no answer at all, so a new connection",
+"events": [
+{
+"at": 0,
+"say": "open the shopping list please"
+}
+],
+"brain": [
+{
+"if": "shopping",
+"mute": true,
+"once": true
+},
+{
+"if": "shopping",
+"do": [
+{
+"do": "click",
+"n": 4
+}
+],
+"final": "Shopping list"
+}
+],
+"did": [
+"click 4"
+],
+"says": [
+"Shopping list"
+],
+"rest": 14,
+"most": 20
+},
+{
+"name": "send it, said while it asks",
+"asks": [
+7
+],
+"events": [
+{
+"at": 0,
+"say": "tell Riya that I am late"
+},
+{
+"at": 5,
+"say": "I think we should meet on Monday"
+},
+{
+"at": 8.5,
+"say": "send it"
+}
+],
+"brain": [
+{
+"if": "Riya",
+"do": [
+{
+"do": "type",
+"text": "I'm late"
+},
+{
+"do": "click",
+"n": 7
+}
+],
+"final": "Sent"
+}
+],
+"did": [
+"type",
+"click 7"
+],
+"says": [
+"Send this?",
+"Sent"
+],
+"rest": 4,
+"most": 18
+},
+{
+"name": "okay isn't enough to send while others may talk",
+"asks": [
+7
+],
+"events": [
+{
+"at": 0,
+"say": "tell Riya that I am late"
+},
+{
+"at": 5,
+"say": "okay"
+}
+],
+"brain": [
+{
+"if": "Riya",
+"do": [
+{
+"do": "type",
+"text": "I'm late"
+},
+{
+"do": "click",
+"n": 7
+}
+],
+"final": "Sent"
+}
+],
+"did": [
+"type"
+],
+"never": [
+"click 7"
+],
+"ends": "asking",
+"idle": false,
+"most": 9
+},
+{
+"name": "no, make it shorter",
+"asks": [
+7
+],
+"events": [
+{
+"at": 0,
+"say": "tell Riya that I am late"
+},
+{
+"at": 5,
+"say": "no make it shorter"
+}
+],
+"brain": [
+{
+"if": "shorter",
+"do": [
+{
+"do": "type",
+"text": "Late!"
+}
+],
+"final": "Shorter now"
+},
+{
+"if": "Riya",
+"do": [
+{
+"do": "type",
+"text": "I'm late"
+},
+{
+"do": "click",
+"n": 7
+}
+],
+"final": "Sent"
+}
+],
+"did": [
+"type",
+"type Late!"
+],
+"never": [
+"click 7"
+],
+"says": [
+"Shorter now"
+]
+},
+{
+"name": "something new while it asks",
+"asks": [
+7
+],
+"events": [
+{
+"at": 0,
+"say": "tell Riya that I am late"
+},
+{
+"at": 5,
+"say": "open the shopping list"
+}
+],
+"brain": [
+{
+"if": "shopping",
+"do": [
+{
+"do": "click",
+"n": 4
+}
+],
+"final": "Shopping list"
+},
+{
+"if": "Riya",
+"do": [
+{
+"do": "type",
+"text": "I'm late"
+},
+{
+"do": "click",
+"n": 7
+}
+],
+"final": "Sent"
+}
+],
+"did": [
+"type",
+"click 4"
+],
+"never": [
+"click 7"
+],
+"says": [
+"Shopping list"
+]
+},
+{
+"name": "stop, and then something new",
+"step": 1.5,
+"events": [
+{
+"at": 0,
+"say": "clean up the notes about the trip"
+},
+{
+"at": 3.8,
+"say": "stop"
+},
+{
+"at": 6,
+"say": "open the shopping list please"
+}
+],
+"brain": [
+{
+"if": "clean up",
+"do": [
+{
+"do": "click",
+"n": 3
+},
+{
+"do": "click",
+"n": 5
+},
+{
+"do": "click",
+"n": 9
+}
+],
+"final": "Cleaned up"
+},
+{
+"if": "shopping",
+"do": [
+{
+"do": "click",
+"n": 4
+}
+],
+"final": "Shopping list"
+}
+],
+"did": [
+"click 4"
+],
+"never": [
+"click 9"
+],
+"says": [
+"Shopping list"
+]
+},
+{
+"name": "a pause to think in the middle",
+"events": [
+{
+"at": 0,
+"say": "open the shopping list and"
+},
+{
+"at": 2.4,
+"say": "open the shopping list and make it bold"
+}
+],
+"brain": [
+{
+"if": "bold",
+"do": [
+{
+"do": "click",
+"n": 4
+},
+{
+"do": "key",
+"keys": "cmd+b"
+}
+],
+"final": "Bold now"
+},
+{
+"if": "shopping",
+"say": "..."
+}
+],
+"did": [
+"click 4",
+"cmd+b"
+],
+"times": {
+"cmd+b": 1,
+"click 4": 1
+},
+"says": [
+"Bold now"
+]
+},
+{
+"name": "are you there",
+"events": [
+{
+"at": 0,
+"say": "clean up the notes about the trip"
+},
+{
+"at": 4,
+"say": "are you there"
+}
+],
+"brain": [
+{
+"if": "clean up",
+"wait": 5,
+"do": [
+{
+"do": "click",
+"n": 9
+}
+],
+"final": "Cleaned up"
+}
+],
+"did": [
+"click 9"
+],
+"says": [
+"Cleaned up"
+],
+"unasked": [
+"cut in"
+]
+},
+{
+"name": "it says it did something, but it didn't",
+"events": [
+{
+"at": 0,
+"say": "open the shopping list please"
+}
+],
+"brain": [
+{
+"if": "no tool",
+"do": [
+{
+"do": "click",
+"n": 4
+}
+],
+"final": "Shopping list"
+},
+{
+"if": "shopping",
+"say": "Opened it"
+}
+],
+"did": [
+"click 4"
+],
+"says": [
+"Shopping list"
+]
+},
+{
+"name": "close it means the menu",
+"screen": "App in front: Brave Browser\nWindow: \"Review\" (w1)\nA menu is open here @40,40. Choose from it, or press escape to close it:\n[5] menu item \"New slide\" @40,42\n(end of the menu)\n[3] button \"Share\" @90,4",
+"events": [
+{
+"at": 0,
+"say": "band karo"
+},
+{
+"at": 3,
+"say": "close it"
+}
+],
+"brain": [],
+"did": [
+"key escape",
+"key escape"
+],
+"requests": 0,
+"rest": 3
+},
+{
+"name": "a taught rule",
+"knows": [
+{
+"kind": "routine",
+"said": "next",
+"means": "press the right arrow twice"
+}
+],
+"events": [
+{
+"at": 0,
+"say": "next"
+}
+],
+"brain": [
+{
+"if": [
+"taught you about",
+"right arrow twice"
+],
+"do": [
+{
+"do": "key",
+"keys": "right"
+}
+],
+"final": "Next"
+}
+],
+"did": [
+"key right"
+],
+"asked": [
+"taught you"
+]
+},
+{
+"name": "stop when nothing plays ends the session",
+"events": [
+{
+"at": 0,
+"say": "stop"
+}
+],
+"brain": [],
+"requests": 0,
+"says": [
+"Not listening"
+],
+"rest": 3
+},
+{
+"name": "a slip of the tongue, corrected at once",
+"events": [
+{
+"at": 0,
+"say": "open the trip notes sorry open the shopping list"
+}
+],
+"brain": [
+{
+"if": "shopping",
+"do": [
+{
+"do": "click",
+"n": 4
+}
+],
+"final": "Shopping list"
+},
+{
+"if": "trip",
+"do": [
+{
+"do": "click",
+"n": 9
+}
+],
+"final": "Trip"
+}
+],
+"did": [
+"click 4"
+],
+"never": [
+"click 9"
+]
+},
+{
+"name": "a slow line, and the first one still wins",
+"events": [
+{
+"at": 0,
+"say": "open the shopping list please"
+}
+],
+"brain": [
+{
+"if": "shopping",
+"wait": 8.5,
+"once": true,
+"do": [
+{
+"do": "click",
+"n": 4
+}
+],
+"final": "Shopping list"
+},
+{
+"if": "shopping",
+"wait": 6,
+"do": [
+{
+"do": "click",
+"n": 4
+}
+],
+"final": "Shopping list"
+}
+],
+"did": [
+"click 4"
+],
+"times": {
+"click 4": 1
+},
+"says": [
+"Shopping list"
+],
+"rest": 14,
+"most": 22
+},
+{
+"name": "the first line breaks, the second answers",
+"events": [
+{
+"at": 0,
+"say": "open the shopping list please"
+}
+],
+"brain": [
+{
+"if": "shopping",
+"wait": 7.5,
+"once": true,
+"broken": true
+},
+{
+"if": "shopping",
+"wait": 2.5,
+"do": [
+{
+"do": "click",
+"n": 4
+}
+],
+"final": "Shopping list"
+}
+],
+"did": [
+"click 4"
+],
+"times": {
+"click 4": 1
+},
+"says": [
+"Shopping list"
+],
+"rest": 15,
+"most": 22
+},
+{
+"name": "next, said while the menu words are still coming",
+"screen": "App in front: Brave Browser\nWindow: \"Review.pptx - Brave\" (w1)\nPage: company.sharepoint.com/:p:/r/sites/a\n[3] button \"Back\" @2,4",
+"events": [
+{
+"at": 0,
+"say": "aage"
+},
+{
+"at": 2.4,
+"say": "peeche"
+}
+],
+"brain": [],
+"did": [
+"key pagedown",
+"key pageup"
+],
+"requests": 0,
+"rest": 3
+},
+{
+"name": "forget that rule",
+"knows": [
+{
+"kind": "routine",
+"said": "next",
+"means": "press the right arrow key"
+}
+],
+"events": [
+{
+"at": 0,
+"say": "forget what I said about next"
+}
+],
+"brain": [
+{
+"if": "forget",
+"say": "Forgotten"
+}
+],
+"says": [
+"Forgotten"
+]
+},
+{
+"name": "a rule that is itself something clear",
+"knows": [
+{
+"kind": "routine",
+"said": "next",
+"means": "in a presentation: go to the next slide"
+}
+],
+"screen": "App in front: Brave Browser\nWindow: \"Review.pptx - Brave\" (w1)\nPage: company.sharepoint.com/:p:/r/sites/a\n[3] button \"Back\" @2,4",
+"events": [
+{
+"at": 0,
+"say": "next"
+},
+{
+"at": 2.2,
+"say": "next"
+}
+],
+"brain": [],
+"did": [
+"key pagedown",
+"key pagedown"
+],
+"requests": 0,
+"rest": 3
+},
+{
+"name": "the same rule on a page with videos",
+"knows": [
+{
+"kind": "routine",
+"said": "next",
+"means": "when a PowerPoint is open, go to the next slide"
+}
+],
+"screen": "App in front: Brave Browser\nWindow: \"Reels\" (w1)\nPage: www.instagram.com/reels/1\n[3] button \"Back\" @2,4\n[8] button \"Navigate to next Reel\" @95,50",
+"events": [
+{
+"at": 0,
+"say": "next"
+}
+],
+"brain": [],
+"did": [
+"click 8"
+],
+"requests": 0,
+"rest": 3
+}
+]

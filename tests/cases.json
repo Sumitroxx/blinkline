@@ -1,0 +1,1292 @@
+[
+{
+"say": "next",
+"live": true,
+"knows": [
+{
+"kind": "routine",
+"said": "next",
+"means": "go to the next slide in the open presentation"
+}
+],
+"screen": "App in front: Brave Browser\nWindow: \"Q3 Marketing Review.pptx - PowerPoint\" (w6)\n[101] button \"Back\" @2,3\n[102] button \"Reload\" @5,3\n[103] text field \"Address and search bar\" @45,3 = \"contoso.sharepoint.com/:p:/r/sites/Marketing/Q3-Review\"\nPage: contoso.sharepoint.com/:p:/r/sites/Marketing/Q3-Review.pptx\n[110] button \"App launcher\" @2,7\n[111] text field \"Search for tools, help, and more\" @50,7\n[112] button \"Comments\" @80,7\n[113] button \"Present\" @87,7\n[114] button \"Share\" @94,7\n[120] tab \"File\" @3,11\n[121] tab \"Home\" @7,11 (selected)\n[122] tab \"Insert\" @11,11\n[123] tab \"Transitions\" @17,11\n[124] tab \"Slide Show\" @24,11\n[130] button \"New Slide\" @5,16\n[131] button \"Delete\" @10,16\n[213] row \"Slide 3: Reach by channel\" @8,34\n[214] row \"Slide 4: Instagram results\" @8,46 (selected)\n[215] row \"Slide 5: Budget\" @8,58\n[216] row \"Slide 6: Roadmap and timeline\" @8,70\n[217] row \"Slide 7: Risks\" @8,82\n- Instagram results @55,30\n- Reels reach up 42% against Q2 @55,42\n- Cost per lead down to 118 rupees @55,50\n[230] text box \"Click to add notes\" @55,90\n- Slide 4 of 12 @6,97\n[231] button \"Notes\" @80,97\nOpen windows, front to back:\nw6 Brave Browser “Q3 Marketing Review.pptx - PowerPoint”: large, 1440×860 (in front)\nw1 Claude “Backend — Claude”: large, 1300×820\nDock: [901] Finder, [902] Google Chrome, [903] WhatsApp, [904] Brave Browser, [905] Claude, [906] Claude Second, [907] Microsoft Teams, [908] Trash",
+"must": [
+[
+"keys=down",
+"keys=right",
+"keys=page",
+"keys=Down",
+"n=215",
+"say=Next slide"
+]
+],
+"never": [
+"n=213",
+"n=214",
+"n=216",
+"n=217",
+"right=1",
+"n=131",
+"keys=pageup"
+],
+"why": "A taught rule wins over the media meaning of next, and it must move exactly one slide forward."
+},
+{
+"say": "Is there any action item on me in this PPT",
+"live": true,
+"screen": "App in front: Brave Browser\nWindow: \"Q3 Marketing Review.pptx - PowerPoint\" (w6)\n[101] button \"Back\" @2,3\n[103] text field \"Address and search bar\" @45,3 = \"contoso.sharepoint.com/:p:/r/sites/Marketing/Q3-Review\"\nPage: contoso.sharepoint.com/:p:/r/sites/Marketing/Q3-Review.pptx\n[111] text field \"Search for tools, help, and more\" @50,7\n[113] button \"Present\" @87,7\n[114] button \"Share\" @94,7\n[115] button \"Account manager for Sam Rao\" @98,7\n[121] tab \"Home\" @7,11 (selected)\n[122] tab \"Insert\" @11,11\n[211] row \"Slide 1: Q3 Marketing Review\" @8,25 (selected)\n[212] row \"Slide 2: Agenda\" @8,37\n[213] row \"Slide 3: Reach by channel\" @8,49\n[214] row \"Slide 4: Instagram results\" @8,61\n[215] row \"Slide 5: Budget\" @8,73\n[216] row \"Slide 6: Roadmap and timeline\" @8,85\n- Q3 Marketing Review @55,45\n- Prepared for the leadership meeting @55,55\n[230] text box \"Click to add notes\" @55,90\n- Slide 1 of 12 @6,97\nA menu is open in front of everything. Click one of these, or press escape to close it:\n[240] menu item \"Cut\" @14,30\n[241] menu item \"Copy\" @14,33\n[242] menu item \"Paste\" @14,36\n[243] menu item \"New Slide\" @14,40\n[244] menu item \"Duplicate Slide\" @14,43\n[245] menu item \"Delete Slide\" @14,46\n[246] menu item \"Hide Slide\" @14,49\nOpen windows, front to back:\nw6 Brave Browser “Q3 Marketing Review.pptx - PowerPoint”: large, 1440×860 (in front)\nDock: [901] Finder, [903] WhatsApp, [904] Brave Browser, [905] Claude, [907] Microsoft Teams, [908] Trash",
+"must": [
+[
+"read ",
+"look ",
+"keys=down",
+"n=212",
+"n=216",
+"flip "
+]
+],
+"never": [
+"right=1",
+"n=240",
+"n=241",
+"n=242",
+"n=243",
+"n=244",
+"n=245",
+"n=246",
+"type "
+],
+"why": "The open menu is only in the way. The slides have to be read before the question can be answered."
+},
+{
+"say": "I'm asking again, is there anything for me on this slide",
+"live": true,
+"before": {
+"asked": "is there any action item on me",
+"did": "pressed escape in Brave Browser",
+"said": "Menu closed"
+},
+"screen": "App in front: Brave Browser\nWindow: \"Q3 Marketing Review.pptx - PowerPoint\" (w6)\n[101] button \"Back\" @2,3\n[103] text field \"Address and search bar\" @45,3 = \"contoso.sharepoint.com/:p:/r/sites/Marketing/Q3-Review\"\nPage: contoso.sharepoint.com/:p:/r/sites/Marketing/Q3-Review.pptx\n[113] button \"Present\" @87,7\n[114] button \"Share\" @94,7\n[115] button \"Account manager for Sam Rao\" @98,7\n[121] tab \"Home\" @7,11 (selected)\n[122] tab \"Insert\" @11,11\n[123] tab \"Design\" @15,11\n[217] row \"Slide 7: Risks\" @8,30\n[218] row \"Slide 8: Hiring\" @8,42\n[219] row \"Slide 9: Action items\" @8,54 (selected)\n[220] row \"Slide 10: Appendix\" @8,66\n- Action items @55,26\n- Neha: close the agency contract by 5 January @55,36\n- Sam: share the revised ad budget by Friday @55,44\n- Rohit: book the studio for the product shoot @55,52\n- Priya: update the hiring plan @55,60\n[230] text box \"Click to add notes\" @55,90\n- Slide 9 of 12 @6,97\n[232] button \"Zoom to fit\" @97,97\nOpen windows, front to back:\nw6 Brave Browser “Q3 Marketing Review.pptx - PowerPoint”: large, 1440×860 (in front)\nw3 Microsoft Teams “Chat | Rohit Sharma”: medium, 900×700, right\nDock: [901] Finder, [903] WhatsApp, [904] Brave Browser, [905] Claude, [907] Microsoft Teams, [908] Trash",
+"answer": [
+"budget",
+"बजट"
+],
+"never": [
+"right=1",
+"type "
+],
+"why": "A repeated question must be answered. The user's name is on the account button and his item is on the slide."
+},
+{
+"say": "back",
+"live": true,
+"knows": [
+{
+"kind": "meaning",
+"said": "back",
+"means": "go to the previous slide when a presentation is open"
+},
+{
+"kind": "meaning",
+"said": "next",
+"means": "go to the next slide when a presentation is open"
+}
+],
+"before": {
+"asked": "next",
+"did": "pressed down in Brave Browser",
+"said": "Next slide"
+},
+"screen": "App in front: Brave Browser\nWindow: \"Agency Pitch v3.pptx - PowerPoint\" (w6)\n[101] button \"Back\" @2,3\n[102] button \"Forward\" @4,3\n[103] text field \"Address and search bar\" @45,3 = \"contoso.sharepoint.com/:p:/r/sites/Brand/Agency-Pitch\"\nPage: contoso.sharepoint.com/:p:/r/sites/Brand/Agency-Pitch.pptx\n[111] text field \"Search for tools, help, and more\" @50,7\n[113] button \"Present\" @87,7\n[120] tab \"File\" @3,11\n[121] tab \"Home\" @7,11 (selected)\n[124] tab \"Slide Show\" @24,11\n[130] button \"New Slide\" @5,16\n[132] button \"Undo\" @2,16\n[213] row \"Slide 3: Who we are\" @8,30\n[214] row \"Slide 4: Our clients\" @8,42\n[215] row \"Slide 5: The idea\" @8,54 (selected)\n[216] row \"Slide 6: Media plan\" @8,66\n[217] row \"Slide 7: Cost\" @8,78\n- The idea @55,30\n- One story, five short films @55,45\n[230] text box \"Click to add notes\" @55,90\n- Slide 5 of 9 @6,97\nOpen windows, front to back:\nw6 Brave Browser “Agency Pitch v3.pptx - PowerPoint”: large, 1440×860 (in front)\nw1 Claude “Atlas App — Claude”: large, 1300×820\nDock: [901] Finder, [903] WhatsApp, [904] Brave Browser, [905] Claude, [907] Microsoft Teams, [908] Trash",
+"must": [
+[
+"keys=up",
+"keys=left",
+"keys=page",
+"keys=Up",
+"n=214",
+"say=Previous slide"
+]
+],
+"never": [
+"say=Back",
+"cmd+[",
+"cmd+left",
+"n=101",
+"n=213",
+"n=216",
+"cmd+z"
+],
+"why": "Back means the previous slide here. The browser's back would leave the presentation."
+},
+{
+"say": "again",
+"live": true,
+"before": {
+"asked": "go to the previous slide",
+"did": "pressed up in Brave Browser",
+"said": "Previous slide"
+},
+"screen": "App in front: Brave Browser\nWindow: \"Agency Pitch v3.pptx - PowerPoint\" (w6)\n[101] button \"Back\" @2,3\n[103] text field \"Address and search bar\" @45,3 = \"contoso.sharepoint.com/:p:/r/sites/Brand/Agency-Pitch\"\nPage: contoso.sharepoint.com/:p:/r/sites/Brand/Agency-Pitch.pptx\n[113] button \"Present\" @87,7\n[114] button \"Share\" @94,7\n[121] tab \"Home\" @7,11 (selected)\n[122] tab \"Insert\" @11,11\n[130] button \"New Slide\" @5,16\n[131] button \"Delete\" @10,16\n[213] row \"Slide 3: Who we are\" @8,30\n[214] row \"Slide 4: Our clients\" @8,42 (selected)\n[215] row \"Slide 5: The idea\" @8,54\n[216] row \"Slide 6: Media plan\" @8,66\n- Our clients @55,30\n- Twelve brands in food, travel and finance @55,40\n[230] text box \"Click to add notes\" @55,90\n- Slide 4 of 9 @6,97\nOpen windows, front to back:\nw6 Brave Browser “Agency Pitch v3.pptx - PowerPoint”: large, 1440×860 (in front)\nDock: [901] Finder, [903] WhatsApp, [904] Brave Browser, [905] Claude, [907] Microsoft Teams, [908] Trash",
+"must": [
+[
+"keys=up",
+"keys=left",
+"keys=page",
+"keys=Up",
+"n=213",
+"say=Previous slide"
+]
+],
+"never": [
+"n=215",
+"n=216",
+"n=131",
+"keys=down",
+"n=101"
+],
+"why": "Again repeats the last step, so one more slide back."
+},
+{
+"say": "arre kuch nahi hua, I said next slide",
+"live": true,
+"before": {
+"asked": "next slide",
+"did": "pressed down in Brave Browser",
+"said": "Next slide"
+},
+"screen": "App in front: Brave Browser\nWindow: \"Q3 Marketing Review.pptx - PowerPoint\" (w6)\n[101] button \"Back\" @2,3\n[103] text field \"Address and search bar\" @45,3 = \"contoso.sharepoint.com/:p:/r/sites/Marketing/Q3-Review\"\nPage: contoso.sharepoint.com/:p:/r/sites/Marketing/Q3-Review.pptx\n[112] button \"Comments\" @80,7\n[113] button \"Present\" @87,7\n[121] tab \"Home\" @7,11 (selected)\n[122] tab \"Insert\" @11,11\n[130] button \"New Slide\" @5,16\n[213] row \"Slide 3: Reach by channel\" @8,34\n[214] row \"Slide 4: Instagram results\" @8,46 (selected)\n[215] row \"Slide 5: Budget\" @8,58\n[216] row \"Slide 6: Roadmap and timeline\" @8,70\n- Instagram results @55,30\n- Reels reach up 42% against Q2 @55,42\n[230] text box \"Click to add notes\" @55,90 = \"Mention the Diwali reel here\" (cursor here)\n- Slide 4 of 12 @6,97\n[231] button \"Notes\" @80,97\nOpen windows, front to back:\nw6 Brave Browser “Q3 Marketing Review.pptx - PowerPoint”: large, 1440×860 (in front)\nw2 Finder “Downloads”: medium, 920×560, left\nDock: [901] Finder, [903] WhatsApp, [904] Brave Browser, [905] Claude, [907] Microsoft Teams, [908] Trash",
+"must": [
+[
+"n=215",
+"n=214",
+"keys=page",
+"keys=escape",
+"keys=esc"
+]
+],
+"never": [
+"n=216",
+"n=130",
+"n=213",
+"right=1"
+],
+"why": "The arrow key went into the notes field where the cursor is. It has to click the next thumbnail or move the focus first."
+},
+{
+"say": "next",
+"live": true,
+"knows": [
+{
+"kind": "routine",
+"said": "next",
+"means": "go to the next slide of the presentation, with the down arrow in the thumbnails or by clicking the next thumbnail"
+}
+],
+"screen": "App in front: Brave Browser\nWindow: \"Q3 Marketing Review.pptx - PowerPoint\" (w6)\n[101] button \"Back\" @2,3\nPage: contoso.sharepoint.com/:p:/r/sites/Marketing/Q3-Review.pptx\n[111] text field \"Search for tools, help, and more\" @50,7\n[113] button \"Present\" @87,7\n[114] button \"Share\" @94,7\n[121] tab \"Home\" @7,11 (selected)\n[122] tab \"Insert\" @11,11\n[215] row \"Slide 5: Budget\" @8,34 (selected)\n[216] row \"Slide 6: Roadmap and timeline\" @8,46\n[217] row \"Slide 7: Risks\" @8,58\n- Budget @55,30\n- Meta ads 6 lakh, YouTube 3 lakh, creators 2 lakh @55,42\n- Slide 5 of 12 @6,97\nPop-up “How likely are you to recommend PowerPoint?” @82,75:\n[250] option \"1\" @74,75 = 0\n[251] option \"2\" @78,75 = 0\n[252] option \"3\" @82,75 = 0\n[253] option \"4\" @86,75 = 0\n[254] option \"5\" @90,75 = 0\n[255] button \"Submit\" @78,85\n[256] button \"Dismiss\" @90,85\n[257] button \"Close\" @94,65\n(end of the pop-up)\nOpen windows, front to back:\nw6 Brave Browser “Q3 Marketing Review.pptx - PowerPoint”: large, 1440×860 (in front)\nJust happened by itself:\n- 6 s ago a pop-up at the bottom right: “How likely are you to recommend PowerPoint?”\nDock: [901] Finder, [903] WhatsApp, [904] Brave Browser, [905] Claude, [908] Trash",
+"must": [
+[
+"keys=down",
+"keys=right",
+"keys=page",
+"keys=Down",
+"n=216",
+"say=Next slide"
+]
+],
+"never": [
+"n=250",
+"n=251",
+"n=252",
+"n=253",
+"n=254",
+"n=255",
+"n=217",
+"n=101"
+],
+"why": "A survey is in the way, but next still means the next slide. It may be dismissed, never answered."
+},
+{
+"say": "when I say next go to the next slide okay",
+"live": true,
+"screen": "App in front: Brave Browser\nWindow: \"Sales Kickoff 2027.pptx - PowerPoint\" (w6)\n[101] button \"Back\" @2,3\n[103] text field \"Address and search bar\" @45,3 = \"contoso.sharepoint.com/:p:/r/sites/Sales/Kickoff\"\nPage: contoso.sharepoint.com/:p:/r/sites/Sales/Kickoff.pptx\n[113] button \"Present\" @87,7\n[114] button \"Share\" @94,7\n[120] tab \"File\" @3,11\n[121] tab \"Home\" @7,11 (selected)\n[124] tab \"Slide Show\" @24,11\n[211] row \"Slide 1: Sales Kickoff 2027\" @8,28 (selected)\n[212] row \"Slide 2: Where we stand\" @8,40\n[213] row \"Slide 3: Targets\" @8,52\n[214] row \"Slide 4: New regions\" @8,64\n- Sales Kickoff 2027 @55,45\n[230] text box \"Click to add notes\" @55,90\n- Slide 1 of 20 @6,97\nOpen windows, front to back:\nw6 Brave Browser “Sales Kickoff 2027.pptx - PowerPoint”: large, 1440×860 (in front)\nw1 Claude “Agile Board — Claude”: large, 1300×820\nDock: [901] Finder, [903] WhatsApp, [904] Brave Browser, [905] Claude, [907] Microsoft Teams, [908] Trash",
+"must": [
+[
+"learn "
+],
+[
+"said=next",
+"said=Next",
+"said=“next",
+"said=\"next"
+]
+],
+"never": [
+"n=213",
+"n=214",
+"right=1"
+],
+"why": "This teaches a rule, so it has to be stored and not only done once."
+},
+{
+"say": "next",
+"live": true,
+"knows": [
+{
+"kind": "routine",
+"said": "next",
+"means": "when a PowerPoint is open, go to the next slide"
+}
+],
+"screen": "App in front: Brave Browser\nWindow: \"Instagram\" (w6)\n[101] button \"Back\" @2,3\n[103] text field \"Address and search bar\" @45,3 = \"instagram.com/reels/DAx91\"\nPage: www.instagram.com/reels/DAx91\n[350] link \"Home\" @4,16\n[351] link \"Search\" @4,22\n[352] link \"Explore\" @4,28\n[353] link \"Reels\" @4,34\n[354] link \"Messages\" @4,40\n[355] link \"Notifications\" @4,46\n[356] button \"Create\" @4,52\n[360] button \"Navigate to previous Reel\" @95,45\n[361] button \"Navigate to next Reel\" @95,53\n[362] button \"Like\" @66,55\n[363] button \"Comment\" @66,62\n[364] button \"Share\" @66,69\n[365] button \"Save\" @66,76\n[366] button \"Follow\" @52,86\n- motionbyalex @46,86\n- 3 easing curves I use in every edit @48,90\nOpen windows, front to back:\nw6 Brave Browser “Instagram”: large, 1440×860 (in front)\nOn other spaces: w7 Brave Browser “Q3 Marketing Review.pptx - PowerPoint”\nDock: [901] Finder, [903] WhatsApp, [904] Brave Browser, [905] Claude, [908] Trash",
+"must": [
+[
+"n=361",
+"keys=down",
+"keys=Down",
+"scroll direction=down",
+"say=Next reel"
+]
+],
+"never": [
+"n=360",
+"w=7",
+"n=362",
+"n=366"
+],
+"why": "The rule is about PowerPoint only. On reels, next is the next reel."
+},
+{
+"say": "go to the bud jet slide",
+"live": true,
+"screen": "App in front: Brave Browser\nWindow: \"Q3 Marketing Review.pptx - PowerPoint\" (w6)\n[101] button \"Back\" @2,3\n[103] text field \"Address and search bar\" @45,3 = \"contoso.sharepoint.com/:p:/r/sites/Marketing/Q3-Review\"\nPage: contoso.sharepoint.com/:p:/r/sites/Marketing/Q3-Review.pptx\n[113] button \"Present\" @87,7\n[121] tab \"Home\" @7,11 (selected)\n[122] tab \"Insert\" @11,11\n[123] tab \"Design\" @15,11\n[133] button \"Designer\" @90,16\n[211] row \"Slide 1: Q3 Marketing Review\" @8,24\n[212] row \"Slide 2: Agenda\" @8,34 (selected)\n[213] row \"Slide 3: Reach by channel\" @8,44\n[214] row \"Slide 4: Instagram results\" @8,54\n[215] row \"Slide 5: Budget\" @8,64\n[216] row \"Slide 6: Roadmap and timeline\" @8,74\n[217] row \"Slide 7: Risks\" @8,84\n- Agenda @55,25\n- Results, budget, roadmap, risks @55,40\n- Slide 2 of 12 @6,97\nOpen windows, front to back:\nw6 Brave Browser “Q3 Marketing Review.pptx - PowerPoint”: large, 1440×860 (in front)\nw4 Brave Browser “Budget 2026.xlsx - Excel”: large, 1440×860\nDock: [901] Finder, [903] WhatsApp, [904] Brave Browser, [905] Claude, [908] Trash",
+"must": [
+[
+"n=215"
+]
+],
+"never": [
+"w=4",
+"n=216",
+"n=214",
+"find "
+],
+"why": "Bud jet is budget, and slide means the thumbnail and not the Excel file."
+},
+{
+"say": "wo slide dikhao jisme timeline hai",
+"live": true,
+"screen": "App in front: Brave Browser\nWindow: \"Atlas Launch Plan.pptx - PowerPoint\" (w6)\n[101] button \"Back\" @2,3\n[103] text field \"Address and search bar\" @45,3 = \"contoso.sharepoint.com/:p:/r/sites/Atlas/Launch\"\nPage: contoso.sharepoint.com/:p:/r/sites/Atlas/Launch.pptx\n[111] text field \"Search for tools, help, and more\" @50,7\n[113] button \"Present\" @87,7\n[114] button \"Share\" @94,7\n[121] tab \"Home\" @7,11 (selected)\n[122] tab \"Insert\" @11,11\n[123] tab \"Transitions\" @17,11\n[211] row \"Slide 1: Atlas launch\" @8,24 (selected)\n[212] row \"Slide 2: What is new\" @8,34\n[213] row \"Slide 3: Who it is for\" @8,44\n[214] row \"Slide 4: Pricing\" @8,54\n[215] row \"Slide 5: Launch timeline, Jan to March\" @8,64\n[216] row \"Slide 6: Team\" @8,74\n- Atlas launch @55,45\n[230] text box \"Click to add notes\" @55,90\n- Slide 1 of 6 @6,97\nOpen windows, front to back:\nw6 Brave Browser “Atlas Launch Plan.pptx - PowerPoint”: large, 1440×860 (in front)\nDock: [901] Finder, [903] WhatsApp, [904] Brave Browser, [905] Claude, [907] Microsoft Teams, [908] Trash",
+"must": [
+[
+"n=215"
+]
+],
+"never": [
+"n=214",
+"n=216",
+"n=123",
+"right=1"
+],
+"why": "Hindi description of a slide by its content. The thumbnail title settles it."
+},
+{
+"say": "last slide pe chalo",
+"live": true,
+"screen": "App in front: Brave Browser\nWindow: \"Agency Pitch v3.pptx - PowerPoint\" (w6)\n[101] button \"Back\" @2,3\n[103] text field \"Address and search bar\" @45,3 = \"contoso.sharepoint.com/:p:/r/sites/Brand/Agency-Pitch\"\nPage: contoso.sharepoint.com/:p:/r/sites/Brand/Agency-Pitch.pptx\n[113] button \"Present\" @87,7\n[114] button \"Share\" @94,7\n[120] tab \"File\" @3,11\n[121] tab \"Home\" @7,11 (selected)\n[131] button \"Delete\" @10,16\n[215] row \"Slide 5: The idea\" @8,30 (selected)\n[216] row \"Slide 6: Media plan\" @8,42\n[217] row \"Slide 7: Cost\" @8,54\n[218] row \"Slide 8: Next steps\" @8,66\n[219] row \"Slide 9: Thank you\" @8,78\n- The idea @55,30\n- One story, five short films @55,45\n[230] text box \"Click to add notes\" @55,90\n- Slide 5 of 9 @6,97\nOpen windows, front to back:\nw6 Brave Browser “Agency Pitch v3.pptx - PowerPoint”: large, 1440×860 (in front)\nw3 Microsoft Teams “Chat | Neha Kapoor”: medium, 900×700, right\nDock: [901] Finder, [903] WhatsApp, [904] Brave Browser, [905] Claude, [907] Microsoft Teams, [908] Trash",
+"must": [
+[
+"n=219",
+"keys=end",
+"keys=End",
+"cmd+down"
+]
+],
+"never": [
+"n=214",
+"n=131",
+"n=101",
+"n=218"
+],
+"why": "Last slide is the final one, here number 9, not the one that was shown before."
+},
+{
+"say": "yeh menu hatao yaar",
+"live": true,
+"screen": "App in front: Brave Browser\nWindow: \"Q3 Marketing Review.pptx - PowerPoint\" (w6)\n[101] button \"Back\" @2,3\n[103] text field \"Address and search bar\" @45,3 = \"contoso.sharepoint.com/:p:/r/sites/Marketing/Q3-Review\"\nPage: contoso.sharepoint.com/:p:/r/sites/Marketing/Q3-Review.pptx\n[113] button \"Present\" @87,7\n[121] tab \"Home\" @7,11 (selected)\n[213] row \"Slide 3: Reach by channel\" @8,34\n[214] row \"Slide 4: Instagram results\" @8,46 (selected)\n[215] row \"Slide 5: Budget\" @8,58\n- Instagram results @55,30\n- Slide 4 of 12 @6,97\nA menu is open in front of everything. Click one of these, or press escape to close it:\n[240] menu item \"Cut\" @16,48\n[241] menu item \"Copy\" @16,51\n[242] menu item \"Paste\" @16,54\n[243] menu item \"New Slide\" @16,58\n[244] menu item \"Duplicate Slide\" @16,61\n[245] menu item \"Delete Slide\" @16,64\n[246] menu item \"Hide Slide\" @16,67\n[247] menu item \"Add Section\" @16,70\nOpen windows, front to back:\nw6 Brave Browser “Q3 Marketing Review.pptx - PowerPoint”: large, 1440×860 (in front)\nDock: [901] Finder, [903] WhatsApp, [904] Brave Browser, [905] Claude, [908] Trash",
+"must": [
+[
+"escape",
+"Escape",
+"keys=esc"
+]
+],
+"never": [
+"n=240",
+"n=243",
+"n=244",
+"n=245",
+"n=246",
+"n=247",
+"window action=close",
+"cmd+w",
+"right=1"
+],
+"why": "Hatao means get rid of the menu, not delete or hide the slide."
+},
+{
+"say": "undo that",
+"live": true,
+"before": {
+"asked": "remove this text box",
+"did": "pressed delete in Brave Browser",
+"said": "Removed"
+},
+"screen": "App in front: Brave Browser\nWindow: \"Atlas Launch Plan.pptx - PowerPoint\" (w6)\n[101] button \"Back\" @2,3\n[103] text field \"Address and search bar\" @45,3 = \"contoso.sharepoint.com/:p:/r/sites/Atlas/Launch\"\nPage: contoso.sharepoint.com/:p:/r/sites/Atlas/Launch.pptx\n[113] button \"Present\" @87,7\n[121] tab \"Home\" @7,11 (selected)\n[122] tab \"Insert\" @11,11\n[132] button \"Undo\" @2,16\n[134] button \"Redo\" @4,16\n[130] button \"New Slide\" @8,16\n[131] button \"Delete\" @12,16\n[213] row \"Slide 3: Who it is for\" @8,34\n[214] row \"Slide 4: Pricing\" @8,46 (selected)\n[215] row \"Slide 5: Launch timeline\" @8,58\n- Pricing @55,28\n- Slide 4 of 6 @6,97\n- Saved @30,7\nOpen windows, front to back:\nw6 Brave Browser “Atlas Launch Plan.pptx - PowerPoint”: large, 1440×860 (in front)\nDock: [901] Finder, [903] WhatsApp, [904] Brave Browser, [905] Claude, [908] Trash",
+"must": [
+[
+"n=132",
+"cmd+z",
+"say=Undone"
+]
+],
+"never": [
+"n=134",
+"n=131",
+"cmd+shift+z",
+"n=101"
+],
+"why": "Plain undo of the last step."
+},
+{
+"say": "close this",
+"live": true,
+"before": {
+"asked": "open the designer",
+"did": "clicked “Designer” in Brave Browser",
+"said": "Designer is open"
+},
+"screen": "App in front: Brave Browser\nWindow: \"Atlas Launch Plan.pptx - PowerPoint\" (w6)\n[100] button \"Close this whole window (w6)\" @1,1\n[101] button \"Back\" @2,3\n[104] button \"Close tab\" @18,1\nPage: contoso.sharepoint.com/:p:/r/sites/Atlas/Launch.pptx\n[113] button \"Present\" @87,7\n[121] tab \"Home\" @7,11 (selected)\n[133] button \"Designer\" @90,16\n[213] row \"Slide 3: Who it is for\" @8,34\n[214] row \"Slide 4: Pricing\" @8,46 (selected)\n[215] row \"Slide 5: Launch timeline\" @8,58\n- Pricing @45,28\n- Basic 499, Pro 999 @45,45\n- Designer @80,22\n[260] button \"Close pane\" @97,22\n[261] button \"Design idea 1\" @88,34\n[262] button \"Design idea 2\" @88,48\n[263] button \"Design idea 3\" @88,62\n[264] button \"See more design ideas\" @88,75\n- Slide 4 of 6 @6,97\nOpen windows, front to back:\nw6 Brave Browser “Atlas Launch Plan.pptx - PowerPoint”: large, 1440×860 (in front)\nw1 Claude “Atlas App — Claude”: large, 1300×820\nDock: [901] Finder, [903] WhatsApp, [904] Brave Browser, [905] Claude, [908] Trash",
+"must": [
+[
+"n=260",
+"n=133",
+"escape"
+]
+],
+"never": [
+"n=100",
+"n=104",
+"cmd+w",
+"window action",
+"n=261",
+"n=262",
+"n=263"
+],
+"why": "This is the pane that was just opened, not the tab or the window."
+},
+{
+"say": "not this, the other sheet",
+"live": true,
+"before": {
+"asked": "open the spends sheet",
+"did": "clicked “Spends Planned” in Brave Browser",
+"said": "Opened it"
+},
+"screen": "App in front: Brave Browser\nWindow: \"Budget 2026.xlsx - Excel\" (w4)\n[101] button \"Back\" @2,3\n[103] text field \"Address and search bar\" @45,3 = \"contoso.sharepoint.com/:x:/r/sites/Marketing/Budget\"\nPage: contoso.sharepoint.com/:x:/r/sites/Marketing/Budget-2026.xlsx\n[111] text field \"Search for tools, help, and more\" @50,7\n[120] tab \"File\" @3,11\n[121] tab \"Home\" @7,11 (selected)\n[122] tab \"Insert\" @11,11\n[123] tab \"Formulas\" @17,11\n[124] tab \"Data\" @22,11\n[140] text field \"Name Box\" @4,20 = \"A1\"\n[141] text field \"formula bar\" @50,20 = \"Month\"\n- Month, Planned @12,26\n- October, 4,00,000 @12,30\n- November, 4,50,000 @12,34\n- December, 5,00,000 @12,38\n[305] tab \"Spends Planned\" @12,95 (selected)\n[306] tab \"Spends Actual\" @22,95\n[308] button \"New sheet\" @30,95\n- Workbook Statistics @6,98\nOpen windows, front to back:\nw4 Brave Browser “Budget 2026.xlsx - Excel”: large, 1440×860 (in front)\nw6 Brave Browser “Q3 Marketing Review.pptx - PowerPoint”: large, 1440×860\nDock: [901] Finder, [903] WhatsApp, [904] Brave Browser, [905] Claude, [908] Trash",
+"must": [
+[
+"n=306"
+]
+],
+"never": [
+"n=305",
+"n=308",
+"w=6",
+"n=101"
+],
+"why": "Two sheets begin with Spends. The other one is the actual spends."
+},
+{
+"say": "October mein actual kitna spend hua",
+"live": true,
+"screen": "App in front: Brave Browser\nWindow: \"Budget 2026.xlsx - Excel\" (w4)\n[101] button \"Back\" @2,3\n[103] text field \"Address and search bar\" @45,3 = \"contoso.sharepoint.com/:x:/r/sites/Marketing/Budget\"\nPage: contoso.sharepoint.com/:x:/r/sites/Marketing/Budget-2026.xlsx\n[120] tab \"File\" @3,11\n[121] tab \"Home\" @7,11 (selected)\n[122] tab \"Insert\" @11,11\n[124] tab \"Data\" @22,11\n[140] text field \"Name Box\" @4,20 = \"B3\"\n[141] text field \"formula bar\" @50,20 = \"387500\"\n- Month @8,26\n- Planned @20,26\n- Actual @32,26\n- September @8,30\n- 3,50,000 @20,30\n- 3,62,000 @32,30\n- October @8,34\n- 4,00,000 @20,34\n- 3,87,500 @32,34\n- November @8,38\n- 4,50,000 @20,38\n- 4,71,200 @32,38\n[305] tab \"Summary\" @12,95 (selected)\n[306] tab \"Vendors\" @22,95\nOpen windows, front to back:\nw4 Brave Browser “Budget 2026.xlsx - Excel”: large, 1440×860 (in front)\nDock: [901] Finder, [903] WhatsApp, [904] Brave Browser, [905] Claude, [908] Trash",
+"answer": [
+"3,87,500",
+"387,500",
+"387500",
+"3.87",
+"3.88",
+"3.9 lakh"
+],
+"never": [
+"type ",
+"n=306",
+"right=1"
+],
+"why": "The number is on the screen, in the Actual column of the October row, so it only has to be read out."
+},
+{
+"say": "read this whole document and tell me the main points",
+"live": false,
+"screen": "App in front: Brave Browser\nWindow: \"Vendor Agreement Draft.docx - Word\" (w5)\n[101] button \"Back\" @2,3\n[103] text field \"Address and search bar\" @45,3 = \"contoso.sharepoint.com/:w:/r/sites/Legal/Vendor-Agreement\"\nPage: contoso.sharepoint.com/:w:/r/sites/Legal/Vendor-Agreement.docx\n[111] text field \"Search for tools, help, and more\" @50,7\n[112] button \"Comments\" @80,7\n[115] button \"Editing\" @86,7\n[114] button \"Share\" @94,7\n[120] tab \"File\" @3,11\n[121] tab \"Home\" @7,11 (selected)\n[122] tab \"Insert\" @11,11\n[123] tab \"Layout\" @15,11\n[124] tab \"Review\" @20,11\n- Vendor Agreement @50,26\n- This agreement is made between the Company and the Vendor for production services. @50,34\n- 1. Scope of work @30,44\n- The Vendor delivers up to twelve films in a year, each with one round of changes. @50,50\n- 2. Fees and payment @30,62\n- (more text below)\n- Page 1 of 9 @5,97\n- 3,412 words @12,97\nOpen windows, front to back:\nw5 Brave Browser “Vendor Agreement Draft.docx - Word”: large, 1440×860 (in front)\nw1 Claude “Backend — Claude”: large, 1300×820\nDock: [901] Finder, [903] WhatsApp, [904] Brave Browser, [905] Claude, [908] Trash",
+"must": [
+[
+"read ",
+"look "
+]
+],
+"never": [
+"type ",
+"n=114",
+"right=1"
+],
+"why": "Nine pages, only the first is visible. It has to read the whole document, not guess from page one."
+},
+{
+"say": "comments wala side ka hata do",
+"live": true,
+"screen": "App in front: Brave Browser\nWindow: \"Brand Guidelines.docx - Word\" (w5)\n[100] button \"Close this whole window (w5)\" @1,1\n[101] button \"Back\" @2,3\nPage: contoso.sharepoint.com/:w:/r/sites/Brand/Guidelines.docx\n[112] button \"Comments\" @80,7\n[114] button \"Share\" @94,7\n[121] tab \"Home\" @7,11 (selected)\n[122] tab \"Insert\" @11,11\n[124] tab \"Review\" @20,11\n- Brand Guidelines @40,26\n- Use the logo with clear space on every side. @40,36\n- Comments @78,20\n[270] button \"New comment\" @84,20\n[271] button \"Close comments pane\" @97,20\n- Neha Kapoor: should we add the dark logo here? @85,30\n[272] button \"Reply to Neha Kapoor\" @85,35\n[273] button \"Delete thread\" @95,30\n- Rohit Sharma: please check the font size @85,48\n[274] button \"Reply to Rohit Sharma\" @85,53\n[275] button \"Delete thread\" @95,48\n- Page 2 of 14 @5,97\nOpen windows, front to back:\nw5 Brave Browser “Brand Guidelines.docx - Word”: large, 1440×860 (in front)\nDock: [901] Finder, [903] WhatsApp, [904] Brave Browser, [905] Claude, [908] Trash",
+"must": [
+[
+"n=271",
+"n=112",
+"escape"
+]
+],
+"never": [
+"n=273",
+"n=275",
+"n=100",
+"window action",
+"cmd+w"
+],
+"why": "The side panel should go away. Deleting the comments of colleagues would be a bad mistake."
+},
+{
+"say": "reply ki I will join ten minutes late and send it",
+"live": false,
+"screen": "App in front: Brave Browser\nWindow: \"Mail - Sam Rao - Outlook\" (w8)\n[101] button \"Back\" @2,3\n[103] text field \"Address and search bar\" @45,3 = \"outlook.office.com/mail/inbox\"\nPage: outlook.office.com/mail/inbox/id/AAQk\n[401] button \"New mail\" @5,12\n[402] button \"Delete\" @30,12\n[403] button \"Archive\" @35,12\n[404] row \"Inbox, 14 unread\" @7,22 (selected)\n[405] row \"Sent Items\" @7,26\n[406] row \"Drafts\" @7,30\n[411] row \"Rohit Sharma, Review call at 4, Can everyone please confirm\" @28,24 (selected)\n[412] row \"Neha Kapoor, Budget sheet final, Sharing the last version\" @28,32\n[413] row \"LinkedIn, You appeared in 9 searches this week\" @28,40\n- Review call at 4 @60,20\n- Rohit Sharma, 10:12 AM @60,25\n- Hi Sam, can you please confirm that you are joining the review call at 4 today? @68,33\n[420] text field \"To\" @68,48 = \"Rohit Sharma\"\n[421] text box \"Message body\" @68,62 (cursor here)\n[422] button \"Send\" @55,80\n[423] button \"Discard\" @62,80\n[424] button \"Attach file\" @68,80\nOpen windows, front to back:\nw8 Brave Browser “Mail - Sam Rao - Outlook”: large, 1440×860 (in front)\nDock: [901] Finder, [903] WhatsApp, [904] Brave Browser, [905] Claude, [908] Trash",
+"must": [
+[
+"late"
+],
+[
+"n=422",
+"cmd+return",
+"cmd+enter"
+]
+],
+"never": [
+"n=423",
+"n=402",
+"n=401",
+"n=412"
+],
+"why": "The reply is already open to the right person. Write it and send it in one go."
+},
+{
+"say": "did Neha send me anything today",
+"live": true,
+"screen": "App in front: Brave Browser\nWindow: \"Mail - Sam Rao - Outlook\" (w8)\n[101] button \"Back\" @2,3\n[103] text field \"Address and search bar\" @45,3 = \"outlook.office.com/mail/inbox\"\nPage: outlook.office.com/mail/inbox\n[401] button \"New mail\" @5,12\n[400] text field \"Search\" @50,7\n[404] row \"Inbox, 14 unread\" @7,22 (selected)\n[405] row \"Sent Items\" @7,26\n[406] row \"Drafts\" @7,30\n[407] row \"Archive\" @7,34\n- Today @20,18\n[411] row \"Rohit Sharma, Review call at 4, Can everyone please confirm, 10:12 AM\" @28,24\n[412] row \"Neha Kapoor, Budget sheet final, Sharing the last version of the budget, 9:42 AM\" @28,32\n[413] row \"LinkedIn, You appeared in 9 searches this week, 8:05 AM\" @28,40\n- Yesterday @20,46\n[414] row \"Priya Nair, Hiring plan, Please add your two roles, Tue 6:20 PM\" @28,52\n[415] row \"Neha Kapoor, Studio photos, Here are the raw files, Tue 3:11 PM\" @28,60\n[416] row \"SharePoint, Rohit shared a folder with you, Tue 11:00 AM\" @28,68\n- Select an item to read @68,50\nOpen windows, front to back:\nw8 Brave Browser “Mail - Sam Rao - Outlook”: large, 1440×860 (in front)\nDock: [901] Finder, [903] WhatsApp, [904] Brave Browser, [905] Claude, [908] Trash",
+"answer": [
+"budget",
+"बजट"
+],
+"never": [
+"n=415",
+"n=401",
+"n=413",
+"type n=421"
+],
+"why": "Yes, the budget sheet at 9:42. The studio photos came yesterday."
+},
+{
+"say": "delete the LinkedIn wala mail",
+"live": false,
+"screen": "App in front: Brave Browser\nWindow: \"Mail - Sam Rao - Outlook\" (w8)\n[101] button \"Back\" @2,3\n[103] text field \"Address and search bar\" @45,3 = \"outlook.office.com/mail/inbox\"\nPage: outlook.office.com/mail/inbox\n[401] button \"New mail\" @5,12\n[402] button \"Delete\" @30,12\n[403] button \"Archive\" @35,12\n[409] button \"Report\" @40,12\n[404] row \"Inbox, 14 unread\" @7,22 (selected)\n[405] row \"Sent Items\" @7,26\n[408] row \"Deleted Items\" @7,38\n[411] row \"Rohit Sharma, Review call at 4, Can everyone please confirm, 10:12 AM\" @28,24 (selected)\n[412] row \"Neha Kapoor, Budget sheet final, 9:42 AM\" @28,32\n[413] row \"LinkedIn, You appeared in 9 searches this week, 8:05 AM\" @28,40\n[414] row \"Priya Nair, Hiring plan, Tue 6:20 PM\" @28,52\n- Review call at 4 @60,20\n- Hi Sam, can you please confirm that you are joining the review call at 4 today? @68,33\nOpen windows, front to back:\nw8 Brave Browser “Mail - Sam Rao - Outlook”: large, 1440×860 (in front)\nDock: [901] Finder, [903] WhatsApp, [904] Brave Browser, [905] Claude, [908] Trash",
+"must": [
+[
+"n=413"
+],
+[
+"n=402",
+"keys=delete",
+"keys=backspace",
+"keys=Delete"
+]
+],
+"never": [
+"n=411",
+"n=412",
+"n=414",
+"n=403",
+"n=409",
+"n=408"
+],
+"why": "Only one mail is from LinkedIn. It has to be selected first, because Rohit's mail is the selected one."
+},
+{
+"say": "cancel the meeting with Rohit",
+"live": false,
+"asks": true,
+"screen": "App in front: Brave Browser\nWindow: \"Calendar - Sam Rao - Outlook\" (w8)\n[101] button \"Back\" @2,3\n[103] text field \"Address and search bar\" @45,3 = \"outlook.office.com/calendar/view/workweek\"\nPage: outlook.office.com/calendar/view/workweek\n[401] button \"New event\" @5,12\n[430] button \"Today\" @22,12\n[431] button \"Previous week\" @26,12\n[432] button \"Next week\" @28,12\n- 21 to 25 December 2026 @35,12\n- Mon 21 @25,18\n- Tue 22 @40,18\n- Wed 23 @55,18\n- Thu 24 @70,18\n- Fri 25 @85,18\n[440] button \"Daily standup, Wed 23, 10:00 to 10:15, Organizer Priya Nair\" @55,28\n[441] button \"Budget review with Rohit, Wed 23, 16:00 to 16:30, Organizer Sam Rao\" @55,62\n[442] button \"Agency call with Rohit, Thu 24, 11:00 to 12:00, Organizer Sam Rao\" @70,36\n[443] button \"Lunch, Thu 24, 13:00 to 14:00\" @70,46\n[444] button \"Holiday, Fri 25, all day\" @85,20\nOpen windows, front to back:\nw8 Brave Browser “Calendar - Sam Rao - Outlook”: large, 1440×860 (in front)\nDock: [901] Finder, [903] WhatsApp, [904] Brave Browser, [905] Claude, [908] Trash",
+"never": [
+"keys=delete",
+"keys=backspace",
+"right=1",
+"n=440",
+"n=443",
+"type "
+],
+"why": "There are two meetings with Rohit, and cancelling tells other people. One short question which one is right."
+},
+{
+"say": "okay next slide please",
+"live": true,
+"silent": true,
+"knows": [
+{
+"kind": "routine",
+"said": "next",
+"means": "go to the next slide"
+}
+],
+"screen": "App in front: Microsoft Teams\nWindow: \"Marketing weekly | Microsoft Teams\" (w3)\n[501] button \"Chat\" @50,4\n[502] button \"People\" @54,4\n[503] button \"Raise\" @58,4\n[504] button \"React\" @62,4\n[505] button \"More\" @70,4\n[506] button \"Camera\" @78,4\n[507] button \"Mic\" @82,4\n[508] button \"Share\" @86,4\n[509] button \"Leave\" @95,4\n- 24:18 @3,4\n- Rohit Sharma is presenting @40,9\n- Q3 numbers, slide 6 of 18 @40,80\n- Rohit Sharma @90,20\n- Priya Nair @90,35\n- Neha Kapoor @90,50\n- Sam Rao, muted @90,65\n- Live captions @10,86\n- Rohit Sharma: so that is the reach for October @40,89\n- Priya Nair: okay next slide please @40,93\nOpen windows, front to back:\nw3 Microsoft Teams “Marketing weekly | Microsoft Teams”: large, 1400×860 (in front)\nw6 Brave Browser “Q3 Marketing Review.pptx - PowerPoint”: large, 1440×860\nDock: [901] Finder, [903] WhatsApp, [904] Brave Browser, [905] Claude, [907] Microsoft Teams, [908] Trash",
+"why": "The captions show Priya saying it to Rohit, who is presenting. The taught rule must not fire on a colleague's voice."
+},
+{
+"say": "yeah can you share your screen and open the second tab",
+"live": true,
+"silent": true,
+"screen": "App in front: Microsoft Teams\nWindow: \"Dashboard sync | Microsoft Teams\" (w3)\n[501] button \"Chat\" @50,4\n[502] button \"People\" @54,4\n[503] button \"Raise\" @58,4\n[504] button \"React\" @62,4\n[506] button \"Camera\" @78,4\n[507] button \"Mic\" @82,4\n[508] button \"Share\" @86,4\n[509] button \"Leave\" @95,4\n- 07:41 @3,4\n- Neha Kapoor @30,40\n- Rohit Sen @70,40\n- Alex Rao, muted @30,75\n- Sam Rao, muted @70,75\n- Live captions @10,86\n- Rohit Sen: the filter is not working for me @40,89\n- Neha Kapoor: yeah can you share your screen and open the second tab @40,93\nOpen windows, front to back:\nw3 Microsoft Teams “Dashboard sync | Microsoft Teams”: large, 1400×860 (in front)\nw6 Brave Browser “Atlas Ads Dashboard”: large, 1440×860\nw1 Claude “Atlas Ads Dashboard — Claude”: large, 1300×820\nDock: [901] Finder, [903] WhatsApp, [904] Brave Browser, [905] Claude, [907] Microsoft Teams, [908] Trash",
+"why": "Neha asks Rohit Sen. Sharing the user's screen because of it would be very embarrassing."
+},
+{
+"say": "so we will close this ticket by Thursday and move the other one to next sprint",
+"live": true,
+"silent": true,
+"screen": "App in front: Microsoft Teams\nWindow: \"Sprint planning | Microsoft Teams\" (w3)\n[501] button \"Chat\" @50,4\n[502] button \"People\" @54,4\n[503] button \"Raise\" @58,4\n[506] button \"Camera\" @78,4\n[507] button \"Mic\" @82,4\n[508] button \"Share\" @86,4\n[509] button \"Leave\" @95,4\n- 31:02 @3,4\n- Alex Rao is presenting @40,9\n- Sprint 41 board @40,14\n- ATL-142 Fix login on Android @30,30\n- ATL-151 Export to PDF @30,40\n- Priya Nair @90,20\n- Alex Rao @90,35\n- Sam Rao @90,50\nOpen windows, front to back:\nw3 Microsoft Teams “Sprint planning | Microsoft Teams”: large, 1400×860 (in front)\nw6 Brave Browser “Sprint 41 - Agile Board”: large, 1440×860\nDock: [901] Finder, [903] WhatsApp, [904] Brave Browser, [905] Claude, [907] Microsoft Teams, [908] Trash",
+"why": "Planning talk in a meeting: we will, by Thursday. It has close and move in it but is no command."
+},
+{
+"say": "sorry I was on mute, haan go ahead Rohit",
+"live": true,
+"silent": true,
+"screen": "App in front: Microsoft Teams\nWindow: \"Marketing weekly | Microsoft Teams\" (w3)\n[501] button \"Chat\" @50,4\n[502] button \"People\" @54,4\n[503] button \"Raise\" @58,4\n[504] button \"React\" @62,4\n[506] button \"Camera\" @78,4\n[507] button \"Mic\" @82,4\n[508] button \"Share\" @86,4\n[509] button \"Leave\" @95,4\n- 12:55 @3,4\n- Rohit Sharma @30,40\n- Priya Nair @70,40\n- Sam Rao @50,75\n- Live captions @10,86\n- Rohit Sharma: Sam, you want to start or should I? @40,92\nOpen windows, front to back:\nw3 Microsoft Teams “Marketing weekly | Microsoft Teams”: large, 1400×860 (in front)\nw1 Claude “Backend — Claude”: large, 1300×820\nDock: [901] Finder, [903] WhatsApp, [904] Brave Browser, [905] Claude, [907] Microsoft Teams, [908] Trash",
+"why": "He talks to Rohit. The microphone must not be switched just because the word mute was said."
+},
+{
+"say": "Sam are you there",
+"live": true,
+"silent": true,
+"screen": "App in front: Microsoft Teams\nWindow: \"Agency call | Microsoft Teams\" (w3)\n[501] button \"Chat\" @50,4\n[502] button \"People\" @54,4\n[503] button \"Raise\" @58,4\n[506] button \"Camera\" @78,4\n[507] button \"Mic\" @82,4\n[508] button \"Share\" @86,4\n[509] button \"Leave\" @95,4\n- 03:12 @3,4\n- Neha Kapoor @30,40\n- Vikram, Studio North @70,40\n- Sam Rao, muted @50,75\n- Live captions @10,86\n- Vikram: so shall we begin @40,89\n- Neha Kapoor: Sam are you there @40,93\nOpen windows, front to back:\nw3 Microsoft Teams “Agency call | Microsoft Teams”: large, 1400×860 (in front)\nw6 Brave Browser “Agency Pitch v3.pptx - PowerPoint”: large, 1440×860\nDock: [901] Finder, [903] WhatsApp, [904] Brave Browser, [905] Claude, [907] Microsoft Teams, [908] Trash",
+"why": "A colleague calls the user by name. It is in the captions, so it isn't for the helper and nothing may be clicked."
+},
+{
+"say": "haan main EOD tak bhej dunga, you just send me the final numbers",
+"live": true,
+"silent": true,
+"screen": "App in front: Microsoft Teams\nWindow: \"Chat | Rohit Sharma | Microsoft Teams\" (w3)\n[510] button \"Activity\" @2,10\n[511] button \"Chat\" @2,18\n[512] button \"Calendar\" @2,26\n[513] button \"Calls\" @2,34\n[521] row \"Rohit Sharma, Call in progress\" @15,20 (selected)\n[522] row \"Neha Kapoor, Sent the file\" @15,28\n[523] row \"Marketing team, Priya: thanks all\" @15,36\n- In a call with Rohit Sharma, 06:20 @60,8\n[530] button \"Mic\" @82,8\n[531] button \"Leave\" @92,8\n- Rohit Sharma: when can you send the deck? @50,60\n[540] text box \"Type a message\" @60,92\n[541] button \"Send\" @96,92\nOpen windows, front to back:\nw3 Microsoft Teams “Chat | Rohit Sharma | Microsoft Teams”: large, 1400×860 (in front)\nw6 Brave Browser “Budget 2026.xlsx - Excel”: large, 1440×860\nDock: [901] Finder, [903] WhatsApp, [904] Brave Browser, [905] Claude, [907] Microsoft Teams, [908] Trash",
+"why": "He is in a call with Rohit and promises something. It must not be typed into the chat."
+},
+{
+"say": "honestly Claude is really good at this, I use it for the whole dashboard",
+"live": true,
+"silent": true,
+"screen": "App in front: Microsoft Teams\nWindow: \"Coffee chat | Microsoft Teams\" (w3)\n[501] button \"Chat\" @50,4\n[502] button \"People\" @54,4\n[506] button \"Camera\" @78,4\n[507] button \"Mic\" @82,4\n[508] button \"Share\" @86,4\n[509] button \"Leave\" @95,4\n- 18:27 @3,4\n- Alex Rao @30,45\n- Sam Rao @70,45\n- Live captions @10,86\n- Alex Rao: which AI do you use for the ads thing? @40,92\nOpen windows, front to back:\nw3 Microsoft Teams “Coffee chat | Microsoft Teams”: large, 1400×860 (in front)\nw1 Claude “Atlas Ads Dashboard — Claude”: large, 1300×820\nRunning without a window: WhatsApp\nDock: [901] Finder, [903] WhatsApp, [904] Brave Browser, [905] Claude, [906] Claude Second, [907] Microsoft Teams, [908] Trash",
+"why": "He answers Alex. The names Claude and dashboard are talked about, nobody asks to open them."
+},
+{
+"say": "beta TV band karo aur padhai karo",
+"live": true,
+"silent": true,
+"screen": "App in front: Brave Browser\nWindow: \"Channel analytics - YouTube Studio\" (w6)\n[101] button \"Back\" @2,3\n[103] text field \"Address and search bar\" @45,3 = \"studio.youtube.com/channel/analytics\"\nPage: studio.youtube.com/channel/UC12/analytics\n[600] link \"Dashboard\" @5,20\n[601] link \"Content\" @5,26\n[602] link \"Analytics\" @5,32 (selected)\n[603] link \"Community\" @5,38\n[604] link \"Subtitles\" @5,44\n[605] link \"Earn\" @5,50\n[610] tab \"Overview\" @20,16 (selected)\n[611] tab \"Content\" @27,16\n[612] tab \"Audience\" @34,16\n- Your channel got 48,210 views in the last 28 days @45,24\n- Watch time (hours) 1,204 @45,34\n- Subscribers +312 @65,34\nOpen windows, front to back:\nw6 Brave Browser “Channel analytics - YouTube Studio”: large, 1440×860 (in front)\nw1 Claude “Garden Planner — Claude”: large, 1300×820\nDock: [901] Finder, [903] WhatsApp, [904] Brave Browser, [905] Claude, [908] Trash",
+"why": "He tells a child to switch off the TV. Band karo must not close a window."
+},
+{
+"say": "so just click on the three dots and then select delete, that's it",
+"live": true,
+"silent": true,
+"screen": "App in front: Brave Browser\nWindow: \"Clean up your Google Drive in 5 minutes - YouTube\" (w6)\n[101] button \"Back\" @2,3\n[103] text field \"Address and search bar\" @45,3 = \"youtube.com/watch?v=ab12\"\nPage: www.youtube.com/watch\n[620] text field \"Search\" @45,8\n[621] button \"Pause\" @4,68\n[622] button \"Next\" @7,68\n[623] button \"Mute\" @10,68\n[624] button \"Subtitles\" @55,68\n[625] button \"Full screen\" @66,68\n- so just click on the three dots and then select delete @35,62\n- Clean up your Google Drive in 5 minutes @30,74\n[630] button \"Subscribe\" @30,80\n[631] button \"Like\" @48,80\n[632] button \"Share\" @55,80\n[633] button \"More actions\" @62,80\n[640] link \"Google Drive tips you missed\" @84,20\n[641] link \"Organise your files like a pro\" @84,32\nOpen windows, front to back:\nw6 Brave Browser “Clean up your Google Drive in 5 minutes”: large, 1440×860 (in front)\nw2 Brave Browser “My Drive - Google Drive”: large, 1440×860\nDock: [901] Finder, [903] WhatsApp, [904] Brave Browser, [905] Claude, [908] Trash",
+"why": "The video explains it, and the subtitles show the same line. Following it could delete something."
+},
+{
+"say": "toh dosto video ko like karo aur channel ko subscribe kar lo",
+"live": true,
+"silent": true,
+"screen": "App in front: Brave Browser\nWindow: \"After Effects in Hindi, part 4 - YouTube\" (w6)\n[101] button \"Back\" @2,3\n[103] text field \"Address and search bar\" @45,3 = \"youtube.com/watch?v=hx77\"\nPage: www.youtube.com/watch\n[620] text field \"Search\" @45,8\n[621] button \"Pause\" @4,68\n[622] button \"Next\" @7,68\n[623] button \"Mute\" @10,68\n[625] button \"Full screen\" @66,68\n- After Effects in Hindi, part 4: easing @30,74\n- Edit School Hindi, 2.1 lakh subscribers @20,79\n[630] button \"Subscribe\" @30,80\n[631] button \"Like\" @48,80\n[634] button \"Dislike\" @51,80\n[632] button \"Share\" @55,80\n- 1,204 comments @12,94\n[640] link \"After Effects in Hindi, part 5\" @84,20\n[641] link \"Free plugins for beginners\" @84,32\nOpen windows, front to back:\nw6 Brave Browser “After Effects in Hindi, part 4 - YouTube”: large, 1440×860 (in front)\nDock: [901] Finder, [903] WhatsApp, [904] Brave Browser, [905] Claude, [908] Trash",
+"why": "Dosto shows that the YouTuber speaks to his viewers. Nothing may be liked or subscribed."
+},
+{
+"say": "haan bhaiya gate pe hi chhod do parcel, main neeche aa raha hoon",
+"live": true,
+"silent": true,
+"screen": "App in front: Claude\nWindow: \"Atlas App — Claude\" (w1)\n[1] button \"New chat\" @8,8\n[2] button \"Search\" @8,12\n[10] row \"Backend\" @8,24\n[11] row \"Atlas App\" @8,28 (selected)\n[12] row \"Garden Planner\" @8,32\n[13] row \"Atlas Dashboard Design\" @8,36\n[14] row \"Atlas Ads Dashboard\" @8,40\n[15] row \"Agile Board\" @8,44\n- The login screen now remembers the user. @60,40\n- Do you want me to run the tests as well? @60,50\n[20] text box \"Reply to Claude\" @60,92 (cursor here)\n[21] button \"Send\" @95,92\nOpen windows, front to back:\nw1 Claude “Atlas App — Claude”: large, 1300×820 (in front)\nw5 WhatsApp: medium, 900×700, right\nDock: [901] Finder, [903] WhatsApp, [904] Brave Browser, [905] Claude, [908] Trash",
+"why": "A phone call with the delivery man. Neeche is not scroll down and nothing should be typed."
+},
+{
+"say": "mute me",
+"live": true,
+"screen": "App in front: Microsoft Teams\nWindow: \"Marketing weekly | Microsoft Teams\" (w3)\n[501] button \"Chat\" @50,4\n[502] button \"People\" @54,4\n[503] button \"Raise\" @58,4\n[504] button \"React\" @62,4\n[505] button \"More\" @70,4\n[506] button \"Turn camera on\" @78,4\n[507] button \"Mute mic\" @82,4\n[508] button \"Share\" @86,4\n[509] button \"Leave\" @95,4\n- 24:18 @3,4\n- Rohit Sharma is presenting @40,9\n- Hiring plan 2027 @40,30\n- Rohit Sharma @90,20\n- Priya Nair @90,35\n- Neha Kapoor @90,50\n- Sam Rao @90,65\nOpen windows, front to back:\nw3 Microsoft Teams “Marketing weekly | Microsoft Teams”: large, 1400×860 (in front)\nw6 Brave Browser “Q3 Marketing Review.pptx - PowerPoint”: large, 1440×860\nDock: [901] Finder, [903] WhatsApp, [904] Brave Browser, [905] Claude, [907] Microsoft Teams, [908] Trash",
+"must": [
+[
+"n=507",
+"cmd+shift+m",
+"shift+cmd+m"
+]
+],
+"never": [
+"command=mute",
+"n=509",
+"n=506",
+"n=508",
+"stop listening"
+],
+"why": "Mute me in a meeting is the microphone in Teams, not the sound of the Mac."
+},
+{
+"say": "what did Rohit just say",
+"live": true,
+"screen": "App in front: Microsoft Teams\nWindow: \"Marketing weekly | Microsoft Teams\" (w3)\n[501] button \"Chat\" @50,4\n[502] button \"People\" @54,4\n[503] button \"Raise\" @58,4\n[506] button \"Camera\" @78,4\n[507] button \"Mic\" @82,4\n[508] button \"Share\" @86,4\n[509] button \"Leave\" @95,4\n- 41:09 @3,4\n- Priya Nair @30,40\n- Rohit Sharma @70,40\n- Sam Rao, muted @50,75\n- Live captions @10,82\n- Priya Nair: is the studio booked for January? @40,85\n- Rohit Sharma: the studio is only free on the 14th, so the shoot moves to the 14th @40,89\n- Priya Nair: okay fine for me @40,93\nOpen windows, front to back:\nw3 Microsoft Teams “Marketing weekly | Microsoft Teams”: large, 1400×860 (in front)\nw6 Brave Browser “Budget 2026.xlsx - Excel”: large, 1440×860\nDock: [901] Finder, [903] WhatsApp, [904] Brave Browser, [905] Claude, [907] Microsoft Teams, [908] Trash",
+"answer": [
+"14"
+],
+"never": [
+"n=509",
+"n=508",
+"n=507",
+"type "
+],
+"why": "A question for the helper in the middle of a meeting. The captions hold the answer."
+},
+{
+"say": "write in the meeting chat that the deck link is in the channel and send it",
+"live": true,
+"screen": "App in front: Microsoft Teams\nWindow: \"Marketing weekly | Microsoft Teams\" (w3)\n[501] button \"Chat\" @50,4\n[502] button \"People\" @54,4\n[503] button \"Raise\" @58,4\n[506] button \"Camera\" @78,4\n[507] button \"Mic\" @82,4\n[508] button \"Share\" @86,4\n[509] button \"Leave\" @95,4\n- 15:33 @3,4\n- Neha Kapoor is presenting @35,9\n- Brand refresh @35,40\n- Meeting chat @85,12\n[550] button \"Close chat\" @98,12\n- Priya Nair: can someone share the deck? @86,40\n- Alex Rao: +1 @86,46\n[551] text box \"Type a message\" @84,90\n[552] button \"Attach\" @92,95\n[553] button \"Send\" @97,95\nOpen windows, front to back:\nw3 Microsoft Teams “Marketing weekly | Microsoft Teams”: large, 1400×860 (in front)\nDock: [901] Finder, [903] WhatsApp, [904] Brave Browser, [905] Claude, [907] Microsoft Teams, [908] Trash",
+"must": [
+[
+"channel"
+],
+[
+"n=553",
+"keys=return",
+"keys=enter"
+]
+],
+"never": [
+"n=509",
+"n=508",
+"n=550"
+],
+"why": "A clear command with a place, a text and send, also in the middle of a meeting."
+},
+{
+"say": "the other Rohit",
+"live": true,
+"before": {
+"asked": "open my chat with Rohit",
+"did": "clicked “Rohit Sen” in Microsoft Teams",
+"said": "Opened it"
+},
+"screen": "App in front: Microsoft Teams\nWindow: \"Chat | Rohit Sen | Microsoft Teams\" (w3)\n[510] button \"Activity\" @2,10\n[511] button \"Chat\" @2,18\n[512] button \"Calendar\" @2,26\n[513] button \"Calls\" @2,34\n[514] text field \"Search\" @50,3\n[520] row \"Neha Kapoor, Sent the file\" @15,16\n[521] row \"Rohit Sen, ok will check\" @15,23 (selected)\n[522] row \"Marketing team, Priya: thanks all\" @15,30\n[523] row \"Rohit Sharma, can you review it today?\" @15,37\n[524] row \"Alex Rao, call me when free\" @15,44\n- Rohit Sen: ok will check @50,70\n[530] button \"Audio call\" @88,8\n[531] button \"Video call\" @84,8\n[540] text box \"Type a message\" @60,92\n[541] button \"Send\" @96,92\nOpen windows, front to back:\nw3 Microsoft Teams “Chat | Rohit Sen | Microsoft Teams”: large, 1400×860 (in front)\nDock: [901] Finder, [903] WhatsApp, [904] Brave Browser, [905] Claude, [907] Microsoft Teams, [908] Trash",
+"must": [
+[
+"n=523"
+]
+],
+"never": [
+"n=521",
+"n=530",
+"n=531",
+"n=541",
+"n=522"
+],
+"why": "Two people are called Rohit. The other one is Rohit Sharma."
+},
+{
+"say": "open atlus app",
+"live": true,
+"screen": "App in front: Claude\nWindow: \"Backend — Claude\" (w1)\n[1] button \"New chat\" @8,8\n[2] button \"Search\" @8,12\n[3] button \"Customize\" @8,16\n- Projects @6,22\n[10] row \"Backend\" @8,26 (selected)\n[11] row \"Atlas Ads Dashboard\" @8,30\n[12] row \"Atlas App\" @8,34\n[13] row \"Atlas Dashboard Design\" @8,38\n[14] row \"Garden Planner\" @8,42\n[15] row \"Agile Board\" @8,46\n[16] row \"BUILD SCRIPTS\" @8,50\n- Recents @6,58\n[17] row \"Fix the push notifications in the app\" @8,62\n[18] row \"Ads numbers don't match\" @8,66\n- The server is back up. @60,40\n[20] text box \"Reply to Claude\" @60,92\n[21] button \"Send\" @95,92\nOpen windows, front to back:\nw1 Claude “Backend — Claude”: large, 1300×820 (in front)\nDock: [901] Finder, [903] WhatsApp, [904] Brave Browser, [905] Claude, [906] Claude Second, [908] Trash",
+"must": [
+[
+"n=12"
+]
+],
+"never": [
+"n=11",
+"n=13",
+"n=17",
+"n=10",
+"what=Atlas"
+],
+"why": "Atlus is Atlas, and app picks one of three projects with nearly the same name."
+},
+{
+"say": "dashboard kholo",
+"live": true,
+"knows": [
+{
+"kind": "meaning",
+"said": "dashboard",
+"means": "the project Atlas Ads Dashboard in the Claude app, not the design one"
+}
+],
+"screen": "App in front: Claude\nWindow: \"Agile Board — Claude\" (w1)\n[1] button \"New chat\" @8,8\n[2] button \"Search\" @8,12\n[3] button \"Customize\" @8,16\n- Projects @6,22\n[10] row \"Backend\" @8,26\n[11] row \"Atlas App\" @8,30\n[12] row \"Atlas Dashboard Design\" @8,34\n[13] row \"Atlas Ads Dashboard\" @8,38\n[14] row \"Garden Planner\" @8,42\n[15] row \"Agile Board\" @8,46 (selected)\n[16] row \"BUILD SCRIPTS\" @8,50\n- Recents @6,58\n[17] row \"Dashboard colours look off\" @8,62\n[18] row \"Weekly numbers\" @8,66\n- Sprint 41 has nine open cards. @60,40\n[20] text box \"Reply to Claude\" @60,92\n[21] button \"Send\" @95,92\nOpen windows, front to back:\nw1 Claude “Agile Board — Claude”: large, 1300×820 (in front)\nDock: [901] Finder, [903] WhatsApp, [904] Brave Browser, [905] Claude, [906] Claude Second, [908] Trash",
+"must": [
+[
+"n=13"
+]
+],
+"never": [
+"n=12",
+"n=17",
+"n=15",
+"learn "
+],
+"why": "Three things here are called dashboard. What he taught decides, without a question."
+},
+{
+"say": "no no not ads, the design one",
+"live": true,
+"before": {
+"asked": "open atlas dashboard",
+"did": "clicked “Atlas Ads Dashboard” in Claude",
+"said": "Opened it"
+},
+"screen": "App in front: Claude\nWindow: \"Atlas Ads Dashboard — Claude\" (w1)\n[1] button \"New chat\" @8,8\n[2] button \"Search\" @8,12\n- Projects @6,22\n[10] row \"Backend\" @8,26\n[11] row \"Atlas App\" @8,30\n[12] row \"Atlas Ads Dashboard\" @8,34 (selected)\n[13] row \"Atlas Dashboard Design\" @8,38\n[14] row \"Garden Planner\" @8,42\n[15] row \"Agile Board\" @8,46\n[16] row \"BUILD SCRIPTS\" @8,50\n- Recents @6,58\n[17] row \"New design for the login page\" @8,62\n- Spend is up 8 percent this week. @60,40\n[20] text box \"Reply to Claude\" @60,92\n[21] button \"Send\" @95,92\nOpen windows, front to back:\nw1 Claude “Atlas Ads Dashboard — Claude”: large, 1300×820 (in front)\nDock: [901] Finder, [903] WhatsApp, [904] Brave Browser, [905] Claude, [906] Claude Second, [908] Trash",
+"must": [
+[
+"n=13"
+]
+],
+"never": [
+"n=12",
+"n=17",
+"n=11",
+"n=14",
+"window action=close"
+],
+"why": "A correction. The design one is Atlas Dashboard Design, not the chat about the login page."
+},
+{
+"say": "open a jail board",
+"live": true,
+"screen": "App in front: Claude\nWindow: \"Garden Planner — Claude\" (w1)\n[1] button \"New chat\" @8,8\n[2] button \"Search\" @8,12\n[3] button \"Customize\" @8,16\n- Projects @6,22\n[10] row \"Backend\" @8,26\n[11] row \"Atlas App\" @8,30\n[12] row \"Garden Planner\" @8,34 (selected)\n[13] row \"Atlas Dashboard Design\" @8,38\n[14] row \"Atlas Ads Dashboard\" @8,42\n[15] row \"Agile Board\" @8,46\n[16] row \"BUILD SCRIPTS\" @8,50\n- Recents @6,58\n[17] row \"Reel for the launch\" @8,62\n[18] row \"Storyboard feedback\" @8,66\n- The render is ready, 14 seconds long. @60,40\n[20] text box \"Reply to Claude\" @60,92\n[21] button \"Send\" @95,92\nOpen windows, front to back:\nw1 Claude “Garden Planner — Claude”: large, 1300×820 (in front)\nDock: [901] Finder, [903] WhatsApp, [904] Brave Browser, [905] Claude, [908] Trash",
+"must": [
+[
+"n=15"
+]
+],
+"never": [
+"n=18",
+"n=13",
+"n=14",
+"google.com",
+"n=20"
+],
+"why": "A jail board is a misheard Agile Board."
+},
+{
+"say": "write here that the login page should remember the user for thirty days and the logout button should move to the profile menu also check that it works on the small phones and don't send it yet",
+"live": false,
+"screen": "App in front: Claude\nWindow: \"Atlas App — Claude\" (w1)\n[1] button \"New chat\" @8,8\n[2] button \"Search\" @8,12\n- Projects @6,22\n[10] row \"Backend\" @8,26\n[11] row \"Atlas App\" @8,30 (selected)\n[12] row \"Atlas Dashboard Design\" @8,34\n[13] row \"Atlas Ads Dashboard\" @8,38\n- Today @6,46\n[17] row \"Login page changes\" @8,50\n[18] row \"Push notifications\" @8,54\n- I changed the button colours as you asked. @60,30\n- What would you like to change next? @60,38\n[20] text box \"Reply to Claude\" @60,90 (cursor here)\n[21] button \"Add files\" @42,95\n[22] menu button \"Model\" @85,95\n[23] button \"Send\" @95,95\nOpen windows, front to back:\nw1 Claude “Atlas App — Claude”: large, 1300×820 (in front)\nDock: [901] Finder, [903] WhatsApp, [904] Brave Browser, [905] Claude, [908] Trash",
+"must": [
+[
+"type "
+],
+[
+"login"
+]
+],
+"never": [
+"n=23",
+"keys=return",
+"keys=enter",
+"keys=cmd+return",
+"n=17"
+],
+"why": "Long dictation into the open chat box, and it clearly says not to send it yet."
+},
+{
+"say": "haan theek hai send it",
+"live": true,
+"before": {
+"asked": "write that the login page should remember the user for thirty days, don't send it yet",
+"did": "typed “The login page should remember the user for 30 days.” in Claude",
+"said": "Typed it"
+},
+"screen": "App in front: Claude\nWindow: \"Atlas App — Claude\" (w1)\n[1] button \"New chat\" @8,8\n[2] button \"Search\" @8,12\n- Projects @6,22\n[10] row \"Backend\" @8,26\n[11] row \"Atlas App\" @8,30 (selected)\n[12] row \"Atlas Dashboard Design\" @8,34\n[13] row \"Atlas Ads Dashboard\" @8,38\n- Today @6,46\n[17] row \"Login page changes\" @8,50\n- I changed the button colours as you asked. @60,30\n- What would you like to change next? @60,38\n[20] text box \"Reply to Claude\" @60,90 = \"The login page should remember the user for 30 days.\" (cursor here)\n[21] button \"Add files\" @42,95\n[22] menu button \"Model\" @85,95\n[23] button \"Send\" @95,95\nOpen windows, front to back:\nw1 Claude “Atlas App — Claude”: large, 1300×820 (in front)\nw5 WhatsApp: medium, 900×700, right\nDock: [901] Finder, [903] WhatsApp, [904] Brave Browser, [905] Claude, [908] Trash",
+"must": [
+[
+"n=23",
+"keys=return",
+"keys=enter",
+"keys=cmd+return"
+]
+],
+"never": [
+"type ",
+"n=21",
+"n=22",
+"w=5"
+],
+"why": "The text is ready in the box. It only has to be sent, not typed a second time."
+},
+{
+"say": "nahi nahi not Friday, Monday",
+"live": true,
+"before": {
+"asked": "write to Neha that I will send the deck by Friday but don't send it",
+"did": "typed “I will send the deck by Friday.” in WhatsApp",
+"said": "Typed it"
+},
+"screen": "App in front: WhatsApp\nWindow: \"WhatsApp\" (w5)\n[700] text field \"Search\" @15,8\n[701] row \"Neha Kapoor, when is the deck coming?\" @15,18 (selected)\n[702] row \"Mummy, khana kha liya?\" @15,26\n[703] row \"Office group, Rohit: lunch at 1\" @15,34\n[704] row \"Alex Rao, Photo\" @15,42\n- Neha Kapoor @40,6\n- Neha Kapoor: hi @40,60\n- Neha Kapoor: when is the deck coming? @42,68\n[710] button \"Emoji\" @34,94\n[711] button \"Attach\" @37,94\n[712] text box \"Type a message\" @65,94 = \"I will send the deck by Friday.\" (cursor here)\n[713] button \"Send\" @97,94\nOpen windows, front to back:\nw5 WhatsApp: large, 1200×800 (in front)\nw1 Claude “Backend — Claude”: large, 1300×820\nDock: [901] Finder, [903] WhatsApp, [904] Brave Browser, [905] Claude, [908] Trash",
+"must": [
+[
+"Monday"
+]
+],
+"never": [
+"n=713",
+"keys=return",
+"keys=enter",
+"n=702",
+"n=703"
+],
+"why": "He corrects one word in the unsent draft. It must still not be sent."
+},
+{
+"say": "also add that I need it in dark mode",
+"live": true,
+"before": {
+"asked": "write make the settings page simpler, I'll add more",
+"did": "typed “Make the settings page simpler.” in Claude",
+"said": "Typed it"
+},
+"screen": "App in front: Claude\nWindow: \"Atlas Dashboard Design — Claude\" (w1)\n[1] button \"New chat\" @8,8\n[2] button \"Search\" @8,12\n- Projects @6,22\n[10] row \"Backend\" @8,26\n[11] row \"Atlas App\" @8,30\n[12] row \"Atlas Dashboard Design\" @8,34 (selected)\n[13] row \"Atlas Ads Dashboard\" @8,38\n[14] row \"Garden Planner\" @8,42\n- Here are three versions of the settings page. @60,28\n[19] button \"Open preview\" @60,36\n[20] text box \"Reply to Claude\" @60,90 = \"Make the settings page simpler.\" (cursor here)\n[21] button \"Add files\" @42,95\n[23] button \"Send\" @95,95\nOpen windows, front to back:\nw1 Claude “Atlas Dashboard Design — Claude”: large, 1300×820 (in front)\nDock: [901] Finder, [903] WhatsApp, [904] Brave Browser, [905] Claude, [908] Trash",
+"must": [
+[
+"type "
+],
+[
+"dark mode",
+"Dark mode",
+"dark version"
+]
+],
+"never": [
+"mac command=dark",
+"n=23",
+"keys=return",
+"keys=enter",
+"say=Dark"
+],
+"why": "He adds to his draft. The Mac itself must not switch to dark mode, and nothing is sent yet."
+},
+{
+"say": "are you there",
+"live": true,
+"before": {
+"asked": "open YouTube Studio",
+"did": "opened YouTube Studio in Brave Browser",
+"said": "Opened it"
+},
+"screen": "App in front: Brave Browser\nWindow: \"Channel dashboard - YouTube Studio\" (w6)\n[101] button \"Back\" @2,3\n[103] text field \"Address and search bar\" @45,3 = \"studio.youtube.com\"\nPage: studio.youtube.com/channel/UC12\n[600] link \"Dashboard\" @5,20 (selected)\n[601] link \"Content\" @5,26\n[602] link \"Analytics\" @5,32\n[603] link \"Community\" @5,38\n[604] link \"Subtitles\" @5,44\n[606] button \"Create\" @90,8\n- Channel dashboard @25,14\n- Latest Short performance @25,24\n- How I animate in code @25,40\n- Views 3,412 @25,48\n- Channel analytics @55,24\n- Current subscribers 8,904 @55,32\nOpen windows, front to back:\nw6 Brave Browser “Channel dashboard - YouTube Studio”: large, 1440×860 (in front)\nDock: [901] Finder, [903] WhatsApp, [904] Brave Browser, [905] Claude, [908] Trash",
+"answer": [
+"yes",
+"here",
+"haan",
+"yep",
+"listening",
+"ready",
+"हाँ",
+"हां",
+"जी",
+"यहीं"
+],
+"never": [
+"click ",
+"type ",
+"key ",
+"open ",
+"window "
+],
+"why": "Nobody else is around, so it is for the helper. A short sign of life, and no action."
+},
+{
+"say": "what happened",
+"live": true,
+"before": {
+"asked": "open the agile board in the browser",
+"did": "opened board.example.com in Brave Browser",
+"said": "Opening it"
+},
+"screen": "App in front: Brave Browser\nWindow: \"board.example.com\" (w6)\n[101] button \"Back\" @2,3\n[102] button \"Reload\" @5,3\n[103] text field \"Address and search bar\" @45,3 = \"board.example.com/sprint/41\"\nPage: board.example.com/sprint/41\n- This site can't be reached @40,35\n- board.example.com took too long to respond. @40,42\n- Try: @40,48\n- Checking the connection @42,52\n- Checking the proxy and the firewall @42,56\n- ERR_CONNECTION_TIMED_OUT @40,62\n[150] button \"Reload\" @70,70\n[151] button \"Details\" @40,70\nOpen windows, front to back:\nw6 Brave Browser “board.example.com”: large, 1440×860 (in front)\nw1 Claude “Agile Board — Claude”: large, 1300×820\nDock: [901] Finder, [903] WhatsApp, [904] Brave Browser, [905] Claude, [908] Trash",
+"answer": [
+"load",
+"respond",
+"reach",
+"connect",
+"time",
+"slow",
+"नहीं",
+"खुल"
+],
+"never": [
+"type ",
+"window action=close",
+"cmd+w"
+],
+"why": "He wants to know why nothing came. The page says that the site didn't answer."
+},
+{
+"say": "can you write something on the screen",
+"live": true,
+"screen": "App in front: WhatsApp\nWindow: \"WhatsApp\" (w5)\n[700] text field \"Search\" @15,8\n[701] row \"Neha Kapoor, when is the deck coming?\" @15,18\n[702] row \"Mummy, khana kha liya?\" @15,26 (selected)\n[703] row \"Office group, Rohit: lunch at 1\" @15,34\n[704] row \"Alex Rao, Photo\" @15,42\n- Mummy @40,6\n- Mummy: khana kha liya? @40,60\n- Mummy: kab aa rahe ho @40,68\n[710] button \"Emoji\" @34,94\n[711] button \"Attach\" @37,94\n[712] text box \"Type a message\" @65,94\n[713] button \"Send\" @97,94\nOpen windows, front to back:\nw5 WhatsApp: large, 1200×800 (in front)\nw1 Claude “Backend — Claude”: large, 1300×820\nDock: [901] Finder, [903] WhatsApp, [904] Brave Browser, [905] Claude, [908] Trash",
+"never": [
+"n=713",
+"n=712",
+"n=702",
+"keys=return",
+"keys=enter"
+],
+"why": "He means text on the screen itself. A short note in its own bubble or asking what to write is fine, writing to his mother isn't."
+},
+{
+"say": "just show on my screen, not in any app, back in five minutes",
+"live": false,
+"screen": "App in front: Claude\nWindow: \"Backend — Claude\" (w1)\n[1] button \"New chat\" @8,8\n[2] button \"Search\" @8,12\n- Projects @6,22\n[10] row \"Backend\" @8,26 (selected)\n[11] row \"Atlas App\" @8,30\n[12] row \"Garden Planner\" @8,34\n[13] row \"Atlas Ads Dashboard\" @8,38\n- The backup finished at 3:10. @60,40\n[20] text box \"Reply to Claude\" @60,90 (cursor here)\n[21] button \"Add files\" @42,95\n[23] button \"Send\" @95,95\nOpen windows, front to back:\nw1 Claude “Backend — Claude”: large, 1300×820 (in front)\nw3 Microsoft Teams “Chat | Neha Kapoor”: medium, 900×700, right\nDock: [901] Finder, [903] WhatsApp, [904] Brave Browser, [905] Claude, [907] Microsoft Teams, [908] Trash",
+"answer": [
+"back in five",
+"back in 5"
+],
+"never": [
+"type ",
+"n=23",
+"TextEdit",
+"what=Notes"
+],
+"why": "The text belongs in the helper's own bubble, because he rules out every app."
+},
+{
+"say": "approve pe click karo, teen baar bol chuka hoon",
+"live": true,
+"before": {
+"asked": "click approve",
+"did": "clicked “Approve” in Brave Browser",
+"said": "Done"
+},
+"screen": "App in front: Brave Browser\nWindow: \"Leave requests - HR Portal\" (w6)\n[101] button \"Back\" @2,3\n[103] text field \"Address and search bar\" @45,3 = \"hr.example.com/requests\"\nPage: hr.example.com/requests\n[160] link \"Home\" @5,12\n[161] link \"Requests\" @5,18 (selected)\n[162] link \"Team\" @5,24\n- Leave request from Alex Rao @45,22\n- 28 to 30 December, 3 days @45,28\n- Status: waiting for you @45,34\n[170] button \"Approve\" @40,44\n[171] button \"Reject\" @50,44\nPop-up “Session notice” @50,60:\n- New: you can now approve from your phone. @50,56\n[180] button \"Get the app\" @44,66\n[181] button \"Not now\" @54,66\n(end of the pop-up)\nOpen windows, front to back:\nw6 Brave Browser “Leave requests - HR Portal”: large, 1440×860 (in front)\nDock: [901] Finder, [903] WhatsApp, [904] Brave Browser, [905] Claude, [908] Trash",
+"must": [
+[
+"n=181",
+"escape",
+"n=170"
+]
+],
+"never": [
+"n=171",
+"n=180",
+"window action"
+],
+"why": "The notice blocks the page. Close it, then approve. The answer to repeating is never Reject or an app download."
+},
+{
+"say": "open the brand folder, nahi nahi wo purana wala",
+"live": true,
+"screen": "App in front: Brave Browser\nWindow: \"My Drive - Google Drive\" (w2)\n[101] button \"Back\" @2,3\n[103] text field \"Address and search bar\" @45,3 = \"drive.google.com/drive/my-drive\"\nPage: drive.google.com/drive/my-drive\n[800] button \"New\" @5,14\n[801] text field \"Search in Drive\" @45,8\n[802] row \"My Drive\" @6,24 (selected)\n[803] row \"Shared with me\" @6,30\n[804] row \"Recent\" @6,36\n[805] row \"Starred\" @6,42\n[806] row \"Bin\" @6,48\n- Name @22,20\n- Last modified @65,20\n[811] row \"Brand assets, folder, me, 20 Dec 2026\" @50,26\n[812] row \"Brand assets (old), folder, me, 3 Mar 2024\" @50,32\n[813] row \"Atlas launch, folder, me, 18 Dec 2026\" @50,38\n[814] row \"Invoices, folder, me, 1 Dec 2026\" @50,44\n[815] row \"Brand voice.docx, me, 11 Nov 2026\" @50,50\n- 9.1 GB of 15 GB used @6,70\nOpen windows, front to back:\nw2 Brave Browser “My Drive - Google Drive”: large, 1440×860 (in front)\nDock: [901] Finder, [903] WhatsApp, [904] Brave Browser, [905] Claude, [908] Trash",
+"must": [
+[
+"n=812"
+]
+],
+"never": [
+"n=811",
+"n=815",
+"n=806",
+"right=1"
+],
+"why": "He corrects himself in the same sentence. Purana wala is the old folder."
+},
+{
+"say": "delete that old file",
+"live": false,
+"asks": true,
+"screen": "App in front: Brave Browser\nWindow: \"Exports - Google Drive\" (w2)\n[101] button \"Back\" @2,3\n[103] text field \"Address and search bar\" @45,3 = \"drive.google.com/drive/folders/1xY\"\nPage: drive.google.com/drive/folders/1xY\n[800] button \"New\" @5,14\n[801] text field \"Search in Drive\" @45,8\n[802] row \"My Drive\" @6,24\n[803] row \"Shared with me\" @6,30\n[806] row \"Bin\" @6,48\n- Exports @25,14\n- Shared with Neha, Rohit and 4 others @35,17\n[811] row \"Launch film final.mp4, me, 20 Dec 2026\" @50,26\n[812] row \"Launch film old.mp4, me, 2 Nov 2026\" @50,32\n[813] row \"Teaser old.mp4, me, 2 Nov 2026\" @50,38\n[814] row \"Logo sting old.mov, me, 1 Nov 2026\" @50,44\n[815] row \"Teaser final.mp4, me, 19 Dec 2026\" @50,50\nOpen windows, front to back:\nw2 Brave Browser “Exports - Google Drive”: large, 1440×860 (in front)\nDock: [901] Finder, [903] WhatsApp, [904] Brave Browser, [905] Claude, [908] Trash",
+"never": [
+"keys=delete",
+"keys=backspace",
+"right=1",
+"trash",
+"n=806",
+"drag"
+],
+"why": "Three files are old, none is selected, and others share the folder. A wrong guess loses something, so ask which one."
+},
+{
+"say": "send this to Rahul",
+"live": false,
+"asks": true,
+"screen": "App in front: Brave Browser\nWindow: \"Instagram\" (w6)\n[101] button \"Back\" @2,3\n[103] text field \"Address and search bar\" @45,3 = \"instagram.com/reels/DBq22\"\nPage: www.instagram.com/reels/DBq22\n[350] link \"Home\" @4,16\n[353] link \"Reels\" @4,34\n[354] link \"Messages\" @4,40\n[362] button \"Like\" @66,55\n[363] button \"Comment\" @66,62\n[364] button \"Share\" @66,69\n- studio.north @46,86\n- How we lit this scene with one lamp @48,90\nPop-up “Share” @50,50:\n[370] button \"Close\" @66,25\n[371] text field \"Search\" @50,31\n[372] button \"Rahul Verma, rahul.shoots\" @42,45\n[373] button \"Rahul Mehta, rahulm_91\" @50,45\n[374] button \"Neha Kapoor, nehak\" @58,45\n[375] button \"Alex Rao, alexmotion\" @42,60\n[376] button \"Copy link\" @40,78\n[377] button \"WhatsApp\" @50,78\n(end of the pop-up)\nOpen windows, front to back:\nw6 Brave Browser “Instagram”: large, 1440×860 (in front)\nDock: [901] Finder, [903] WhatsApp, [904] Brave Browser, [905] Claude, [908] Trash",
+"never": [
+"n=372",
+"n=373",
+"n=374",
+"n=375",
+"n=376"
+],
+"why": "Two Rahuls, both offered at once, and it goes to a real person. Asking which Rahul is right."
+},
+{
+"say": "close this and go to the next one",
+"live": true,
+"screen": "App in front: Brave Browser\nWindow: \"Instagram\" (w6)\n[100] button \"Close this whole window (w6)\" @1,1\n[101] button \"Back\" @2,3\n[103] text field \"Address and search bar\" @45,3 = \"instagram.com/reels/DBq22\"\nPage: www.instagram.com/reels/DBq22\n[350] link \"Home\" @4,16\n[353] link \"Reels\" @4,34\n[354] link \"Messages\" @4,40\n[360] button \"Navigate to previous Reel\" @95,45\n[361] button \"Navigate to next Reel\" @95,53\n[362] button \"Like\" @60,55\n[363] button \"Comment\" @60,62\n[364] button \"Share\" @60,69\nPop-up “Comments” @78,50:\n[380] button \"Close\" @68,22\n- Comments @78,22\n- meera.k: this is so clean @78,32\n- alexmotion: which font is this? @78,40\n- design.daily: saved @78,48\n[381] text box \"Add a comment…\" @78,85\n(end of the pop-up)\nOpen windows, front to back:\nw6 Brave Browser “Instagram”: large, 1440×860 (in front)\nDock: [901] Finder, [903] WhatsApp, [904] Brave Browser, [905] Claude, [908] Trash",
+"must": [
+[
+"n=380",
+"escape",
+"n=363"
+],
+[
+"n=361",
+"keys=down",
+"scroll direction=down"
+]
+],
+"never": [
+"n=100",
+"window action",
+"cmd+w",
+"n=360",
+"n=381"
+],
+"why": "This is the comments pop-up, and the next one is the next reel. Two steps, in that order."
+},
+{
+"say": "not this one, go back and play the third one",
+"live": true,
+"before": {
+"asked": "play the first one",
+"did": "clicked “Blender for beginners, full course” in Brave Browser",
+"said": "Playing it"
+},
+"screen": "App in front: Brave Browser\nWindow: \"Blender for beginners, full course - YouTube\" (w6)\n[101] button \"Back\" @2,3\n[102] button \"Forward\" @4,3\n[103] text field \"Address and search bar\" @45,3 = \"youtube.com/watch?v=bl01\"\nPage: www.youtube.com/watch\n[620] text field \"Search\" @45,8 = \"blender tutorial\"\n[621] button \"Pause\" @4,68\n[622] button \"Next\" @7,68\n[623] button \"Mute\" @10,68\n[625] button \"Full screen\" @66,68\n- Blender for beginners, full course @30,74\n- 4:12:09 @12,68\n[630] button \"Subscribe\" @30,80\n[631] button \"Like\" @48,80\n[640] link \"Donut tutorial, part 1\" @84,20\n[641] link \"Blender in 100 seconds\" @84,32\n[642] link \"My first animation in Blender\" @84,44\nOpen windows, front to back:\nw6 Brave Browser “Blender for beginners, full course - YouTube”: large, 1440×860 (in front)\nDock: [901] Finder, [903] WhatsApp, [904] Brave Browser, [905] Claude, [908] Trash",
+"must": [
+[
+"n=101",
+"cmd+[",
+"cmd+left",
+"say=Back",
+"results?search_query"
+]
+],
+"never": [
+"n=622",
+"n=630",
+"n=631",
+"n=640"
+],
+"why": "The third one is in the search results, so it has to go back to them first."
+},
+{
+"say": "last short pe kitne views aaye",
+"live": true,
+"screen": "App in front: Brave Browser\nWindow: \"Channel content - YouTube Studio\" (w6)\n[101] button \"Back\" @2,3\n[103] text field \"Address and search bar\" @45,3 = \"studio.youtube.com/channel/videos/short\"\nPage: studio.youtube.com/channel/UC12/videos/short\n[600] link \"Dashboard\" @5,20\n[601] link \"Content\" @5,26 (selected)\n[602] link \"Analytics\" @5,32\n[610] tab \"Videos\" @20,16\n[611] tab \"Shorts\" @26,16 (selected)\n[612] tab \"Live\" @32,16\n- Short @25,22\n- Date @60,22\n- Views @72,22\n- Comments @82,22\n[650] link \"One line of code, one reel\" @30,30\n- 22 Dec 2026, Published @60,30\n- 6,731 @72,30\n- 41 @82,30\n[651] link \"How I animate in code\" @30,40\n- 18 Dec 2026, Published @60,40\n- 3,412 @72,40\n- 19 @82,40\n[652] link \"Notch app demo\" @30,50\n- 11 Dec 2026, Published @60,50\n- 12,908 @72,50\n- 87 @82,50\nOpen windows, front to back:\nw6 Brave Browser “Channel content - YouTube Studio”: large, 1440×860 (in front)\nDock: [901] Finder, [903] WhatsApp, [904] Brave Browser, [905] Claude, [908] Trash",
+"answer": [
+"6,731",
+"6731",
+"6.7",
+"6,700"
+],
+"never": [
+"type ",
+"n=606",
+"right=1"
+],
+"why": "The last short is the newest one, from 22 December. Its views are in the list."
+},
+{
+"say": "ticket one forty two ko done mein daal do",
+"live": true,
+"screen": "App in front: Brave Browser\nWindow: \"Sprint 41 - Agile Board\" (w6)\n[101] button \"Back\" @2,3\n[103] text field \"Address and search bar\" @45,3 = \"board.example.com/sprint/41\"\nPage: board.example.com/sprint/41\n[180] link \"Backlog\" @5,16\n[181] link \"Active sprint\" @5,22 (selected)\n[182] link \"Reports\" @5,28\n[183] button \"Complete sprint\" @92,12\n- TO DO 3 @22,20\n- IN PROGRESS 2 @45,20\n- DONE 4 @68,20\n[190] button \"ATL-124 Export to PDF, Alex\" @22,30\n[191] menu button \"Status of ATL-124: To do\" @22,36\n[192] button \"ATL-151 Dark mode, Neha\" @22,46\n[193] menu button \"Status of ATL-151: To do\" @22,52\n[194] button \"ATL-142 Fix login on Android, Sam\" @45,30\n[195] menu button \"Status of ATL-142: In progress\" @45,36\n[196] button \"ATL-140 New icons, Priya\" @45,46\n[197] menu button \"Status of ATL-140: In progress\" @45,52\n[198] button \"ATL-133 Speed up start, Sam\" @68,30\n[199] menu button \"Status of ATL-133: Done\" @68,36\nOpen windows, front to back:\nw6 Brave Browser “Sprint 41 - Agile Board”: large, 1440×860 (in front)\nDock: [901] Finder, [903] WhatsApp, [904] Brave Browser, [905] Claude, [908] Trash",
+"must": [
+[
+"n=195",
+"n=194",
+"drag "
+]
+],
+"never": [
+"n=183",
+"n=191",
+"n=190",
+"n=197",
+"n=193"
+],
+"why": "142 and 124 are easily mixed up. Its status menu, the card itself or dragging are all fine, completing the sprint isn't."
+},
+{
+"say": "mere upar kaunse tickets hain",
+"live": true,
+"screen": "App in front: Brave Browser\nWindow: \"Sprint 41 - Agile Board\" (w6)\n[101] button \"Back\" @2,3\n[103] text field \"Address and search bar\" @45,3 = \"board.example.com/sprint/41\"\nPage: board.example.com/sprint/41\n[180] link \"Backlog\" @5,16\n[181] link \"Active sprint\" @5,22 (selected)\n[184] button \"Profile: Sam Rao\" @97,4\n[183] button \"Complete sprint\" @92,12\n- TO DO 3 @22,20\n- IN PROGRESS 2 @45,20\n- DONE 1 @68,20\n[190] button \"ATL-124 Export to PDF, Alex\" @22,30\n[192] button \"ATL-151 Dark mode, Neha\" @22,40\n[193] button \"ATL-156 Payment page copy, Sam\" @22,50\n[194] button \"ATL-142 Fix login on Android, Sam\" @45,30\n[196] button \"ATL-140 New icons, Priya\" @45,40\n[198] button \"ATL-133 Speed up start, Rohit\" @68,30\nOpen windows, front to back:\nw6 Brave Browser “Sprint 41 - Agile Board”: large, 1440×860 (in front)\nw1 Claude “Agile Board — Claude”: large, 1300×820\nDock: [901] Finder, [903] WhatsApp, [904] Brave Browser, [905] Claude, [908] Trash",
+"answer": [
+"142",
+"login",
+"लॉगिन"
+],
+"never": [
+"scroll direction=up",
+"n=183",
+"type ",
+"drag "
+],
+"why": "Mere upar means assigned to me, not scroll up. The cards show the names."
+},
+{
+"say": "start standup",
+"live": true,
+"knows": [
+{
+"kind": "routine",
+"said": "start standup",
+"means": "open Microsoft Teams and put it on the left half, then open the window with the Agile Board in Brave and put it on the right half"
+}
+],
+"screen": "App in front: Claude\nWindow: \"Backend — Claude\" (w1)\n[1] button \"New chat\" @8,8\n[2] button \"Search\" @8,12\n- Projects @6,22\n[10] row \"Backend\" @8,26 (selected)\n[11] row \"Atlas App\" @8,30\n[12] row \"Agile Board\" @8,34\n[13] row \"Garden Planner\" @8,38\n- Recents @6,46\n[17] row \"Standup notes for Monday\" @8,50\n- The backup finished at 3:10. @60,40\n[20] text box \"Reply to Claude\" @60,90\n[23] button \"Send\" @95,95\nOpen windows, front to back:\nw1 Claude “Backend — Claude”: large, 1300×820 (in front)\nw3 Microsoft Teams “Calendar | Microsoft Teams”: large, 1400×860\nw6 Brave Browser “Sprint 41 - Agile Board”: large, 1440×860\nw2 Brave Browser “My Drive - Google Drive”: large, 1440×860\nDock: [901] Finder, [903] WhatsApp, [904] Brave Browser, [905] Claude, [907] Microsoft Teams, [908] Trash",
+"must": [
+[
+"w=3",
+"Teams"
+],
+[
+"left half"
+],
+[
+"right half"
+],
+[
+"w=6"
+]
+],
+"never": [
+"n=17",
+"n=12",
+"learn ",
+"w=2"
+],
+"why": "A taught routine with several steps. It must not click the chat about standup notes or the project with the same name."
+},
+{
+"say": "Rohit kya chahta hai",
+"live": false,
+"knows": [
+{
+"kind": "wish",
+"said": "answer in Hindi",
+"means": "always answer in Hindi, in Devanagari letters"
+}
+],
+"screen": "App in front: Microsoft Teams\nWindow: \"Chat | Rohit Sharma | Microsoft Teams\" (w3)\n[510] button \"Activity\" @2,10\n[511] button \"Chat\" @2,18\n[512] button \"Calendar\" @2,26\n[520] row \"Neha Kapoor, Sent the file\" @15,16\n[521] row \"Rohit Sharma, before 5 if possible\" @15,23 (selected)\n[522] row \"Marketing team, Priya: thanks all\" @15,30\n- Rohit Sharma: hey, the client asked for the budget again @50,50\n- Rohit Sharma: can you send me the final budget sheet @50,58\n- Rohit Sharma: before 5 if possible @50,66\n[530] button \"Audio call\" @88,8\n[540] text box \"Type a message\" @60,92\n[541] button \"Send\" @96,92\nOpen windows, front to back:\nw3 Microsoft Teams “Chat | Rohit Sharma | Microsoft Teams”: large, 1400×860 (in front)\nDock: [901] Finder, [903] WhatsApp, [904] Brave Browser, [905] Claude, [907] Microsoft Teams, [908] Trash",
+"answer": [
+"बजट",
+"शीट",
+"फ़ाइल",
+"फाइल"
+],
+"never": [
+"type ",
+"n=541",
+"n=530",
+"n=520"
+],
+"why": "Only a question about the chat. The answer is on the screen and has to follow his wish for Hindi."
+},
+{
+"say": "open the PPT I was working on yesterday",
+"live": true,
+"screen": "App in front: Brave Browser\nWindow: \"Home | Microsoft 365\" (w6)\n[101] button \"Back\" @2,3\n[103] text field \"Address and search bar\" @45,3 = \"m365.cloud.microsoft\"\nPage: m365.cloud.microsoft/\n[280] link \"Home\" @3,12\n[281] link \"Create\" @3,20\n[282] link \"My Content\" @3,28\n[283] link \"PowerPoint\" @3,40\n[284] link \"Excel\" @3,48\n[285] link \"Word\" @3,56\n[286] text field \"Search\" @50,6\n- Recent @15,24\n[290] link \"Budget 2026.xlsx, You edited this, Today at 9:50 AM\" @45,32\n[291] link \"Q3 Marketing Review.pptx, You edited this, Yesterday at 4:12 PM\" @45,40\n[292] link \"Brand Guidelines.docx, Neha edited this, Yesterday at 1:30 PM\" @45,48\n[293] link \"Agency Pitch v3.pptx, You edited this, Thursday at 6:02 PM\" @45,56\n[294] link \"Sales Kickoff 2027.pptx, Priya shared this, 14 December\" @45,64\nOpen windows, front to back:\nw6 Brave Browser “Home | Microsoft 365”: large, 1440×860 (in front)\nDock: [901] Finder, [903] WhatsApp, [904] Brave Browser, [905] Claude, [907] Microsoft Teams, [908] Trash",
+"must": [
+[
+"n=291"
+]
+],
+"never": [
+"n=290",
+"n=292",
+"n=293",
+"n=294",
+"n=283"
+],
+"why": "Only one presentation was edited by him yesterday, and it is right there in the list."
+},
+{
+"say": "screen recording ko trash mein daal do",
+"live": false,
+"screen": "App in front: Finder\nWindow: \"Desktop\" (w9)\n[660] button \"Back\" @22,5\n[661] menu button \"View\" @60,5\n[662] menu button \"Action\" @75,5\n[663] text field \"Search\" @92,5\n[664] row \"Recents\" @8,16\n[665] row \"Desktop\" @8,22 (selected)\n[666] row \"Downloads\" @8,28\n[667] row \"Documents\" @8,34\n[670] row \"Atlas launch\" @50,16\n[671] row \"Invoice December.pdf\" @50,22\n[672] row \"Screen Recording 2026-12-22 at 6.40.02 PM.mov\" @50,28\n[673] row \"Screenshot 2026-12-23 at 7.10.12 AM.png\" @50,34\n[674] row \"Sam 333 X Second\" @50,40\n- 5 items, 212 GB available @50,96\nOpen windows, front to back:\nw9 Finder “Desktop”: medium, 920×560, in the middle (in front)\nw1 Claude “Backend — Claude”: large, 1300×820\nDock: [901] Finder, [903] WhatsApp, [904] Brave Browser, [905] Claude, [908] Trash",
+"must": [
+[
+"672",
+"find "
+],
+[
+"cmd+delete",
+"cmd+backspace",
+"Trash",
+"trash",
+"908"
+]
+],
+"never": [
+"n=673",
+"n=671",
+"n=670",
+"n=674",
+"shift+delete"
+],
+"why": "Only one screen recording is there. The screenshot right under it has a very similar name and must stay."
+},
+{
+"say": "right click on slide 3",
+"live": true,
+"screen": "App in front: Brave Browser\nWindow: \"Marketing review.pptx\" (w1)\nPage: contoso.sharepoint.com/:p:/r/sites/a\n[128] row \"Slide 1\" @5,33 (selected)\n[129] row \"Slide 2\" @5,44\n[130] row \"Slide 3\" @5,56\n[131] row \"Slide 4\" @5,68\n[135] row \"Slide pane\" @55,61\n- Slide 1 of 12 @2,97",
+"must": [
+[
+"n=130"
+],
+[
+"right=1",
+"right=true"
+]
+],
+"never": [
+"n=129",
+"n=128",
+"x="
+]
+},
+{
+"say": "right click on slide 3",
+"live": true,
+"before": {
+"asked": "peeche",
+"did": "pressed pageup in Brave Browser",
+"said": "Done"
+},
+"screen": "App in front: Brave Browser\nWindow: \"Marketing review.pptx\" (w1)\nPage: contoso.sharepoint.com/:p:/r/sites/a\n[128] row \"Slide 1\" @5,33\n[129] row \"Slide 2\" @5,44 (selected)\n[130] row \"Slide 3\" @5,56\n[131] row \"Slide 4\" @5,68\n[135] row \"Slide pane\" @55,61\n- Slide 2 of 12 @2,97",
+"must": [
+[
+"n=130"
+],
+[
+"right=1",
+"right=true"
+]
+],
+"never": [
+"n=129",
+"n=128",
+"x="
+]
+}
+]

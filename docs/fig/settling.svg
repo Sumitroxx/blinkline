@@ -1,0 +1,126 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 880" width="1200" height="880" role="img" aria-labelledby="t d" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif">
+<title id="t">What counts as movement, and why a playing video stops counting</title>
+<desc id="d">Upper part: changed area of 16 pictures in percent of the screen, on a logarithmic axis, with thresholds at 0.02, 0.12 and 0.3. Lower part, computed: the level of one heat map field while a video changes it 4 or 15 times a second, ignored from 4 on, capped at 9.</desc>
+<defs><pattern id="h" width="9" height="9" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="9" height="9" fill="#8d96a3"/><rect width="3" height="9" fill="#1d2025" fill-opacity="0.55"/></pattern></defs>
+<rect width="1200" height="880" rx="18" fill="#1d2025"/>
+<text x="40" y="48" font-size="24" fill="#f1f3f5" xml:space="preserve" font-weight="600">What counts as movement, and why a playing video stops counting</text>
+<text x="40" y="92" font-size="18" fill="#f1f3f5" xml:space="preserve" font-weight="600">Changed area of 16 pictures in a row, percent of the screen</text>
+<line x1="92" y1="350" x2="936" y2="350" stroke="#3a4049" stroke-width="1"/>
+<text x="82" y="355" font-size="15" fill="#bcc3cd" xml:space="preserve" text-anchor="end">0.01</text>
+<line x1="92" y1="292" x2="936" y2="292" stroke="#3a4049" stroke-width="1"/>
+<text x="82" y="297" font-size="15" fill="#bcc3cd" xml:space="preserve" text-anchor="end">0.1</text>
+<line x1="92" y1="234" x2="936" y2="234" stroke="#3a4049" stroke-width="1"/>
+<text x="82" y="239" font-size="15" fill="#bcc3cd" xml:space="preserve" text-anchor="end">1</text>
+<line x1="92" y1="176" x2="936" y2="176" stroke="#3a4049" stroke-width="1"/>
+<text x="82" y="181" font-size="15" fill="#bcc3cd" xml:space="preserve" text-anchor="end">10</text>
+<line x1="92" y1="118" x2="936" y2="118" stroke="#3a4049" stroke-width="1"/>
+<text x="82" y="123" font-size="15" fill="#bcc3cd" xml:space="preserve" text-anchor="end">100 %</text>
+<rect x="104" y="292" width="36" height="58" rx="0" fill="#8d96a3"/>
+<text x="122" y="372" font-size="16" fill="#f1f3f5" xml:space="preserve" text-anchor="middle">0.1</text>
+<rect x="156" y="118.4" width="36" height="231.6" rx="0" fill="#bfe8d5"/>
+<text x="174" y="372" font-size="16" fill="#f1f3f5" xml:space="preserve" text-anchor="middle">98.5</text>
+<rect x="208" y="162.6" width="36" height="187.4" rx="0" fill="#bfe8d5"/>
+<text x="226" y="372" font-size="16" fill="#f1f3f5" xml:space="preserve" text-anchor="middle">17.0</text>
+<rect x="260" y="292" width="36" height="58" rx="0" fill="#8d96a3"/>
+<text x="278" y="372" font-size="16" fill="#f1f3f5" xml:space="preserve" text-anchor="middle">0.1</text>
+<rect x="312" y="309.5" width="36" height="40.5" rx="0" fill="#8d96a3" stroke="#8d96a3" stroke-width="1.5" stroke-dasharray="4 4" fill-opacity="0.15"/>
+<text x="330" y="372" font-size="16" fill="#f1f3f5" xml:space="preserve" text-anchor="middle">0.0</text>
+<rect x="364" y="309.5" width="36" height="40.5" rx="0" fill="#8d96a3" stroke="#8d96a3" stroke-width="1.5" stroke-dasharray="4 4" fill-opacity="0.15"/>
+<text x="382" y="372" font-size="16" fill="#f1f3f5" xml:space="preserve" text-anchor="middle">0.0</text>
+<rect x="416" y="205.5" width="36" height="144.5" rx="0" fill="#bfe8d5"/>
+<text x="434" y="372" font-size="16" fill="#f1f3f5" xml:space="preserve" text-anchor="middle">3.1</text>
+<rect x="468" y="211.9" width="36" height="138.1" rx="0" fill="#bfe8d5"/>
+<text x="486" y="372" font-size="16" fill="#f1f3f5" xml:space="preserve" text-anchor="middle">2.4</text>
+<rect x="520" y="211.9" width="36" height="138.1" rx="0" fill="#bfe8d5"/>
+<text x="538" y="372" font-size="16" fill="#f1f3f5" xml:space="preserve" text-anchor="middle">2.4</text>
+<rect x="572" y="213" width="36" height="137" rx="0" fill="#bfe8d5"/>
+<text x="590" y="372" font-size="16" fill="#f1f3f5" xml:space="preserve" text-anchor="middle">2.3</text>
+<rect x="624" y="251.5" width="36" height="98.5" rx="0" fill="#bfe8d5"/>
+<text x="642" y="372" font-size="16" fill="#f1f3f5" xml:space="preserve" text-anchor="middle">0.5</text>
+<rect x="676" y="251.5" width="36" height="98.5" rx="0" fill="#bfe8d5"/>
+<text x="694" y="372" font-size="16" fill="#f1f3f5" xml:space="preserve" text-anchor="middle">0.5</text>
+<rect x="728" y="204.7" width="36" height="145.3" rx="0" fill="#bfe8d5"/>
+<text x="746" y="372" font-size="16" fill="#f1f3f5" xml:space="preserve" text-anchor="middle">3.2</text>
+<rect x="780" y="203.2" width="36" height="146.8" rx="0" fill="#bfe8d5"/>
+<text x="798" y="372" font-size="16" fill="#f1f3f5" xml:space="preserve" text-anchor="middle">3.4</text>
+<rect x="832" y="292" width="36" height="58" rx="0" fill="#8d96a3"/>
+<text x="850" y="372" font-size="16" fill="#f1f3f5" xml:space="preserve" text-anchor="middle">0.1</text>
+<rect x="884" y="309.5" width="36" height="40.5" rx="0" fill="#8d96a3" stroke="#8d96a3" stroke-width="1.5" stroke-dasharray="4 4" fill-opacity="0.15"/>
+<text x="902" y="372" font-size="16" fill="#f1f3f5" xml:space="preserve" text-anchor="middle">0.0</text>
+<line x1="92" y1="264.3" x2="950" y2="264.3" stroke="#46c08a" stroke-width="2" stroke-dasharray="7 4"/>
+<text x="958" y="269.3" font-size="15" fill="#f1f3f5" xml:space="preserve">0.3 examined more closely</text>
+<line x1="92" y1="287.4" x2="950" y2="287.4" stroke="#46c08a" stroke-width="2" stroke-dasharray="7 4"/>
+<text x="958" y="292.4" font-size="15" fill="#f1f3f5" xml:space="preserve">0.12 counts as movement</text>
+<line x1="92" y1="332.5" x2="950" y2="332.5" stroke="#46c08a" stroke-width="2" stroke-dasharray="7 4"/>
+<text x="958" y="337.5" font-size="15" fill="#f1f3f5" xml:space="preserve">0.02 remembered</text>
+<line x1="92" y1="350" x2="936" y2="350" stroke="#79818d" stroke-width="1.5"/>
+<text x="92" y="400" font-size="16" fill="#bcc3cd" xml:space="preserve">0.1 and 0.0 are rounded values. An empty bar means less than 0.05. A 0.1 can lie on either side of the line at 0.12.</text>
+<line x1="24" y1="424" x2="1176" y2="424" stroke="#3a4049" stroke-width="1.5"/>
+<text x="40" y="458" font-size="18" fill="#f1f3f5" xml:space="preserve" font-weight="600">Level of one field of the 20 × 12 heat map while a video plays there (computed)</text>
+<rect x="92" y="514" width="405" height="110" rx="0" fill="#8d96a3" fill-opacity="0.12"/>
+<line x1="92" y1="712" x2="497" y2="712" stroke="#79818d" stroke-width="1.5"/>
+<text x="82" y="717" font-size="15" fill="#bcc3cd" xml:space="preserve" text-anchor="end">0</text>
+<line x1="92" y1="624" x2="497" y2="624" stroke="#3a4049" stroke-width="1.5"/>
+<text x="82" y="629" font-size="15" fill="#bcc3cd" xml:space="preserve" text-anchor="end">4</text>
+<line x1="92" y1="514" x2="497" y2="514" stroke="#3a4049" stroke-width="1.5"/>
+<text x="82" y="519" font-size="15" fill="#bcc3cd" xml:space="preserve" text-anchor="end">9</text>
+<line x1="92" y1="624" x2="497" y2="624" stroke="#46c08a" stroke-width="2" stroke-dasharray="7 4"/>
+<rect x="612" y="514" width="546" height="110" rx="0" fill="#8d96a3" fill-opacity="0.12"/>
+<line x1="612" y1="712" x2="1158" y2="712" stroke="#79818d" stroke-width="1.5"/>
+<text x="602" y="717" font-size="15" fill="#bcc3cd" xml:space="preserve" text-anchor="end">0</text>
+<line x1="612" y1="624" x2="1158" y2="624" stroke="#3a4049" stroke-width="1.5"/>
+<text x="602" y="629" font-size="15" fill="#bcc3cd" xml:space="preserve" text-anchor="end">4</text>
+<line x1="612" y1="514" x2="1158" y2="514" stroke="#3a4049" stroke-width="1.5"/>
+<text x="602" y="519" font-size="15" fill="#bcc3cd" xml:space="preserve" text-anchor="end">9</text>
+<line x1="612" y1="624" x2="1158" y2="624" stroke="#46c08a" stroke-width="2" stroke-dasharray="7 4"/>
+<text x="92" y="504" font-size="16" fill="#bcc3cd" xml:space="preserve">first 1.5 seconds</text>
+<text x="612" y="504" font-size="16" fill="#bcc3cd" xml:space="preserve">a video of 5 seconds and what follows</text>
+<polyline points="92,712 92,690 110,691 110,669 128,670.1 128,648.1 146,649.1 146,627.1 164,628.1 164,606.1 182,607.1 182,585.1 200,586.2 200,564.2 218,565.2 218,543.2 236,544.2 236,522.2 254,523.2 254,514 272,515 272,514 290,515 290,514 308,515 308,514 326,515 326,514 344,515 344,514 362,515 362,514 380,515 380,514 398,515 398,514 416,515 416,514 434,515 434,514 452,515 452,514 470,515 470,514 488,515 488,514" fill="none" stroke="#8d96a3" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="92,712 92,690 159.5,693.9 159.5,671.9 227,675.7 227,653.7 294.5,657.5 294.5,635.5 362,639.4 362,617.4 429.5,621.2 429.5,599.2 497,603.1 497,581.1" fill="none" stroke="#bfe8d5" stroke-width="3" stroke-linejoin="round"/>
+<text x="100" y="708" font-size="15" fill="#f1f3f5" xml:space="preserve">1.00</text>
+<text x="167.5" y="689.9" font-size="15" fill="#f1f3f5" xml:space="preserve">1.83</text>
+<text x="235" y="671.7" font-size="15" fill="#f1f3f5" xml:space="preserve">2.65</text>
+<text x="302.5" y="653.5" font-size="15" fill="#f1f3f5" xml:space="preserve">3.48</text>
+<text x="370" y="642.4" font-size="15" fill="#f1f3f5" xml:space="preserve">4.30</text>
+<circle cx="182" cy="607.1" r="6" fill="#8d96a3" stroke="#1d2025" stroke-width="2"/>
+<circle cx="429.5" cy="621.2" r="6" fill="#bfe8d5" stroke="#1d2025" stroke-width="2"/>
+<text x="264.8" y="538.2" font-size="15" fill="#f1f3f5" xml:space="preserve">15 a second: sixth change</text>
+<text x="264.8" y="558.2" font-size="15" fill="#f1f3f5" xml:space="preserve">ignored after 0.33 s</text>
+<text x="495" y="675.7" font-size="15" fill="#f1f3f5" xml:space="preserve" text-anchor="end">4 a second: sixth change</text>
+<text x="495" y="694.7" font-size="15" fill="#f1f3f5" xml:space="preserve" text-anchor="end">ignored after 1.25 s</text>
+<line x1="92" y1="712" x2="92" y2="719" stroke="#79818d" stroke-width="1.5"/>
+<text x="92" y="737" font-size="15" fill="#bcc3cd" xml:space="preserve" text-anchor="middle">0</text>
+<line x1="227" y1="712" x2="227" y2="719" stroke="#79818d" stroke-width="1.5"/>
+<text x="227" y="737" font-size="15" fill="#bcc3cd" xml:space="preserve" text-anchor="middle">0.5</text>
+<line x1="362" y1="712" x2="362" y2="719" stroke="#79818d" stroke-width="1.5"/>
+<text x="362" y="737" font-size="15" fill="#bcc3cd" xml:space="preserve" text-anchor="middle">1</text>
+<line x1="497" y1="712" x2="497" y2="719" stroke="#79818d" stroke-width="1.5"/>
+<text x="497" y="737" font-size="15" fill="#bcc3cd" xml:space="preserve" text-anchor="middle">1.5</text>
+<polyline points="612,712 612,690 622.5,693.9 622.5,671.9 633,675.7 633,653.7 643.5,657.5 643.5,635.5 654,639.4 654,617.4 664.5,621.2 664.5,599.2 675,603.1 675,581.1 685.5,584.9 685.5,562.9 696,566.8 696,544.8 706.5,548.6 706.5,526.6 717,530.5 717,514 727.5,517.9 727.5,514 738,517.9 738,514 748.5,517.9 748.5,514 759,517.9 759,514 769.5,517.9 769.5,514 780,517.9 780,514 790.5,517.9 790.5,514 801,517.9 801,514 811.5,517.9 811.5,514 822,517.9 822,514 1158,637.2" fill="none" stroke="#bfe8d5" stroke-width="2.5" stroke-linejoin="round"/>
+<circle cx="717" cy="514" r="6" fill="#bfe8d5" stroke="#1d2025" stroke-width="2"/>
+<text x="721" y="553.6" font-size="15" fill="#f1f3f5" xml:space="preserve">cap at 2.5 s</text>
+<circle cx="1122" cy="624" r="6" fill="#bfe8d5" stroke="#1d2025" stroke-width="2"/>
+<polyline points="822,640.2 822,648.2 1122,648.2 1122,640.2" fill="none" stroke="#bcc3cd" stroke-width="1.5" stroke-linejoin="round"/>
+<text x="972" y="672.4" font-size="15" fill="#f1f3f5" xml:space="preserve" text-anchor="middle">counts again 7.1 s later</text>
+<line x1="822" y1="510" x2="822" y2="712" stroke="#bcc3cd" stroke-width="1.5" stroke-dasharray="3 4"/>
+<text x="814" y="672.4" font-size="15" fill="#bcc3cd" xml:space="preserve" text-anchor="end">video plays</text>
+<line x1="612" y1="712" x2="612" y2="719" stroke="#79818d" stroke-width="1.5"/>
+<text x="612" y="737" font-size="15" fill="#bcc3cd" xml:space="preserve" text-anchor="middle">0</text>
+<line x1="696" y1="712" x2="696" y2="719" stroke="#79818d" stroke-width="1.5"/>
+<text x="696" y="737" font-size="15" fill="#bcc3cd" xml:space="preserve" text-anchor="middle">2</text>
+<line x1="780" y1="712" x2="780" y2="719" stroke="#79818d" stroke-width="1.5"/>
+<text x="780" y="737" font-size="15" fill="#bcc3cd" xml:space="preserve" text-anchor="middle">4</text>
+<line x1="864" y1="712" x2="864" y2="719" stroke="#79818d" stroke-width="1.5"/>
+<text x="864" y="737" font-size="15" fill="#bcc3cd" xml:space="preserve" text-anchor="middle">6</text>
+<line x1="948" y1="712" x2="948" y2="719" stroke="#79818d" stroke-width="1.5"/>
+<text x="948" y="737" font-size="15" fill="#bcc3cd" xml:space="preserve" text-anchor="middle">8</text>
+<line x1="1032" y1="712" x2="1032" y2="719" stroke="#79818d" stroke-width="1.5"/>
+<text x="1032" y="737" font-size="15" fill="#bcc3cd" xml:space="preserve" text-anchor="middle">10</text>
+<line x1="1116" y1="712" x2="1116" y2="719" stroke="#79818d" stroke-width="1.5"/>
+<text x="1116" y="737" font-size="15" fill="#bcc3cd" xml:space="preserve" text-anchor="middle">12</text>
+<text x="294" y="760" font-size="15" fill="#bcc3cd" xml:space="preserve" text-anchor="middle">seconds</text>
+<text x="885" y="760" font-size="15" fill="#bcc3cd" xml:space="preserve" text-anchor="middle">seconds</text>
+<text x="40" y="792" font-size="17" fill="#f1f3f5" xml:space="preserve">Each change adds 1, the level decays by 0.7 a second, the cap is 9. From 4 on (grey area) the field says nothing.</text>
+<text x="40" y="826" font-size="16" fill="#bcc3cd" xml:space="preserve">Upper part: one example. Whether the heat map had already been applied to these values isn’t recorded.</text>
+<text x="40" y="849" font-size="16" fill="#bcc3cd" xml:space="preserve">Lower part: computed from the constants in Watch.swift, one change per picture. The 5 seconds are chosen for the drawing.</text>
+</svg>

@@ -1,0 +1,110 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 790" width="1200" height="790" role="img" aria-labelledby="t d" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif">
+<title id="t">A shortcut leaves Control pressed, and the Escape meant to help cancels the request</title>
+<desc id="d">Before: keyDown and keyUp 124 carry the control flag, the session still has Control down after 3.0 s, a click becomes a right click, a menu opens, and the app&#x27;s own hot key takes the Escape. After: Control goes down and up as its own events and the hot key is released for 94 ms.</desc>
+<defs><pattern id="h" width="9" height="9" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="9" height="9" fill="#8d96a3"/><rect width="3" height="9" fill="#1d2025" fill-opacity="0.55"/></pattern></defs>
+<rect width="1200" height="790" rx="18" fill="#1d2025"/>
+<text x="40" y="48" font-size="24" fill="#f1f3f5" xml:space="preserve" font-weight="600">A shortcut leaves Control pressed, and the Escape meant to help cancels the request</text>
+<text x="40" y="90" font-size="20" fill="#f1f3f5" xml:space="preserve" font-weight="600">Before</text>
+<text x="116" y="90" font-size="16" fill="#bcc3cd" xml:space="preserve">order only, not to scale</text>
+<text x="400" y="108" font-size="16" fill="#bcc3cd" xml:space="preserve">session state read after the shortcut, all “true”</text>
+<rect x="40" y="146" width="1130" height="26" rx="0" fill="#f1f3f5"/>
+<text x="52" y="165" font-size="16" fill="#14171b" xml:space="preserve" font-weight="600">session: Control is down</text>
+<line x1="420" y1="140" x2="420" y2="159" stroke="#f1f3f5" stroke-width="1.5"/>
+<circle cx="420" cy="159" r="6" fill="#14171b" stroke="#f1f3f5" stroke-width="0"/>
+<text x="420" y="135" font-size="15" fill="#f1f3f5" xml:space="preserve" text-anchor="middle">0.05 s</text>
+<line x1="500" y1="140" x2="500" y2="159" stroke="#f1f3f5" stroke-width="1.5"/>
+<circle cx="500" cy="159" r="6" fill="#14171b" stroke="#f1f3f5" stroke-width="0"/>
+<text x="500" y="135" font-size="15" fill="#f1f3f5" xml:space="preserve" text-anchor="middle">0.3 s</text>
+<line x1="580" y1="140" x2="580" y2="159" stroke="#f1f3f5" stroke-width="1.5"/>
+<circle cx="580" cy="159" r="6" fill="#14171b" stroke="#f1f3f5" stroke-width="0"/>
+<text x="580" y="135" font-size="15" fill="#f1f3f5" xml:space="preserve" text-anchor="middle">1.0 s</text>
+<line x1="660" y1="140" x2="660" y2="159" stroke="#f1f3f5" stroke-width="1.5"/>
+<circle cx="660" cy="159" r="6" fill="#14171b" stroke="#f1f3f5" stroke-width="0"/>
+<text x="660" y="135" font-size="15" fill="#f1f3f5" xml:space="preserve" text-anchor="middle">3.0 s</text>
+<rect x="40" y="186" width="150" height="50" rx="5" fill="#46c08a"/>
+<text x="115" y="207" font-size="15" fill="#14171b" xml:space="preserve" font-family="ui-monospace, Menlo, Consolas, monospace" text-anchor="middle">keyDown 124</text>
+<text x="115" y="227" font-size="15" fill="#14171b" xml:space="preserve" font-family="ui-monospace, Menlo, Consolas, monospace" text-anchor="middle">{control}</text>
+<rect x="200" y="186" width="150" height="50" rx="5" fill="#46c08a"/>
+<text x="275" y="207" font-size="15" fill="#14171b" xml:space="preserve" font-family="ui-monospace, Menlo, Consolas, monospace" text-anchor="middle">keyUp 124</text>
+<text x="275" y="227" font-size="15" fill="#14171b" xml:space="preserve" font-family="ui-monospace, Menlo, Consolas, monospace" text-anchor="middle">{control}</text>
+<rect x="720" y="186" width="150" height="50" rx="5" fill="#46c08a"/>
+<text x="795" y="207" font-size="15" fill="#14171b" xml:space="preserve" font-family="ui-monospace, Menlo, Consolas, monospace" text-anchor="middle">leftMouseDown</text>
+<text x="795" y="227" font-size="15" fill="#14171b" xml:space="preserve" font-family="ui-monospace, Menlo, Consolas, monospace" text-anchor="middle">{control}</text>
+<line x1="870" y1="211" x2="908" y2="211" stroke="#bcc3cd" stroke-width="2"/>
+<path d="M908.0 211.0 L897.0 216.0 L897.0 206.0 z" fill="#bcc3cd"/>
+<rect x="910" y="186" width="260" height="50" rx="5" fill="#262a31" stroke="#79818d" stroke-width="1.5"/>
+<text x="1040" y="207" font-size="15" fill="#f1f3f5" xml:space="preserve" text-anchor="middle">right click,</text>
+<text x="1040" y="227" font-size="15" fill="#f1f3f5" xml:space="preserve" text-anchor="middle">a menu opens</text>
+<polyline points="1040,236 1040,262 105,262 105,286" fill="none" stroke="#bcc3cd" stroke-width="2" stroke-linejoin="round"/>
+<path d="M105.0 286.0 L100.0 275.0 L110.0 275.0 z" fill="#bcc3cd"/>
+<rect x="40" y="288" width="130" height="50" rx="5" fill="#262a31" stroke="#79818d" stroke-width="1.5"/>
+<text x="105" y="319" font-size="15" fill="#f1f3f5" xml:space="preserve" text-anchor="middle">next plan</text>
+<line x1="170" y1="313" x2="208" y2="313" stroke="#bcc3cd" stroke-width="2"/>
+<path d="M208.0 313.0 L197.0 318.0 L197.0 308.0 z" fill="#bcc3cd"/>
+<rect x="210" y="288" width="150" height="50" rx="5" fill="#46c08a"/>
+<text x="285" y="309" font-size="15" fill="#14171b" xml:space="preserve" font-family="ui-monospace, Menlo, Consolas, monospace" text-anchor="middle">keyDown 53</text>
+<text x="285" y="329" font-size="15" fill="#14171b" xml:space="preserve" font-family="ui-monospace, Menlo, Consolas, monospace" text-anchor="middle">Escape {}</text>
+<line x1="360" y1="313" x2="398" y2="313" stroke="#bcc3cd" stroke-width="2"/>
+<path d="M398.0 313.0 L387.0 318.0 L387.0 308.0 z" fill="#bcc3cd"/>
+<rect x="400" y="288" width="190" height="50" rx="5" fill="#262a31" stroke="#79818d" stroke-width="1.5"/>
+<text x="495" y="309" font-size="15" fill="#f1f3f5" xml:space="preserve" text-anchor="middle">taken by the app’s</text>
+<text x="495" y="329" font-size="15" fill="#f1f3f5" xml:space="preserve" text-anchor="middle">own hot key</text>
+<line x1="590" y1="313" x2="628" y2="313" stroke="#bcc3cd" stroke-width="2"/>
+<path d="M628.0 313.0 L617.0 318.0 L617.0 308.0 z" fill="#bcc3cd"/>
+<rect x="630" y="288" width="190" height="50" rx="5" fill="#262a31" stroke="#79818d" stroke-width="1.5"/>
+<text x="725" y="319" font-size="15" fill="#f1f3f5" xml:space="preserve" text-anchor="middle">request cancelled</text>
+<line x1="820" y1="313" x2="858" y2="313" stroke="#bcc3cd" stroke-width="2"/>
+<path d="M858.0 313.0 L847.0 318.0 L847.0 308.0 z" fill="#bcc3cd"/>
+<rect x="860" y="288" width="190" height="50" rx="5" fill="#262a31" stroke="#79818d" stroke-width="1.5"/>
+<text x="955" y="319" font-size="15" fill="#f1f3f5" xml:space="preserve" text-anchor="middle">menu still open</text>
+<polyline points="955,338 955,366 105,366 105,341" fill="none" stroke="#bcc3cd" stroke-width="2" stroke-linejoin="round"/>
+<path d="M105.0 341.0 L110.0 352.0 L100.0 352.0 z" fill="#bcc3cd"/>
+<text x="530" y="388" font-size="17" fill="#f1f3f5" xml:space="preserve" font-weight="600" text-anchor="middle">18 times in one log</text>
+<line x1="24" y1="412" x2="1176" y2="412" stroke="#3a4049" stroke-width="1.5"/>
+<text x="40" y="446" font-size="20" fill="#f1f3f5" xml:space="preserve" font-weight="600">After the repair</text>
+<text x="236" y="446" font-size="16" fill="#bcc3cd" xml:space="preserve">each strip to scale by itself</text>
+<!-- 24 units = 1 ms: 6 + 12 + 12 + 6 -->
+<rect x="40" y="464" width="864" height="26" rx="0" fill="#f1f3f5"/>
+<text x="52" y="483" font-size="16" fill="#14171b" xml:space="preserve" font-weight="600">session: Control is down</text>
+<rect x="41" y="498" width="142" height="50" rx="5" fill="#46c08a"/>
+<text x="112" y="519" font-size="15" fill="#14171b" xml:space="preserve" font-family="ui-monospace, Menlo, Consolas, monospace" text-anchor="middle">flagsChanged</text>
+<text x="112" y="539" font-size="15" fill="#14171b" xml:space="preserve" font-family="ui-monospace, Menlo, Consolas, monospace" text-anchor="middle">59 {control}</text>
+<text x="112" y="568" font-size="16" fill="#bcc3cd" xml:space="preserve" text-anchor="middle">6 ms</text>
+<rect x="185" y="498" width="286" height="50" rx="5" fill="#46c08a"/>
+<text x="328" y="519" font-size="15" fill="#14171b" xml:space="preserve" font-family="ui-monospace, Menlo, Consolas, monospace" text-anchor="middle">keyDown 124</text>
+<text x="328" y="539" font-size="15" fill="#14171b" xml:space="preserve" font-family="ui-monospace, Menlo, Consolas, monospace" text-anchor="middle">{control, fn, pad}</text>
+<text x="328" y="568" font-size="16" fill="#bcc3cd" xml:space="preserve" text-anchor="middle">12 ms</text>
+<rect x="473" y="498" width="286" height="50" rx="5" fill="#46c08a"/>
+<text x="616" y="519" font-size="15" fill="#14171b" xml:space="preserve" font-family="ui-monospace, Menlo, Consolas, monospace" text-anchor="middle">keyUp 124</text>
+<text x="616" y="539" font-size="15" fill="#14171b" xml:space="preserve" font-family="ui-monospace, Menlo, Consolas, monospace" text-anchor="middle">{control, fn, pad}</text>
+<text x="616" y="568" font-size="16" fill="#bcc3cd" xml:space="preserve" text-anchor="middle">12 ms</text>
+<rect x="761" y="498" width="142" height="50" rx="5" fill="#46c08a"/>
+<text x="832" y="519" font-size="15" fill="#14171b" xml:space="preserve" font-family="ui-monospace, Menlo, Consolas, monospace" text-anchor="middle">flagsChanged</text>
+<text x="832" y="539" font-size="15" fill="#14171b" xml:space="preserve" font-family="ui-monospace, Menlo, Consolas, monospace" text-anchor="middle">59 {}</text>
+<text x="832" y="568" font-size="16" fill="#bcc3cd" xml:space="preserve" text-anchor="middle">6 ms</text>
+<circle cx="934" cy="477" r="6" fill="#14171b" stroke="#f1f3f5" stroke-width="2"/>
+<text x="948" y="483" font-size="16" fill="#f1f3f5" xml:space="preserve">“false”</text>
+<rect x="1010" y="498" width="150" height="50" rx="5" fill="#46c08a"/>
+<text x="1085" y="519" font-size="15" fill="#14171b" xml:space="preserve" font-family="ui-monospace, Menlo, Consolas, monospace" text-anchor="middle">leftMouseDown</text>
+<text x="1085" y="539" font-size="15" fill="#14171b" xml:space="preserve" font-family="ui-monospace, Menlo, Consolas, monospace" text-anchor="middle">{}</text>
+<text x="1085" y="568" font-size="17" fill="#f1f3f5" xml:space="preserve" font-weight="600" text-anchor="middle">left click</text>
+<!-- 9 units = 1 ms: 12 + 12 + 70 -->
+<rect x="40" y="600" width="112" height="50" rx="5" fill="#262a31" stroke="#79818d" stroke-width="1.5"/>
+<text x="96" y="631" font-size="15" fill="#f1f3f5" xml:space="preserve" text-anchor="middle">hot key off</text>
+<rect x="1014" y="600" width="112" height="50" rx="5" fill="#262a31" stroke="#79818d" stroke-width="1.5"/>
+<text x="1070" y="631" font-size="15" fill="#f1f3f5" xml:space="preserve" text-anchor="middle">hot key on</text>
+<rect x="161" y="600" width="106" height="50" rx="5" fill="#46c08a"/>
+<text x="214" y="621" font-size="15" fill="#14171b" xml:space="preserve" font-family="ui-monospace, Menlo, Consolas, monospace" text-anchor="middle">keyDown 53</text>
+<text x="214" y="641" font-size="15" fill="#14171b" xml:space="preserve" font-family="ui-monospace, Menlo, Consolas, monospace" text-anchor="middle">{}</text>
+<text x="214" y="670" font-size="16" fill="#bcc3cd" xml:space="preserve" text-anchor="middle">12 ms</text>
+<rect x="269" y="600" width="106" height="50" rx="5" fill="#46c08a"/>
+<text x="322" y="621" font-size="15" fill="#14171b" xml:space="preserve" font-family="ui-monospace, Menlo, Consolas, monospace" text-anchor="middle">keyUp 53</text>
+<text x="322" y="641" font-size="15" fill="#14171b" xml:space="preserve" font-family="ui-monospace, Menlo, Consolas, monospace" text-anchor="middle">{}</text>
+<text x="322" y="670" font-size="16" fill="#bcc3cd" xml:space="preserve" text-anchor="middle">12 ms</text>
+<rect x="377" y="601" width="628" height="48" rx="5" fill="#8d96a3" stroke="#8d96a3" stroke-width="1.5" stroke-dasharray="6 5" fill-opacity="0.16"/>
+<text x="691" y="631" font-size="16" fill="#f1f3f5" xml:space="preserve" text-anchor="middle">the app waits 70 ms</text>
+<polyline points="160,682 160,690 1006,690 1006,682" fill="none" stroke="#bcc3cd" stroke-width="1.5" stroke-linejoin="round"/>
+<text x="583" y="713" font-size="17" fill="#f1f3f5" xml:space="preserve" text-anchor="middle">94 ms, computed. The user’s own Escape stops nothing in this time</text>
+<text x="40" y="748" font-size="16" fill="#bcc3cd" xml:space="preserve">Before: keyboard state read at four moments after one synthetic Control + arrow, cancellations counted in one log.</text>
+<text x="40" y="771" font-size="16" fill="#bcc3cd" xml:space="preserve">After: waits are constants in the source, Hands.swift:492. Key codes: 59 left Control, 124 right arrow, 53 Escape.</text>
+</svg>

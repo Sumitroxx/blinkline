@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 600" width="1200" height="600" role="img" aria-labelledby="t d" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif">
+<title id="t">Before voice processing no threshold fits, after it there is room</title>
+<desc id="d">Levels in dBFS. A person in the cleaned microphone -26 to -12, a narrator in the plain microphone -30 to -26, the narrator after voice processing -69 to -61. The gate opens at -44.4 and closes at -48.9.</desc>
+<defs><pattern id="h" width="9" height="9" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="9" height="9" fill="#8d96a3"/><rect width="3" height="9" fill="#1d2025" fill-opacity="0.55"/></pattern></defs>
+<rect width="1200" height="600" rx="18" fill="#1d2025"/>
+<text x="40" y="48" font-size="24" fill="#f1f3f5" xml:space="preserve" font-weight="600">Before voice processing no threshold fits, after it there is room</text>
+<line x1="766.4" y1="92" x2="766.4" y2="474" stroke="#46c08a" stroke-width="2.5"/>
+<line x1="727.5" y1="92" x2="727.5" y2="474" stroke="#46c08a" stroke-width="1.5" stroke-dasharray="6 5"/>
+<text x="776.4" y="108" font-size="17" fill="#f1f3f5" xml:space="preserve" font-weight="600">level gate opens at −44.4</text>
+<text x="776.4" y="130" font-size="16" fill="#bcc3cd" xml:space="preserve">constant 0.006</text>
+<text x="717.5" y="108" font-size="17" fill="#f1f3f5" xml:space="preserve" font-weight="600" text-anchor="end">closes at −48.9</text>
+<text x="717.5" y="130" font-size="16" fill="#bcc3cd" xml:space="preserve" text-anchor="end">60 % of it</text>
+<text x="985" y="172" font-size="17" fill="#f1f3f5" xml:space="preserve" text-anchor="middle">Person, cleaned microphone: −26 to −12</text>
+<rect x="925.4" y="182" width="121" height="30" rx="0" fill="#f2913d"/>
+<rect x="891.8" y="216" width="32.6" height="28" rx="0" fill="#f2913d" stroke="#f2913d" stroke-width="2" fill-opacity="0.25"/>
+<text x="782" y="268" font-size="17" fill="#f1f3f5" xml:space="preserve">Narrator, plain microphone: −30 to −26</text>
+<text x="623" y="304" font-size="17" fill="#f1f3f5" xml:space="preserve" text-anchor="end">Narrator after voice processing,</text>
+<text x="623" y="326" font-size="17" fill="#f1f3f5" xml:space="preserve" text-anchor="end">one real session: −69 to −61</text>
+<rect x="554.8" y="337" width="67.1" height="28" rx="0" fill="#f2913d" stroke="#f2913d" stroke-width="2" fill-opacity="0.25"/>
+<circle cx="506.3" cy="351" r="7" fill="#1d2025" stroke="#f2913d" stroke-width="2.5"/>
+<text x="492.3" y="357" font-size="17" fill="#f1f3f5" xml:space="preserve" text-anchor="end">lab average −74.5</text>
+<circle cx="113.2" cy="351" r="7" fill="#1d2025" stroke="#8d96a3" stroke-width="2.5"/>
+<text x="127.2" y="357" font-size="17" fill="#f1f3f5" xml:space="preserve">digital silence −120</text>
+<line x1="925.4" y1="280" x2="925.4" y2="438" stroke="#79818d" stroke-width="1.5" stroke-dasharray="2 5"/>
+<line x1="623" y1="369" x2="623" y2="438" stroke="#79818d" stroke-width="1.5" stroke-dasharray="2 5"/>
+<line x1="623" y1="402" x2="925.4" y2="402" stroke="#f1f3f5" stroke-width="2"/>
+<text x="846" y="395" font-size="18" fill="#f1f3f5" xml:space="preserve" font-weight="600" text-anchor="middle">35 dB</text>
+<line x1="623" y1="438" x2="766.4" y2="438" stroke="#bcc3cd" stroke-width="2"/>
+<line x1="766.4" y1="438" x2="925.4" y2="438" stroke="#bcc3cd" stroke-width="2"/>
+<text x="676" y="431" font-size="17" fill="#f1f3f5" xml:space="preserve" text-anchor="middle">16.6 dB</text>
+<text x="846" y="431" font-size="17" fill="#f1f3f5" xml:space="preserve" text-anchor="middle">18.4 dB</text>
+<line x1="70" y1="474" x2="1150" y2="474" stroke="#79818d" stroke-width="1.5"/>
+<line x1="113.2" y1="474" x2="113.2" y2="482" stroke="#79818d" stroke-width="1.5"/>
+<text x="113.2" y="501" font-size="16" fill="#bcc3cd" xml:space="preserve" text-anchor="middle">−120</text>
+<line x1="286" y1="474" x2="286" y2="482" stroke="#79818d" stroke-width="1.5"/>
+<text x="286" y="501" font-size="16" fill="#bcc3cd" xml:space="preserve" text-anchor="middle">−100</text>
+<line x1="458.8" y1="474" x2="458.8" y2="482" stroke="#79818d" stroke-width="1.5"/>
+<text x="458.8" y="501" font-size="16" fill="#bcc3cd" xml:space="preserve" text-anchor="middle">−80</text>
+<line x1="631.6" y1="474" x2="631.6" y2="482" stroke="#79818d" stroke-width="1.5"/>
+<text x="631.6" y="501" font-size="16" fill="#bcc3cd" xml:space="preserve" text-anchor="middle">−60</text>
+<line x1="804.4" y1="474" x2="804.4" y2="482" stroke="#79818d" stroke-width="1.5"/>
+<text x="804.4" y="501" font-size="16" fill="#bcc3cd" xml:space="preserve" text-anchor="middle">−40</text>
+<line x1="977.2" y1="474" x2="977.2" y2="482" stroke="#79818d" stroke-width="1.5"/>
+<text x="977.2" y="501" font-size="16" fill="#bcc3cd" xml:space="preserve" text-anchor="middle">−20</text>
+<line x1="1150" y1="474" x2="1150" y2="482" stroke="#79818d" stroke-width="1.5"/>
+<text x="1150" y="501" font-size="16" fill="#bcc3cd" xml:space="preserve" text-anchor="middle">0</text>
+<text x="610" y="524" font-size="16" fill="#bcc3cd" xml:space="preserve" text-anchor="middle">level in dBFS</text>
+<text x="40" y="556" font-size="17" fill="#f1f3f5" xml:space="preserve">Quarter-second windows. The level gate compares single buffers, whose peaks are higher.</text>
+<text x="40" y="581" font-size="16" fill="#bcc3cd" xml:space="preserve">One lab recording and one real session. Gate levels and the distances 35, 16.6 and 18.4 dB are computed.</text>
+</svg>

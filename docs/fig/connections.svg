@@ -1,0 +1,145 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 676" width="1200" height="676" role="img" aria-labelledby="t d" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif">
+<title id="t">The connection changes the wait more than the length of the screen does</title>
+<desc id="d">Three panels. Unpaired: Opus long screen 1.52 s, short screen 1.02 s. The same request on five connections: Opus 1.24, 1.36, 1.27, 1.57, 2.30, Sonnet 1.07, 1.26, 1.33, 1.88, 1.64. Paired differences: short screen +0.03 and +0.02, picture +0.35 and +0.43, screen not sent again -0.09 and +0.04.</desc>
+<defs><pattern id="h" width="9" height="9" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="9" height="9" fill="#8d96a3"/><rect width="3" height="9" fill="#1d2025" fill-opacity="0.55"/></pattern></defs>
+<rect width="1200" height="676" rx="18" fill="#1d2025"/>
+<text x="40" y="48" font-size="24" fill="#f1f3f5" xml:space="preserve" font-weight="600">The connection changes the wait more than the length of the screen does</text>
+<text x="40" y="76" font-size="17" fill="#bcc3cd" xml:space="preserve">Seconds from sending a request to its first executable step</text>
+<text x="90" y="116" font-size="17" fill="#f1f3f5" xml:space="preserve" font-weight="600">Seven requests,</text>
+<text x="90" y="138" font-size="17" fill="#f1f3f5" xml:space="preserve" font-weight="600">one connection per row</text>
+<text x="446" y="116" font-size="17" fill="#f1f3f5" xml:space="preserve" font-weight="600">The same long request</text>
+<text x="446" y="138" font-size="17" fill="#f1f3f5" xml:space="preserve" font-weight="600">on five connections</text>
+<text x="868" y="116" font-size="17" fill="#f1f3f5" xml:space="preserve" font-weight="600">Difference inside</text>
+<text x="868" y="138" font-size="17" fill="#f1f3f5" xml:space="preserve" font-weight="600">each connection</text>
+<line x1="90" y1="510" x2="404" y2="510" stroke="#3a4049" stroke-width="1"/>
+<line x1="446" y1="510" x2="812" y2="510" stroke="#3a4049" stroke-width="1"/>
+<text x="80" y="515" font-size="16" fill="#bcc3cd" xml:space="preserve" text-anchor="end">0.8 s</text>
+<line x1="90" y1="425" x2="404" y2="425" stroke="#3a4049" stroke-width="1"/>
+<line x1="446" y1="425" x2="812" y2="425" stroke="#3a4049" stroke-width="1"/>
+<text x="80" y="430" font-size="16" fill="#bcc3cd" xml:space="preserve" text-anchor="end">1.2 s</text>
+<line x1="90" y1="340" x2="404" y2="340" stroke="#3a4049" stroke-width="1"/>
+<line x1="446" y1="340" x2="812" y2="340" stroke="#3a4049" stroke-width="1"/>
+<text x="80" y="345" font-size="16" fill="#bcc3cd" xml:space="preserve" text-anchor="end">1.6 s</text>
+<line x1="90" y1="255" x2="404" y2="255" stroke="#3a4049" stroke-width="1"/>
+<line x1="446" y1="255" x2="812" y2="255" stroke="#3a4049" stroke-width="1"/>
+<text x="80" y="260" font-size="16" fill="#bcc3cd" xml:space="preserve" text-anchor="end">2.0 s</text>
+<line x1="90" y1="170" x2="404" y2="170" stroke="#3a4049" stroke-width="1"/>
+<line x1="446" y1="170" x2="812" y2="170" stroke="#3a4049" stroke-width="1"/>
+<text x="80" y="175" font-size="16" fill="#bcc3cd" xml:space="preserve" text-anchor="end">2.4 s</text>
+<!-- left: median, best and worst of 7 -->
+<line x1="160" y1="410.1" x2="160" y2="178.5" stroke="#6ba6ff" stroke-width="3"/>
+<line x1="153" y1="410.1" x2="167" y2="410.1" stroke="#6ba6ff" stroke-width="3"/>
+<line x1="153" y1="178.5" x2="167" y2="178.5" stroke="#6ba6ff" stroke-width="3"/>
+<circle cx="160" cy="357" r="8" fill="#6ba6ff" stroke="#1d2025" stroke-width="2"/>
+<line x1="316" y1="471.8" x2="316" y2="412.2" stroke="#6ba6ff" stroke-width="3"/>
+<line x1="309" y1="471.8" x2="323" y2="471.8" stroke="#6ba6ff" stroke-width="3"/>
+<line x1="309" y1="412.2" x2="323" y2="412.2" stroke="#6ba6ff" stroke-width="3"/>
+<circle cx="316" cy="463.2" r="8" fill="#6ba6ff" stroke="#1d2025" stroke-width="2"/>
+<text x="174" y="184.5" font-size="15" fill="#bcc3cd" xml:space="preserve">worst 2.36</text>
+<text x="148" y="414.1" font-size="15" fill="#bcc3cd" xml:space="preserve" text-anchor="end">best 1.27</text>
+<text x="146" y="363" font-size="17" fill="#f1f3f5" xml:space="preserve" font-weight="600" text-anchor="end">1.52</text>
+<text x="330" y="418.2" font-size="15" fill="#bcc3cd" xml:space="preserve">1.26</text>
+<text x="330" y="465.2" font-size="17" fill="#f1f3f5" xml:space="preserve" font-weight="600">1.02</text>
+<text x="330" y="485.8" font-size="15" fill="#bcc3cd" xml:space="preserve">0.98</text>
+<line x1="172" y1="363.4" x2="303" y2="454.8" stroke="#bcc3cd" stroke-width="2" stroke-dasharray="6 5"/>
+<path d="M303.0 454.8 L291.1 452.6 L296.8 444.4 z" fill="#bcc3cd"/>
+<text x="248" y="391" font-size="17" fill="#f1f3f5" xml:space="preserve" font-weight="600">−0.5 s</text>
+<text x="160" y="536" font-size="16" fill="#f1f3f5" xml:space="preserve" text-anchor="middle">long screen</text>
+<text x="160" y="556" font-size="15" fill="#bcc3cd" xml:space="preserve" text-anchor="middle">130 lines</text>
+<text x="316" y="536" font-size="16" fill="#f1f3f5" xml:space="preserve" text-anchor="middle">short screen</text>
+<text x="316" y="556" font-size="15" fill="#bcc3cd" xml:space="preserve" text-anchor="middle">40 lines</text>
+<text x="238" y="584" font-size="16" fill="#bcc3cd" xml:space="preserve" text-anchor="middle">Opus, median of 7</text>
+<!-- middle: mean over 3 repeats per connection -->
+<circle cx="470" cy="416.5" r="7" fill="#6ba6ff" stroke="#1d2025" stroke-width="2"/>
+<text x="470" y="404.5" font-size="15" fill="#1d2025" xml:space="preserve" text-anchor="middle" stroke="#1d2025" stroke-width="5" stroke-linejoin="round" aria-hidden="true">1.24</text>
+<text x="470" y="404.5" font-size="15" fill="#f1f3f5" xml:space="preserve" text-anchor="middle">1.24</text>
+<circle cx="505" cy="391" r="7" fill="#6ba6ff" stroke="#1d2025" stroke-width="2"/>
+<text x="505" y="379" font-size="15" fill="#1d2025" xml:space="preserve" text-anchor="middle" stroke="#1d2025" stroke-width="5" stroke-linejoin="round" aria-hidden="true">1.36</text>
+<text x="505" y="379" font-size="15" fill="#f1f3f5" xml:space="preserve" text-anchor="middle">1.36</text>
+<circle cx="540" cy="410.1" r="7" fill="#6ba6ff" stroke="#1d2025" stroke-width="2"/>
+<text x="540" y="398.1" font-size="15" fill="#1d2025" xml:space="preserve" text-anchor="middle" stroke="#1d2025" stroke-width="5" stroke-linejoin="round" aria-hidden="true">1.27</text>
+<text x="540" y="398.1" font-size="15" fill="#f1f3f5" xml:space="preserve" text-anchor="middle">1.27</text>
+<circle cx="575" cy="346.4" r="7" fill="#6ba6ff" stroke="#1d2025" stroke-width="2"/>
+<text x="575" y="334.4" font-size="15" fill="#1d2025" xml:space="preserve" text-anchor="middle" stroke="#1d2025" stroke-width="5" stroke-linejoin="round" aria-hidden="true">1.57</text>
+<text x="575" y="334.4" font-size="15" fill="#f1f3f5" xml:space="preserve" text-anchor="middle">1.57</text>
+<circle cx="610" cy="191.3" r="7" fill="#6ba6ff" stroke="#1d2025" stroke-width="2"/>
+<text x="610" y="179.3" font-size="15" fill="#1d2025" xml:space="preserve" text-anchor="middle" stroke="#1d2025" stroke-width="5" stroke-linejoin="round" aria-hidden="true">2.30</text>
+<text x="610" y="179.3" font-size="15" fill="#f1f3f5" xml:space="preserve" text-anchor="middle">2.30</text>
+<rect x="648" y="446.6" width="12" height="12" rx="1" fill="#c2dbff" stroke="#1d2025" stroke-width="2"/>
+<text x="654" y="440.6" font-size="15" fill="#1d2025" xml:space="preserve" text-anchor="middle" stroke="#1d2025" stroke-width="5" stroke-linejoin="round" aria-hidden="true">1.07</text>
+<text x="654" y="440.6" font-size="15" fill="#f1f3f5" xml:space="preserve" text-anchor="middle">1.07</text>
+<rect x="683" y="406.2" width="12" height="12" rx="1" fill="#c2dbff" stroke="#1d2025" stroke-width="2"/>
+<text x="689" y="400.2" font-size="15" fill="#1d2025" xml:space="preserve" text-anchor="middle" stroke="#1d2025" stroke-width="5" stroke-linejoin="round" aria-hidden="true">1.26</text>
+<text x="689" y="400.2" font-size="15" fill="#f1f3f5" xml:space="preserve" text-anchor="middle">1.26</text>
+<rect x="718" y="391.4" width="12" height="12" rx="1" fill="#c2dbff" stroke="#1d2025" stroke-width="2"/>
+<text x="724" y="385.4" font-size="15" fill="#1d2025" xml:space="preserve" text-anchor="middle" stroke="#1d2025" stroke-width="5" stroke-linejoin="round" aria-hidden="true">1.33</text>
+<text x="724" y="385.4" font-size="15" fill="#f1f3f5" xml:space="preserve" text-anchor="middle">1.33</text>
+<rect x="753" y="274.5" width="12" height="12" rx="1" fill="#c2dbff" stroke="#1d2025" stroke-width="2"/>
+<text x="759" y="268.5" font-size="15" fill="#1d2025" xml:space="preserve" text-anchor="middle" stroke="#1d2025" stroke-width="5" stroke-linejoin="round" aria-hidden="true">1.88</text>
+<text x="759" y="268.5" font-size="15" fill="#f1f3f5" xml:space="preserve" text-anchor="middle">1.88</text>
+<rect x="788" y="325.5" width="12" height="12" rx="1" fill="#c2dbff" stroke="#1d2025" stroke-width="2"/>
+<text x="794" y="319.5" font-size="15" fill="#1d2025" xml:space="preserve" text-anchor="middle" stroke="#1d2025" stroke-width="5" stroke-linejoin="round" aria-hidden="true">1.64</text>
+<text x="794" y="319.5" font-size="15" fill="#f1f3f5" xml:space="preserve" text-anchor="middle">1.64</text>
+<text x="470" y="532" font-size="15" fill="#bcc3cd" xml:space="preserve" text-anchor="middle">1</text>
+<text x="654" y="532" font-size="15" fill="#bcc3cd" xml:space="preserve" text-anchor="middle">1</text>
+<text x="505" y="532" font-size="15" fill="#bcc3cd" xml:space="preserve" text-anchor="middle">2</text>
+<text x="689" y="532" font-size="15" fill="#bcc3cd" xml:space="preserve" text-anchor="middle">2</text>
+<text x="540" y="532" font-size="15" fill="#bcc3cd" xml:space="preserve" text-anchor="middle">3</text>
+<text x="724" y="532" font-size="15" fill="#bcc3cd" xml:space="preserve" text-anchor="middle">3</text>
+<text x="575" y="532" font-size="15" fill="#bcc3cd" xml:space="preserve" text-anchor="middle">4</text>
+<text x="759" y="532" font-size="15" fill="#bcc3cd" xml:space="preserve" text-anchor="middle">4</text>
+<text x="610" y="532" font-size="15" fill="#bcc3cd" xml:space="preserve" text-anchor="middle">5</text>
+<text x="794" y="532" font-size="15" fill="#bcc3cd" xml:space="preserve" text-anchor="middle">5</text>
+<text x="540" y="554" font-size="16" fill="#f1f3f5" xml:space="preserve" font-weight="600" text-anchor="middle">Opus</text>
+<text x="724" y="554" font-size="16" fill="#f1f3f5" xml:space="preserve" font-weight="600" text-anchor="middle">Sonnet</text>
+<polyline points="462,562 462,570 618,570 618,562" fill="none" stroke="#bcc3cd" stroke-width="1.5" stroke-linejoin="round"/>
+<polyline points="646,562 646,570 802,570 802,562" fill="none" stroke="#bcc3cd" stroke-width="1.5" stroke-linejoin="round"/>
+<text x="632" y="592" font-size="16" fill="#f1f3f5" xml:space="preserve" text-anchor="middle">4 of 10 pairs differ by 0.5 s or more, in each model</text>
+<!-- right: paired differences, own axis -->
+<line x1="868" y1="510" x2="1180" y2="510" stroke="#3a4049" stroke-width="1"/>
+<text x="860" y="515" font-size="15" fill="#bcc3cd" xml:space="preserve" text-anchor="end">−0.2</text>
+<line x1="868" y1="425" x2="1180" y2="425" stroke="#f1f3f5" stroke-width="1.5"/>
+<text x="860" y="430" font-size="15" fill="#bcc3cd" xml:space="preserve" text-anchor="end">0.0</text>
+<line x1="868" y1="340" x2="1180" y2="340" stroke="#3a4049" stroke-width="1"/>
+<text x="860" y="345" font-size="15" fill="#bcc3cd" xml:space="preserve" text-anchor="end">+0.2</text>
+<line x1="868" y1="255" x2="1180" y2="255" stroke="#3a4049" stroke-width="1"/>
+<text x="860" y="260" font-size="15" fill="#bcc3cd" xml:space="preserve" text-anchor="end">+0.4</text>
+<line x1="868" y1="170" x2="1180" y2="170" stroke="#3a4049" stroke-width="1"/>
+<text x="860" y="175" font-size="15" fill="#bcc3cd" xml:space="preserve" text-anchor="end">+0.6</text>
+<line x1="917" y1="425" x2="917" y2="412.2" stroke="#6ba6ff" stroke-width="3"/>
+<circle cx="917" cy="412.2" r="7" fill="#6ba6ff" stroke="#1d2025" stroke-width="2"/>
+<text x="913" y="399.2" font-size="15" fill="#1d2025" xml:space="preserve" text-anchor="end" stroke="#1d2025" stroke-width="5" stroke-linejoin="round" aria-hidden="true">+0.03</text>
+<text x="913" y="399.2" font-size="15" fill="#f1f3f5" xml:space="preserve" text-anchor="end">+0.03</text>
+<line x1="947" y1="425" x2="947" y2="416.5" stroke="#c2dbff" stroke-width="3"/>
+<rect x="941" y="410.5" width="12" height="12" rx="1" fill="#c2dbff" stroke="#1d2025" stroke-width="2"/>
+<text x="951" y="403.5" font-size="15" fill="#1d2025" xml:space="preserve" stroke="#1d2025" stroke-width="5" stroke-linejoin="round" aria-hidden="true">+0.02</text>
+<text x="951" y="403.5" font-size="15" fill="#f1f3f5" xml:space="preserve">+0.02</text>
+<text x="932" y="532" font-size="15" fill="#f1f3f5" xml:space="preserve" text-anchor="middle">short</text>
+<text x="932" y="551" font-size="15" fill="#f1f3f5" xml:space="preserve" text-anchor="middle">screen</text>
+<line x1="1011" y1="425" x2="1011" y2="276.2" stroke="#6ba6ff" stroke-width="3"/>
+<circle cx="1011" cy="276.2" r="7" fill="#6ba6ff" stroke="#1d2025" stroke-width="2"/>
+<text x="1007" y="263.2" font-size="15" fill="#1d2025" xml:space="preserve" text-anchor="end" stroke="#1d2025" stroke-width="5" stroke-linejoin="round" aria-hidden="true">+0.35</text>
+<text x="1007" y="263.2" font-size="15" fill="#f1f3f5" xml:space="preserve" text-anchor="end">+0.35</text>
+<line x1="1041" y1="425" x2="1041" y2="242.2" stroke="#c2dbff" stroke-width="3"/>
+<rect x="1035" y="236.2" width="12" height="12" rx="1" fill="#c2dbff" stroke="#1d2025" stroke-width="2"/>
+<text x="1045" y="229.2" font-size="15" fill="#1d2025" xml:space="preserve" stroke="#1d2025" stroke-width="5" stroke-linejoin="round" aria-hidden="true">+0.43</text>
+<text x="1045" y="229.2" font-size="15" fill="#f1f3f5" xml:space="preserve">+0.43</text>
+<text x="1026" y="532" font-size="15" fill="#f1f3f5" xml:space="preserve" text-anchor="middle">with</text>
+<text x="1026" y="551" font-size="15" fill="#f1f3f5" xml:space="preserve" text-anchor="middle">picture</text>
+<line x1="1107" y1="425" x2="1107" y2="463.2" stroke="#6ba6ff" stroke-width="3"/>
+<circle cx="1107" cy="463.2" r="7" fill="#6ba6ff" stroke="#1d2025" stroke-width="2"/>
+<text x="1103" y="486.2" font-size="15" fill="#1d2025" xml:space="preserve" text-anchor="middle" stroke="#1d2025" stroke-width="5" stroke-linejoin="round" aria-hidden="true">−0.09</text>
+<text x="1103" y="486.2" font-size="15" fill="#f1f3f5" xml:space="preserve" text-anchor="middle">−0.09</text>
+<line x1="1137" y1="425" x2="1137" y2="408" stroke="#c2dbff" stroke-width="3"/>
+<rect x="1131" y="402" width="12" height="12" rx="1" fill="#c2dbff" stroke="#1d2025" stroke-width="2"/>
+<text x="1141" y="395" font-size="15" fill="#1d2025" xml:space="preserve" stroke="#1d2025" stroke-width="5" stroke-linejoin="round" aria-hidden="true">+0.04</text>
+<text x="1141" y="395" font-size="15" fill="#f1f3f5" xml:space="preserve">+0.04</text>
+<text x="1122" y="532" font-size="15" fill="#f1f3f5" xml:space="preserve" text-anchor="middle">screen not</text>
+<text x="1122" y="551" font-size="15" fill="#f1f3f5" xml:space="preserve" text-anchor="middle">sent again</text>
+<text x="1000" y="242.2" font-size="15" fill="#bcc3cd" xml:space="preserve" text-anchor="end">Opus</text>
+<text x="1046" y="208.2" font-size="15" fill="#bcc3cd" xml:space="preserve">Sonnet</text>
+<text x="868" y="582" font-size="16" fill="#f1f3f5" xml:space="preserve">5 connections, 3 repeats,</text>
+<text x="868" y="603" font-size="16" fill="#f1f3f5" xml:space="preserve">no interval available.</text>
+<text x="40" y="632" font-size="16" fill="#bcc3cd" xml:space="preserve">One machine, one network, low effort. Left: medians, n = 7. Middle: means of 3 repeats. Right: difference to the long</text>
+<text x="40" y="654" font-size="16" fill="#bcc3cd" xml:space="preserve">screen on the same connection, n = 15 per condition. The pairs are counted from the ten values in the middle.</text>
+</svg>

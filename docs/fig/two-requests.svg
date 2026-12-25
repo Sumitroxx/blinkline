@@ -1,0 +1,58 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 552" width="1200" height="552" role="img" aria-labelledby="t d" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif">
+<title id="t">The same clock for two requests</title>
+<desc id="d">Milliseconds after the last word. A clear command without a model waits until 410, its step starts at 460 (the pointer moves and clicks) and the change is seen on the screen at 950. A dictated message with the model: the sentence is over at 820, the first letters appear at 2,030, done at 2,780. One trace each.</desc>
+<defs><pattern id="h" width="9" height="9" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="9" height="9" fill="#8d96a3"/><rect width="3" height="9" fill="#1d2025" fill-opacity="0.55"/></pattern></defs>
+<rect width="1200" height="552" rx="18" fill="#1d2025"/>
+<text x="40" y="48" font-size="24" fill="#f1f3f5" xml:space="preserve" font-weight="600">The same clock for two requests</text>
+<!-- row A: stamps 1.84, 2.25, 2.30, 2.79 s -->
+<text x="40" y="98" font-size="20" fill="#f1f3f5" xml:space="preserve" font-weight="600">Clear command, no model</text>
+<text x="40" y="154" font-size="17" fill="#f2913d" xml:space="preserve">0 last word</text>
+<line x1="198.8" y1="210" x2="198.8" y2="226" stroke="#46c08a" stroke-width="1.5"/>
+<text x="206.8" y="229" font-size="17" fill="#f1f3f5" xml:space="preserve">410 to 460 deciding</text>
+<text x="213.9" y="134" font-size="17" fill="#f1f3f5" xml:space="preserve" font-weight="600">460 pointer moves, then clicks</text>
+<text x="392.8" y="154" font-size="17" fill="#f1f3f5" xml:space="preserve" font-weight="600">950 seen on the screen</text>
+<rect x="40" y="164" width="149.7" height="44" rx="0" fill="#8d96a3"/>
+<rect x="40" y="164" width="138.7" height="44" rx="0" fill="url(#h)"/>
+<rect x="189.7" y="164" width="18.2" height="44" rx="0" fill="#46c08a"/>
+<rect x="209.9" y="164" width="176.8" height="44" rx="0" fill="#bfe8d5"/>
+<text x="297.3" y="192" font-size="17" fill="#14171b" xml:space="preserve" text-anchor="middle">click, confirmation</text>
+<line x1="386.8" y1="144" x2="386.8" y2="208" stroke="#f1f3f5" stroke-width="2"/>
+<line x1="207.9" y1="121" x2="207.9" y2="208" stroke="#f1f3f5" stroke-width="2"/>
+<polyline points="40,214 40,222 178.7,222 178.7,214" fill="none" stroke="#bcc3cd" stroke-width="1.5" stroke-linejoin="round"/>
+<text x="40" y="254" font-size="17" fill="#f1f3f5" xml:space="preserve">waiting: 380 ms, chosen on purpose</text>
+<circle cx="40" cy="186" r="7" fill="#f2913d" stroke="#1d2025" stroke-width="2"/>
+<!-- row B: stamps 11.92, 12.74, 13.95, 14.70 s -->
+<text x="40" y="300" font-size="20" fill="#f1f3f5" xml:space="preserve" font-weight="600">Dictated message, with the model</text>
+<text x="40" y="330" font-size="17" fill="#f2913d" xml:space="preserve">0 last word</text>
+<rect x="40" y="340" width="299.3" height="44" rx="0" fill="#8d96a3"/>
+<text x="189.7" y="368" font-size="17" fill="#14171b" xml:space="preserve" text-anchor="middle">waiting</text>
+<rect x="341.3" y="341" width="437.6" height="42" rx="0" fill="#8d96a3" stroke="#8d96a3" stroke-width="1.5" stroke-dasharray="6 5" fill-opacity="0.16"/>
+<text x="560.1" y="368" font-size="17" fill="#f1f3f5" xml:space="preserve" text-anchor="middle">until the first letters</text>
+<rect x="780.9" y="340" width="273.7" height="44" rx="0" fill="#46c08a"/>
+<text x="917.8" y="368" font-size="16" fill="#14171b" xml:space="preserve" text-anchor="middle">typed while the model writes</text>
+<line x1="339.3" y1="314" x2="339.3" y2="384" stroke="#f1f3f5" stroke-width="2"/>
+<text x="346.3" y="330" font-size="17" fill="#f1f3f5" xml:space="preserve" font-weight="600">820 sentence over</text>
+<line x1="780.9" y1="314" x2="780.9" y2="384" stroke="#f1f3f5" stroke-width="2"/>
+<text x="787.9" y="330" font-size="17" fill="#f1f3f5" xml:space="preserve" font-weight="600">2,030 first letters</text>
+<line x1="1054.7" y1="314" x2="1054.7" y2="384" stroke="#f1f3f5" stroke-width="2"/>
+<text x="1061.7" y="330" font-size="17" fill="#f1f3f5" xml:space="preserve" font-weight="600">2,780 done</text>
+<circle cx="40" cy="362" r="7" fill="#f2913d" stroke="#1d2025" stroke-width="2"/>
+<line x1="40" y1="412" x2="1135" y2="412" stroke="#79818d" stroke-width="1.5"/>
+<line x1="40" y1="412" x2="40" y2="420" stroke="#79818d" stroke-width="1.5"/>
+<text x="40" y="440" font-size="16" fill="#bcc3cd" xml:space="preserve" text-anchor="middle">0</text>
+<line x1="222.5" y1="412" x2="222.5" y2="420" stroke="#79818d" stroke-width="1.5"/>
+<text x="222.5" y="440" font-size="16" fill="#bcc3cd" xml:space="preserve" text-anchor="middle">500</text>
+<line x1="405" y1="412" x2="405" y2="420" stroke="#79818d" stroke-width="1.5"/>
+<text x="405" y="440" font-size="16" fill="#bcc3cd" xml:space="preserve" text-anchor="middle">1,000</text>
+<line x1="587.5" y1="412" x2="587.5" y2="420" stroke="#79818d" stroke-width="1.5"/>
+<text x="587.5" y="440" font-size="16" fill="#bcc3cd" xml:space="preserve" text-anchor="middle">1,500</text>
+<line x1="770" y1="412" x2="770" y2="420" stroke="#79818d" stroke-width="1.5"/>
+<text x="770" y="440" font-size="16" fill="#bcc3cd" xml:space="preserve" text-anchor="middle">2,000</text>
+<line x1="952.5" y1="412" x2="952.5" y2="420" stroke="#79818d" stroke-width="1.5"/>
+<text x="952.5" y="440" font-size="16" fill="#bcc3cd" xml:space="preserve" text-anchor="middle">2,500</text>
+<line x1="1135" y1="412" x2="1135" y2="420" stroke="#79818d" stroke-width="1.5"/>
+<text x="1135" y="440" font-size="16" fill="#bcc3cd" xml:space="preserve" text-anchor="middle">3,000</text>
+<text x="587.5" y="464" font-size="16" fill="#bcc3cd" xml:space="preserve" text-anchor="middle">milliseconds after the last word</text>
+<text x="40" y="502" font-size="17" fill="#f1f3f5" xml:space="preserve">One trace each, words fed in as text. Different tasks, so no factor of speed.</text>
+<text x="40" y="528" font-size="16" fill="#bcc3cd" xml:space="preserve">n = 1 per row, differences of time stamps in the app’s own log, read to 0.01 s. A step is stamped when it starts.</text>
+</svg>

@@ -1,0 +1,7 @@
+#!/bin/zsh
+# Notch: notes Claude Code events (needs you / done / you replied) for the notch. Never blocks Claude.
+[[ -n $USAGECARD_SKIP ]] && { cat >/dev/null; exit 0; }
+umask 077; f=${0:A:h}/alerts.jsonl
+in=$(cat | tr -d '\n\r')
+[[ $in == \{* ]] && print -r -- "{\"t\":$(date +%s),\"d\":$in}" >> $f
+exit 0
