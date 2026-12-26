@@ -4,6 +4,7 @@
 #   SIGN_ID="Developer ID Application: …" NOTARY=profile zsh make-app.sh      also signs and notarizes, so macOS opens it without a warning
 set -e
 DIR=${0:A:h}; source $DIR/app.conf; OUT=$DIR/dist; APP="$OUT/$NAME.app"; R="$APP/Contents/Resources"; T=$(mktemp -d)
+[[ $DMG == no ]] || zsh $DIR/release-notes.sh >/dev/null          # what people download has notes
 rm -rf $OUT; mkdir -p "$APP/Contents/MacOS" $R
 for a in ${=ARCHS:-arm64 x86_64}; do
   echo "Building for $a"

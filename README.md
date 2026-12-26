@@ -199,7 +199,7 @@ It's plain Swift, built without Xcode and without packages. The name and version
 
 ## Help and ideas
 
-Found a bug, or have an idea? [Open an issue](https://github.com/Sumitroxx/blinkline/issues/new/choose). [CONTRIBUTING.md](CONTRIBUTING.md) shows how to build it, test it and send a change. If Blinkline is useful to you, a star helps other people find it.
+[CHANGELOG.md](CHANGELOG.md) lists what changed in each version. Found a bug, or have an idea? [Open an issue](https://github.com/Sumitroxx/blinkline/issues/new/choose). [CONTRIBUTING.md](CONTRIBUTING.md) shows how to build it, test it and send a change. If Blinkline is useful to you, a star helps other people find it.
 
 ## Licence
 

@@ -1,0 +1,66 @@
+# Changelog
+
+What changed for people who use Blinkline, newest first. Each version's section is also the text of its [GitHub release](https://github.com/Sumitroxx/blinkline/releases).
+
+## 0.4.0 (26 December 2026)
+
+Blinky does longer jobs by itself, remembers them, and can be used from your phone.
+
+**New**
+
+- **From your phone:** control Blinky through the official Claude app. Needs Claude Code with a claude.ai account on a paid plan.
+- **Your request can be the yes:** if you name what to post, where, and which file, Blinky does it without asking again. Paying, deleting, permissions and running code always ask.
+- **Reminders and jobs at a set time:** "remind me at 1 PM", or "at 2 AM, upload the video". For a job at night the Mac has to be on, plugged in, open and unlocked.
+- **It remembers:** open tasks survive a restart, and "go on" picks them up.
+- **Undo for files:** take back what the last job moved, renamed or put in the Trash.
+- **Refresh button** for plan usage on Home, and loading animations and emojis in Blinky's bubble.
+
+**Better listening**
+
+- Two recognizers are compared. If they disagree, nothing is done on the spot: Claude gets both versions.
+- A short pause no longer loses the first half of a sentence.
+- Fewer everyday words are given to the recognizer as hints, because they pulled your words towards them.
+- **Voice check** on Blinky's page finds the kind of English and the recognizer that make the fewest mistakes with your voice.
+
+**Privacy and safety**
+
+- Passwords, codes, keys and account numbers that Blinky recognizes are hidden in text and painted over in pictures. This is best effort and can miss one.
+- Hooks from your own Claude Code settings are switched off in the phone session.
+
+**Fixed**
+
+- The Allow button for Accessibility did nothing when macOS had already asked once. It now opens the settings page.
+
+**Not tried yet**
+
+- A real upload, a real phone and a real job at night. The logic was tested in simulations, and the app was built and self-checked on one Mac, before the last fix to the Allow button. Whether listening got better hasn't been measured with real voices. Stay near for the first jobs.
+
+**When you update:** if Blinky can't click afterwards, remove Blinkline under System Settings, Privacy & Security, Accessibility, and add it again.
+
+## 0.3.1 (25 December 2026)
+
+See how much of your Claude plan is left, right in the panel.
+
+- **Plan usage:** Home shows your 5-hour and weekly limits, and a page shows whether you'll run out early. The numbers come from Claude's own `/usage` command. If your Claude Code gives none, the page stays hidden, and the app asks for them less often.
+- The README opens with a real recording of Blinky doing five tasks in one take.
+
+## 0.3.0 (25 December 2026)
+
+Notch is now called Blinkline, and the voice helper is called Blinky.
+
+- **Longer tasks:** Blinky can get another chat to finish a job. It waits for the reply, answers and goes on. It stops after three failed tries, 30 rounds or six hours.
+- While it goes on by itself, an earlier "send it" no longer counts, and agreeing to something in another assistant's chat needs a yes.
+- The terminal command is now `blinkline`, and the files are in `~/Library/Application Support/Blinkline`.
+- New README with diagrams, a guide for contributors, a security page and issue forms.
+
+**When you update from Notch:** Blinkline is a separate app to macOS. Quit Notch and move it to the Trash, or both will run. Permissions have to be given again.
+
+## 0.2.0 (25 December 2026)
+
+The first public version, still under the name Notch.
+
+- A line of light at the top of the screen that opens into a panel, on Macs with or without a camera notch.
+- Pages for music, a focus timer, controls, a file shelf, notes with a teleprompter, and the state of the Mac.
+- With Claude Code: your chats, a box to ask Claude, and a voice helper that clicks and types for you.
+- No account and no tracking.
+- The folder path of the person who builds the app is kept out of it.

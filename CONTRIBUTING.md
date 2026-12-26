@@ -44,3 +44,11 @@ The self-test clicks nothing and sends nothing. [How Blinky works](docs/how-it-w
 ## Sending a change
 
 Open an issue first if the change is large. In the pull request, say what changed, why, and how you tested it.
+
+If people who use the app will notice the change, add a line to [CHANGELOG.md](CHANGELOG.md), under the version in `app.conf` or, once that is released, under the next one.
+
+## Making a release
+
+1. Set the version in `app.conf`, and give it a section in `CHANGELOG.md`: what is new, better, fixed, and what hasn't been tried yet.
+2. `zsh make-app.sh` builds `dist/Blinkline.dmg`. It stops if the version has no notes.
+3. Tag the commit, and publish the release with the `.dmg` and the output of `zsh release-notes.sh`. The README's download link always points to the newest release, so it needs the `.dmg`.
