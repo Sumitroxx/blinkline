@@ -52,8 +52,8 @@ public record Combo(string Key, bool Ctrl, bool Shift, bool Alt, bool Win) {
     public bool Opens => Starts || Win && !Ctrl && !Alt && !Shift && Key is "e" or "r" or "i" or "a" or "n" or "v" or "x" || Alt && Key == "tab";
     /// These do so in some programs: a new window, or the box for choosing a file.
     public bool May => Ctrl && !Alt && !Win && Key is "n" or "o" or "p" || Key == "f12" && !Win;
-    /// May it be pressed several times in a row? Only what moves, turns or steps, and can do no more the tenth time than the first. Return, Delete and Space press or take away something each time, so they come one by one.
-    public bool Repeats => !Win && !(Alt && Key is not ("left" or "right" or "up" or "down")) && (Key is "left" or "right" or "up" or "down" or "pageup" or "pagedown" or "tab" or "escape" or "f3" or "=" or "-" or "." or "," or "[" or "]" || Ctrl && Key is "z" or "y" || !Ctrl && Key.Length == 1 && char.IsAsciiLetterOrDigit(Key[0]));
+    /// May it be pressed several times in a row? Only what moves, turns or steps, and can do no more the tenth time than the first. Return, Delete and Space press or take away something each time, so they come one by one. Of the letters only the ones that go through a list or a video everywhere: E puts a mail away in Gmail, and # throws it out.
+    public bool Repeats => !Win && !(Alt && Key is not ("left" or "right" or "up" or "down")) && (Key is "left" or "right" or "up" or "down" or "pageup" or "pagedown" or "tab" or "escape" or "f3" or "=" or "-" or "." or "," or "[" or "]" || Ctrl && Key is "z" or "y" || !Ctrl && Key is "j" or "k" or "l" or "n" or "p");
 }
 public static class Secret {
     public const string Mark = "(hidden)";
@@ -62,7 +62,7 @@ public static class Secret {
     const string Query = "([?&#](?:access_token|id_token|refresh_token|token|api_?key|sig|signature|password)=)[^\\s&\"”#]{8,}";
     const string Long = @"(?<![\d.]|\d[ \-/])(?!(?:\d{1,3}\.){3}\d{1,3}(?![\d.]))(?!\d{1,4}[-./]\d{1,2}[-./]\d{1,4}(?:[ \-–]{1,3}\d{1,4}[-./]\d{1,2}[-./]\d{1,4})?(?![ .\-]?\d))\d(?:[ \u00A0\u2009\u202F.\-\u2010-\u2015]?\d){10,}(?!\d)";
     const string Iban = @"\b[A-Z]{2}\d{2}(?:[ \u00A0]?[A-Z0-9]{4}){3,7}(?:[ \u00A0]?[A-Z0-9]{1,3})?\b", Tax = @"\b[A-Z]{5}\d{4}[A-Z]\b";
-    const string Named = "(?i)\\b(pass(?:word|phrase|code)|passwd|pwd|secret(?: key)?|api[ _-]?key|access[ _-]?token|recovery (?:code|key)|account (?:no|number)|a/c(?: no)?|cvv|cvc)\\b(\\.?[ \\t]*(?:[:=][ \\t]*[\"“']?|is[ \\t]+(?=\\S*\\d)))(?!\\s|\\(hidden)([^\\s\"”',;]{3,})";
+    const string Named = "(?i)\\b(pass(?:word|phrase|code)|passwd|pwd|secret(?: key)?|api[ _-]?key|access[ _-]?token|recovery (?:code|key)|account (?:no|number)|a/c(?: no)?|cvv|cvc)\\b(\\.?[ \\t]*(?:[:=][ \\t]*[\"“']?|is[ \\t]+(?=\\S*\\d)))(?!\\s|\\(hidden)(⏎?[^\\s\"”',;⏎]{3,})";
     const string Code = "one[- ]?time|\\botp\\b|\\b2fa\\b|passcode|security code|verification|\\bverify\\b|(?:login|log[- ]?in|sign[- ]?in|access) code|(?<!zip |postal |pin |qr |promo |error |country )\\bcode(?: is|:)|(?<![\"“])\\bpin(?: is|:| no)|कोड|ओटीपी|पासवर्ड";
     /// Everything that could let someone in, or that is worth money, becomes "(hidden)". The number of lines stays, except inside a private key.
     public static string Hide(string s) {

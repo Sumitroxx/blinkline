@@ -164,7 +164,7 @@ public static class Pc {
     // MARK: read aloud, with the voices Windows already has
     static Windows.Media.Playback.MediaPlayer? voice; static int turn; public static bool Reading { get; private set; } public static event Action? ReadingChanged;
     public static async Task<bool> ReadAloud(string text) {
-        StopReading(); if (string.IsNullOrWhiteSpace(text)) return false; var mine = ++turn;
+        StopReading(); if (string.IsNullOrWhiteSpace(text) || Voice.Mute) return false; var mine = ++turn;
         try {
             using var s = new Windows.Media.SpeechSynthesis.SpeechSynthesizer(); var sound = await s.SynthesizeTextToStreamAsync(text.Length > 20000 ? text[..20000] : text); if (mine != turn) return true;
             var p = voice = new() { AudioCategory = Windows.Media.Playback.MediaPlayerAudioCategory.Speech }; p.CommandManager.IsEnabled = false; void end() { if (mine == turn) StopReading(); } p.MediaEnded += (_, _) => end(); p.MediaFailed += (_, _) => end();

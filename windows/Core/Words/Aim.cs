@@ -4,8 +4,26 @@ using System.Collections.Concurrent; using System.Text.RegularExpressions;
 namespace Blinkline;
 
 public static class Aim {
+    /// A number that Claude has never been shown, or a place in a picture of another window, is a guess. Behind it may be another person. newest: the highest number there was when the plan began.
+    public static bool Guessed(double? n, bool place, int newest, bool elsewhere) => n > newest || place && elsewhere;
+    public const string Unseen = "Nothing was done: you haven't seen that screen yet, so that number or place was a guess. Choose from this one:\n";
+    /// The buttons at the end of a form, a page or a message. When one of them is grey, something is still missing.
+    public static bool Finishes(string name) => name.Length is > 1 and < 40 && Rx.Hit(@"^(send|save|submit|next|continue|proceed|confirm|finish|done|apply|post|publish|upload|share|book|order|pay|buy|place|add|create|make|start|join|sign (in|up)|log in|reply|weiter|senden|speichern|suivant|envoyer|enregistrer|आगे|भेजें|सेव)\b", name.Trim());
+    public static string Grey(string name) => $"- The button “{name.Trim()}” is grey, it can't be pressed yet";
     /// A link that leads to another page, so that page is worth waiting for. One that only moves within this page isn't.
     public static bool Leaves(string role, string target, string here) => role == "link" && Uri.TryCreate(target, UriKind.Absolute, out var t) && t.Scheme is "http" or "https" && target.Split('#')[0].TrimEnd('/') != here.Split('#')[0].TrimEnd('/');
+    /// Is the name of an entry so much its own that the same name on the page a moment later is the same entry? "Tomas Berg, Key for the shed" is. "Delete" and "Add to cart" may belong to something else by then.
+    public static bool Tells(string role, string name) => name.Split(' ', StringSplitOptions.RemoveEmptyEntries).Length is var n && (role is "row" or "link" or "option" ? n > 2 && name.Length > 13 : role is "button" && n > 4 && name.Length > 24) && !Finishes(name);
+    /// Words in the code of a page that say nothing about what an icon does.
+    static readonly HashSet<string> codes = [.. "icon icons ico btn btns button buttons link links nav navbar item items img image images svg css style styled styles class wrapper wrap container inner outer content main root box block flex grid col row left right top bottom center small medium large mini tiny big primary secondary default ghost outline solid regular light dark round rounded circle square active hover focus disabled enabled visible hidden clickable pointer action actions toggle control controls component module base text label the and for fas far fab fal fad mdi material symbols outlined glyphicon glyphicons bootstrap lucide feather ion octicon codicon ui app web page header footer toolbar bar menuitem widget element".Split(' ')];
+    /// What a picture usually stands for. Trash is the one that matters: Guard has to know that it deletes.
+    static readonly Dictionary<string, string> stands = new() { ["trash"] = "delete", ["bin"] = "delete", ["dustbin"] = "delete", ["garbage"] = "delete", ["wastebasket"] = "delete", ["remove"] = "delete", ["paperplane"] = "send", ["plane"] = "send", ["pencil"] = "edit", ["pen"] = "edit", ["cog"] = "settings", ["gear"] = "settings", ["times"] = "close", ["xmark"] = "close", ["cross"] = "close", ["magnifier"] = "search", ["magnifying"] = "search", ["bars"] = "menu", ["hamburger"] = "menu", ["floppy"] = "save", ["bell"] = "notifications", ["house"] = "home" };
+    /// An icon without a name: what its page calls it in the code, such as "fa fa-trash-can" → delete. Empty: that says nothing, as with "css-1x2y3z".
+    public static string Hint(string id, string classes) {
+        static List<string> cut(string s) => [.. Regex.Matches(s, "[A-Z]?[a-z]+|[A-Z]+(?![a-z])|[0-9]+").Select(m => m.Value.ToLowerInvariant())]; var o = new List<string>();
+        foreach (var part in new[] { id }.Concat(classes.Split(' ', StringSplitOptions.RemoveEmptyEntries))) { if (Rx.Hit(@"[a-z]\d+[a-z]|\d[a-z]+\d", part) || part.Length > 40) continue; foreach (var w in cut(part)) if (w.Length > 2 && !codes.Contains(w) && Rx.Hit("[aeiou]", w)) { var x = stands.GetValueOrDefault(w, w); if (!o.Contains(x)) o.Add(x); } }
+        return string.Join(' ', o.Contains("delete") ? ["delete"] : o.Contains("send") ? ["send"] : o.Take(3));
+    }
     /// After Return in such a field another page comes. In a chat it only sends.
     public static bool Goes(string field) => Rx.Hit(@"\b(address|url|search|find|suche\w*|adresse?|buscar|rechercher|pesquisar|cerca)\b|खोज|सर्च", field) && !Rx.Hit(@"\b(message|chat|prompt|reply|comment)\b", field);
     /// A control on the screen: its number, name and role, and where it is.

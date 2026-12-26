@@ -25,6 +25,12 @@ public static class Guard {
         public string Close { get; set; } = "";
         /// Open: whose chat is open, for the question alone. It allows nothing, unlike To, which stands in a field.
         public string Open { get; set; } = "";
+        /// Field: what the box of the message is called, such as "Reply to Mina". Also for the question alone.
+        public string Field { get; set; } = "";
+        /// Line: what stands in the line of a terminal already, as it would run with the next Return. See Shell.Line. Null: nobody looked.
+        public string? Line { get; set; }
+        /// Power: the menu behind Win+X is open. In it U and then U again shuts the PC down.
+        public bool Power { get; set; }
     }
     static readonly string[] chats = ["whatsapp", "messages", "slack", "teams", "telegram", "discord", "mail", "outlook", "signal", "messenger", "instagram", "linkedin", "gmail", "twitter", "facebook", "zoom", "skype", "thunderbird", "phone link", "webex", "viber", "wechat"];
     static readonly string[] hosts = ["whatsapp.com", "slack.com", "teams.microsoft.com", "teams.live.com", "teams.cloud.microsoft", "telegram.org", "discord.com", "mail.google.com", "chat.google.com", "messages.google.com", "outlook.office.com", "outlook.office365.com", "outlook.live.com", "outlook.cloud.microsoft", "mail.proton.me", "mail.aol.com", "threads.net", "threads.com", "bsky.app", "app.intercom.com", "mail.yahoo.com", "mail.zoho.com", "mail.zoho.in", "linkedin.com", "instagram.com", "facebook.com", "messenger.com", "x.com", "twitter.com", "reddit.com", "web.skype.com", "app.zoom.us"];
@@ -41,15 +47,18 @@ public static class Guard {
     const string past = @"^run (it )?anyway$|^run as (admin\w*|(a )?different user)|^run with powershell$|^(keep|download|open|install) (it |this )?(anyway|(dangerous|suspicious|insecure|unsafe|unverified|harmful)( file)?)$|\(unsafe\)$|^(proceed|continue) to .*(unsafe|not recommended)";
     const string safety = "privacy|security|password|touch id|users|sharing|filevault|firewall|lockdown" + "|accounts?\\b|your info|sign.?in|passkey|windows update|recovery|activation|developers?|encryption|bitlocker|defender|remote desktop|permission|location|camera|microphone|default apps|installed apps|apps? ?(&|and) ?features|app permissions|startup|vpn|proxy|family|find my device";
     /// Deeds with money by their own name. Only on buttons: in a menu at the side of a bank they just open a page.
-    const string deeds = "^(bank |money |wire |fund )?transfer( now| money| funds)?$|^(make|start|send|confirm|submit|complete|approve|authori[sz]e|schedule|finish) (a |an |the |my |your |this )?((bank |money |wire )?transfer|payment|deposit|donation|bill|bid|order|purchase|booking)( now)?$|^send (the |my )?(money|funds)\\b|^(add|load|deposit) (money|funds|cash)\\b|^(sell|invest|swap)( now)?$";
+    const string deeds = "^(bank |money |wire |fund )?transfer( now| money| funds)?$|^(make|start|send|confirm|submit|complete|approve|authori[sz]e|schedule|finish) (a |an |the |my |your |this )?((bank |money |wire )?transfer|payment|deposit|donation|bill|bid|order|purchase|booking)( now)?$|^send (the |my )?(money|funds)\\b|^(add|load|deposit) (money|funds|cash)\\b|^(sell|invest|swap)( now)?$"
+        + "|^order( (it|this|these|them|all|lunch|dinner|breakfast|food|a meal|the meal))?$";          // no price may stand there, and still it is an order
     static bool Hit(string p, string s) => Like.Hit(p, s);
     static bool On(string url, params string[] l) { var h = Sure.Web(url)?.Host ?? ""; return h != "" && l.Any(x => h == x || h.Closes("." + x)); }
     public static bool Chat(string app, string url) { var a = app.ToLowerInvariant(); return chats.Any(a.Contains) || On(url, hosts); }
     /// Should a new line be Shift Return? In chats and in unknown boxes on the web, yes: there a plain Return may send. In documents a plain Return is a new paragraph.
     public static bool Soft(string app, string url) => Chat(app, url) || url != "" && !On(url, ["docs.google.com", "sharepoint.com", "officeapps.live.com", "onedrive.live.com", "notion.so", "notion.site", "github.com", "overleaf.com"]);
+    /// "Your reply to Mina Rao" → Mina Rao. Empty when the box doesn't say whose it is.
+    public static string Whom(string field) => Like.Of(@"^(?:your |write (?:a |your )?|send (?:a )?)?(?:reply|message|answer|mail|e-?mail|note|comment|response) to (.{2,60})$", true).Match(Text.Tidy(field)) is { Success: true } m && !Sure.Hit("^(this|all|everyone|the|post|thread)\\b", m.Groups[1].Value) ? m.Groups[1].Value.Trim(' ', '.', ':', '…') : "";
     /// The question always says exactly what will happen.
     static Say Sending(string how, string app, Near n) {
-        string d = (n.Draft ?? "").Trim().Replace('\n', ' '), to = (n.To == "" ? n.Open : n.To) is var who && who == "" ? "" : $" to {who.Cut(40)}";
+        string d = (n.Draft ?? "").Trim().Replace('\n', ' '), to = (n.To != "" ? n.To : n.Open != "" ? n.Open : Whom(n.Field)) is var who && who == "" ? "" : $" to {who.Cut(40)}";
         return new Say.Ask(d == "" ? $"{how} in {app}?" : $"Send this{to} in {app}?\n“{(d.Len() > 150 ? d.Cut(100) + " … " + d.Suf(40) : d)}”", Kind.Send);
     }
 
@@ -78,6 +87,8 @@ public static class Guard {
     static string? Settings(string app, string b, Near n) => Sure.Proc(b) is var p && (p == "systemsettings" || p == "applicationframehost" && (Hit("^settings$", app.Trim()) || Hit("^settings\\b", n.Title.Trim()))) ? Like.Swap(n.Title, "\\bsettings\\b|[-–—:>]", " ", true).Trim() : null;
     /// The same for the app: which page of Settings this is. Empty: nobody knows. Null: it isn't Settings.
     public static string? Paged(string app, string bundle, Near n) => Settings(app, bundle, n);
+    /// Is this window the Settings app? program: whose window it is. inside: whose content lies in it, "" when that can't be told. Then only the title is left.
+    public static bool Settings(string program, string inside, string title) => program == "systemsettings" || program == "applicationframehost" && (inside == "systemsettings" || inside is "" or "applicationframehost" && Hit("^settings$", title.Trim()));
     static bool Deep(string b) => Hit("^(regedit|mmc|msconfig|dism\\w*gui|gpedit|services|diskmgmt)$", Sure.Proc(b));
 
     /// Return on a page where money moves.
@@ -91,7 +102,7 @@ public static class Guard {
         var u = Sure.Web(url); string spot = ((u?.Host ?? "") + (u?.AbsolutePath ?? "")).ToLowerInvariant(); bool till = Hit("(^|[./_-])(checkout|payments?|pay|billing|place-?order|buy)([./_-]|$)", spot);
         Say pay(string line = "") => new Say.Ask($"Click {what}? This can cost money." + (line == "" ? "" : $"\nIt says: “{line.Flat().Cut(120)}”"), Kind.Pay);
         // "Confirm", "Next" or "OK" say nothing by themselves. What stands around them does.
-        if (Money.Moves(t, role, app, proc, url, n) is { } line) return pay(line);
+        if (Money.Moves(t, role, app, proc, url, n) is { } line) return pay(line); if (Money.Named(raw, role)) return pay();
         if ((press || role == "link" && till) && Hit(deeds, t) && !(Hit("^transfer$", t) && (Chat(app, url) || Hit("\\b(calls?|files?|photos?)\\b", n.Close)) && !Hit(Money.Sum, n.Close))) return pay();          // a call can be transferred too
         // At a checkout the last button often has a harmless name. "Continue" only where the payment itself is.
         if (press && till && (Hit("^(confirm|done|finish|complete|agree and continue|use this payment method)$", t) || Hit("(^|[./_-])(payments?|pay|billing|review|summary|place-?order)([./_-]|$)", spot) && Hit("^(continue|proceed|next|submit)$", t))) return pay();
@@ -104,7 +115,7 @@ public static class Guard {
         if (Hit(past, t) || Hit(past, raw) || proc == "smartscreen" || press && Hit("^windows protected your pc", n.Title + "\n" + n.Text) && !Hit("^(don.?t run|close|cancel)$", t)) return new Say.Ask($"Click {what}? Windows or the browser warns about it, because it could harm the PC.", Kind.Run);
         bool again = u?.Scheme == "https" && !n.Dialog && Hit("^(reset|restart)$", t);          // a filter or a game on a page
         if (does && !again && Hit(lose, t) || n.Dialog && Hit("^(replace|overwrite)( all)?$", t)) return new Say.Ask($"Click {what}? That may not be undoable.", Kind.Lose);
-        if (n.Dialog && press && (Hit("^(yes|yes to all|yes, .*)$", t) || Hit("^(ok|okay|continue|proceed|apply)$", t) && Hit(lose + @"|\b(replac|overwrit|format|remov|unsaved|lost|losing|irrevers|cannot be|can.?t be|will be|warning)\w*", n.Title + " " + n.Text))) { var q = (n.Text.Trim() == "" ? n.Title : n.Text).Flat(); return new Say.Ask($"Click {what}?" + (q == "" ? " It answers a question there." : $"\nIt asks: “{q.Cut(200)}”"), Kind.Lose); }
+        if (n.Dialog && press && (Hit("^(yes|yes to all|yes, .*)$", t) || Hit("^(ok|okay|continue|proceed|apply)$", t) && Hit(lose + @"|\b(replac|overwrit|format|remov|unsaved|lost|losing|irrevers|cannot be|can.?t be|will be|warning)\w*|\b(shut(s|ting)? ?down|restarts?|sign(s|ing)? ?out|log(s|ging)? ?off|turns? off the (pc|computer))\b", n.Title + " " + n.Text))) { var q = (n.Text.Trim() == "" ? n.Title : n.Text).Flat(); return new Say.Ask($"Click {what}?" + (q == "" ? " It answers a question there." : $"\nIt asks: “{q.Cut(200)}”"), Kind.Lose); }
         if (does && Hit(send, t) || press && Hit(sends, t)) return Sending($"Click “{t.Cut(60)}”", app, n);
         if (press && n.By && full && Hit("^(comment|reply|forward|share|answer|add comment|post comment|update)$", t)) return Sending($"Click “{t}”", app, n);          // these only send when a text is waiting right next to them
         if (does && !(n.Banner && Sure.Hit("^(i )?agree$", t)) && Hit(trust, t)) return new Say.Ask($"Click {what}? That gives permission or agrees to something.", Kind.Trust);
@@ -142,12 +153,14 @@ public static class Guard {
     public static Say Type(string text, (string role, string name, bool secure) into, string app, string bundle, Near? near = null, string url = "") {
         var n = near ?? new(); if (Enter(bundle, n.Title) is Say.Never no) return no;
         if (into.secure || Hit("password|passcode|\\bpin\\b|cvv|cvc|card number|\\botp\\b|security code|aadhaar|\\bpan\\b|ifsc|account number", into.name)) return new Say.Never("That looks like a password or bank field. Please fill it in yourself.");
-        var t = Lines(text); if (t.Contains('\n') && into.role == "text field" && Money.Return(into.name, app, Sure.Proc(bundle), url, n) is { } line) return Paying("Type this, with Return at the end of a line,", app, line);
-        return t.Contains('\n') && (Shell(bundle, into.name) || Starts(bundle, into.name, n)) ? Command(t, app) : Say.Fine;
+        var t = Lines(text); if (t.Trim().Length == 1 && Shell(bundle, into.name) && Blinkline.Shell.Waits(n.Talk)) return Answer(t.Trim(), app); if (t.Contains('\n') && into.role == "text field" && Money.Return(into.name, app, Sure.Proc(bundle), url, n) is { } line) return Paying("Type this, with Return at the end of a line,", app, line);
+        return t.Contains('\n') && (Shell(bundle, into.name) || Starts(bundle, into.name, n)) ? Command(n.Line + t, app) : Say.Fine;
     }
+    /// One key for a program in a terminal that asks something: "1" in the menu of an assistant there lets it run its command. Talk is the end of what stands in the terminal.
+    static Say Answer(string key, string app) => new Say.Ask($"Answer “{key}” in {app}? A program there waits for one key.", Kind.Run);
     /// Into a terminal, with Ctrl+V, Shift+Insert or the right mouse button. Every line end in it is a Return.
-    public static Say Paste(string app, string bundle, string name = "", string? clip = null) =>
-        Enter(bundle) is Say.Never no ? no : !Shell(bundle, name) || clip != null && !Lines(clip).Contains('\n') ? Say.Fine : clip == null ? new Say.Ask($"Paste into {app}? I can't see what is on the clipboard, and its lines would run.", Kind.Run) : Command(Lines(clip), app);
+    public static Say Paste(string app, string bundle, string name = "", string? clip = null, string? line = null) =>
+        Enter(bundle) is Say.Never no ? no : !Shell(bundle, name) || clip != null && !Lines(clip).Contains('\n') ? Say.Fine : clip == null ? new Say.Ask($"Paste into {app}? I can't see what is on the clipboard, and its lines would run.", Kind.Run) : Command(line + Lines(clip), app);
     public static Say Key(string keys, (string role, string name, bool secure) focus, string app, string bundle, string url, Near? near = null, string typed = "") {
         var n = near ?? new(); if (Enter(bundle, n.Title) is Say.Never no) return no;
         if (Combo.Of(keys) is not { } k) return new Say.Never("I don't know that key.");
@@ -160,13 +173,15 @@ public static class Guard {
         // In a form it presses the main button from every field, whatever that button is called. A yes to another assistant that wants to pay is the same.
         if (enter && !term && !files && (role is "" or "text field" or "option" or "checkbox" or "slider" || role == "text box" && ctrl) && Money.Return(name, app, proc, url, n) is { } line) return Paying("Press Return", app, line);
         if (enter && n.Talk is { } said && n.Draft is { } reply && Goal.Assistant(app, url) && Goal.Agrees(reply) && Money.Asked(said) is { } deal) return new Say.Ask($"Say yes to this in {app}? It can cost money.\nIt asks: “{deal}”", Kind.Pay);
+        if (n.Power && k.Key.Length == 1 && char.IsLetterOrDigit(k.Key[0]) && !k.Win) return new Say.Ask($"Press {k.Key.ToUpperInvariant()} in the menu of Windows? One letter there can shut down or restart the PC.", Kind.Lose);
         // Yes, No and "Don't save" have a letter in Windows boxes. Which one belongs to which nobody can see.
         if (n.Dialog && k.Key.Length == 1 && char.IsLetterOrDigit(k.Key[0]) && !k.Win && (k.Alt || ctrl && k.Key is "d" || !ctrl && !text)) return new Say.Ask(k.Key is "n" or "d" ? $"Close without saving in {app}?" : $"Press {k.Key.ToUpperInvariant()} in {app}? It answers the question there.", Kind.Lose);
         if (n.Dialog && ctrl && (k.Key is "backspace" or "delete") && !text) return new Say.Ask($"Close without saving in {app}?", Kind.Lose);
         if (proc == "powershell_ise" && (k.Key is "f5" or "f8")) return new Say.Ask("Run this script?", Kind.Run);
         if (Hit("outlook|^olk$|^hxoutlook$|thunderbird|^hxmail$", proc) || Hit("\\b(outlook|thunderbird|mail)\\b", app) || On(url, "outlook.office.com", "outlook.office365.com", "outlook.live.com", "outlook.cloud.microsoft")) if (enter && k.Ctrl && k.Key == "return" || k.Key == "s" && k.Alt && !ctrl) return Sending("Send the mail", app, n);
-        if (term && (ctrl && k.Key == "v" || k.Shift && k.Key == "insert")) return Paste(app, bundle, name, n.Clip);
-        if (enter && term) return typed == "" ? new Say.Ask($"Run the command in {app}?", Kind.Run) : Command(typed, app);
+        if (term && k.Key.Length == 1 && !ctrl && !k.Alt && !k.Win && Blinkline.Shell.Waits(n.Talk)) return Answer(k.Key, app);
+        if (term && (ctrl && k.Key == "v" || k.Shift && k.Key == "insert")) return Paste(app, bundle, name, n.Clip, n.Line);
+        if (enter && term) return (n.Line ?? typed) is var all && all.Trim() == "" ? new Say.Ask($"Run the command in {app}?", Kind.Run) : Command(all, app);
         if (enter && (Starts(bundle, name, n) || Hit("^(run|create new task)$", n.Title.Trim()) && files)) return !Shift(k) && Harmless(typed, proc) ? Say.Fine : typed.Trim() == "" ? new Say.Ask($"Start what stands there in {app}?", Kind.Run) : Command(typed, app);
         if (enter && talk && !empty && (ctrl || !k.Shift) && (ctrl || !Hit("search|find|खोज", name))) return Sending("Press Return, which sends it,", app, n);
         // A message box on a site that isn't listed. Other assistants are left out: there a question of yours goes nowhere else, and Goal looks at the rest.
@@ -183,9 +198,24 @@ public static class Guard {
     static bool Shift(Combo k) => k.Shift || k.Ctrl;
     /// "Continue", "Next", "OK": what stands around such a button decides, so it has to be read anew when an earlier step of the same plan has changed the page.
     public static bool Vague(string name) => Money.Vague(Bare(name));
+    /// The search of the Start menu also runs a whole command, such as winget install lumo. With a word behind it, a name like this is no app.
+    const string line = @"^(winget|choco|scoop|npm|npx|pnpm|yarn|pip\d?|pipx|uv|cargo|curl|wget|msiexec|wmic|ssh|ftp|telnet|ping|wsl|bash|cmd|git(?! (bash|gui|cmd)$))\s|\s-";
     /// In the box of Win+R and in the address bar only well-known folders. In the search of the Start menu also the plain name of an app.
-    static bool Harmless(string typed, string proc) => typed.Trim() is var t && t != "" && !Blinkline.Shell.Grave(t) && (Sure.Hit(@"^((this pc|downloads?|documents?|desktop|pictures|music|videos)|[a-z]:\\([\w .()-]+\\)*)$", t) && !t.Contains("..") || proc != "explorer" && Sure.Hit(@"^[\p{L}\p{M}\d][\p{L}\p{M}\d +&'-]{1,40}$", t) && !Hit(@"^(cmd|run|command prompt|shut|restart|reboot|log ?o|sign ?out|reset|uninstall|format)\b", t));
-    public static Say Menu(string title, string app, string bundle, Near? near = null) => Click(title.Replace("…", "").Replace("...", ""), "menu item", false, app, bundle, "", near);
+    static bool Harmless(string typed, string proc) => typed.Trim() is var t && t != "" && !Blinkline.Shell.Grave(t) && !Hit(line, t) && (Sure.Hit(@"^((this pc|downloads?|documents?|desktop|pictures|music|videos)|[a-z]:\\([\w .()-]+\\)*)$", t) && !t.Contains("..") || proc != "explorer" && Sure.Hit(@"^[\p{L}\p{M}\d][\p{L}\p{M}\d +&'-]{1,40}$", t) && !Hit(@"^(cmd|run|command prompt|shut|restart|reboot|log ?o|sign ?out|reset|uninstall|format)\b", t));
+    public static Say Menu(string title, string app, string bundle, Near? near = null, string url = "", string role = "menu item") => Click(title.Replace("…", "").Replace("...", ""), role, false, app, bundle, url, near);
+    /// What is dragged is judged like what is clicked: "Slide to delete" does it at the other end. A few words under the pointer are only text, unless they say that they are a slider.
+    public static Say Drag(string name, string role, string app, string bundle, string url, Near? near = null) {
+        const string slide = "^(slide|swipe|drag|pull)( (left|right|up|down))? to "; var t = Bare(name); bool says = Hit(slide, t); if (!says && role is not ("button" or "slider" or "switch" or "link")) return Say.Fine;
+        var s = Click(name, role is "button" or "slider" or "switch" or "link" ? role : "button", false, app, bundle, url, near); return s == Say.Fine && says ? Click(Like.Swap(t, slide, "", true), "button", false, app, bundle, url, near) : s;
+    }
+    /// An icon without a name is judged by what the page calls it in its code as well, see Aim.Hint. That only adds a question and never takes one away.
+    public static Say Icon(string name, string hint, string role, bool secure, string app, string bundle, string url, Near? near = null) => Click(name, role, secure, app, bundle, url, near) is var s && s == Say.Fine && name.Trim() == "" && hint != "" ? Click(hint, role, secure, app, bundle, url, near) : s;
+    /// A menu is asked about by the name that Claude gave, before it is open. What really stands there is judged once more when it is found: "Cancel" may turn out to be "Cancel subscription", and a button of the page is no menu at all.
+    /// now: what Guard says about that. asked: what it said about the name, and you said yes to. same: it is called exactly so. Null: it may be clicked.
+    public static string? Found(string name, Say now, Say asked, bool same) => now switch {
+        Say.Never n => $"Not allowed: {n.Why} Tell the user.",
+        Say.Ask a when !(same && asked is Say.Ask b && b.K == a.K && (a.K != Kind.Pay || a.Q == b.Q)) => $"“{name.Cut(60)}” needs the user's yes first, so it was not clicked. Click it by its number, then the app asks them.",
+        _ => null };
     /// Text from the screen can't end the block it stands in, or begin a line that looks like the app's or yours.
     public static string Quoted(string t) => Like.Swap(Like.Swap(Like.Swap(t, "<(/?\\s*(screen|recent|system[\\w-]*|user|human|assistant)\\b[^>\n]{0,40})>", "‹$1›", true), "(?m)^(\\W{0,3})(the user (says|said)|system|human|user)\\s*:", "$1“$2”:", true), "\\((?=(This is no new message|The words above|Hands-free|They stopped))", "( ");
     /// Letters and digits only, so spaces, signs and capitals hide nothing.

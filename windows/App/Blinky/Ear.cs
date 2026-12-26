@@ -82,7 +82,7 @@ public static class Voice {
     static Windows.Media.SpeechSynthesis.SpeechSynthesizer? s; static WaveOutEvent? player; static readonly SemaphoreSlim one = new(1, 1); static int turn;
     public static bool Speaking => player?.PlaybackState == PlaybackState.Playing;
     public static async void Say(string t) {
-        if (string.IsNullOrWhiteSpace(t)) return; Hush(); int me = turn; await one.WaitAsync(); try {
+        if (string.IsNullOrWhiteSpace(t) || Mute) return; Hush(); int me = turn; await one.WaitAsync(); try {
             if (me != turn) return; s ??= new(); bool hindi = t.Any(c => c is >= '\u0900' and <= '\u097F'); var want = Prefs.Str("voice", ""); var all = Windows.Media.SpeechSynthesis.SpeechSynthesizer.AllVoices; s.Voice = (hindi ? all.FirstOrDefault(v => v.Language.StartsWith("hi")) : null) ?? all.FirstOrDefault(v => v.DisplayName == want) ?? all.FirstOrDefault(v => v.Language == "en-IN") ?? Windows.Media.SpeechSynthesis.SpeechSynthesizer.DefaultVoice; s.Options.SpeakingRate = 1.12; s.Options.AppendedSilence = Windows.Media.SpeechSynthesis.SpeechAppendedSilence.Min;
             using var st = await s.SynthesizeTextToStreamAsync(t.Pre(300)); var mem = new MemoryStream(); await st.AsStreamForRead().CopyToAsync(mem); mem.Position = 0; if (me != turn) return; var r = new WaveFileReader(mem); player = new WaveOutEvent { DesiredLatency = 120 }; player.Init(r); Ear.Shared.Deaf(r.TotalTime.TotalSeconds + .35); player.Play();
         } catch { try { using var old = new System.Speech.Synthesis.SpeechSynthesizer(); old.SetOutputToDefaultAudioDevice(); Ear.Shared.Deaf(1.5); await Task.Run(() => old.Speak(t.Pre(300))); } catch { } } finally { one.Release(); }
@@ -90,5 +90,12 @@ public static class Voice {
     /// Also what it is only about to say.
     public static void Hush() { turn++; try { if (!Speaking) return; player!.Stop(); Ear.Shared.Hear(); } catch { } }
     /// A small sound that Windows already has.
-    public static void Chime(bool question = false) { try { (question ? System.Media.SystemSounds.Exclamation : System.Media.SystemSounds.Asterisk).Play(); } catch { } }
+    /// A test makes no sound at all: it may run at night.
+    internal static bool Mute =>
+#if DEBUG
+        Environment.GetEnvironmentVariable("BLINKLINE_TEST") is { Length: > 0 };
+#else
+        false;
+#endif
+    public static void Chime(bool question = false) { if (Mute) return; try { (question ? System.Media.SystemSounds.Exclamation : System.Media.SystemSounds.Asterisk).Play(); } catch { } }
 }

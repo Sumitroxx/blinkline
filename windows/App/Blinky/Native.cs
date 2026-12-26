@@ -2,11 +2,6 @@
 using System.Diagnostics; using System.Runtime.InteropServices; using System.Text;
 namespace Blinkline;
 
-public readonly record struct Box(double X, double Y, double W, double H) {
-    public double Right => X + W; public double Bottom => Y + H; public double MidX => X + W / 2; public double MidY => Y + H / 2;
-    public bool Has(double x, double y) => x >= X && x < Right && y >= Y && y < Bottom;
-    public bool Meets(Box o) => X < o.Right && o.X < Right && Y < o.Bottom && o.Y < Bottom;
-}
 public static unsafe class Native {
     [StructLayout(LayoutKind.Sequential)] public struct RECT { public int L, T, R, B; public readonly Box Box => new(L, T, R - L, B - T); }
     [StructLayout(LayoutKind.Sequential)] public struct POINT { public int X, Y; }
@@ -39,6 +34,7 @@ public static unsafe class Native {
     [DllImport("user32")] public static extern bool SetWindowPos(nint h, nint after, int x, int y, int w, int t, uint f);
     [DllImport("user32", CharSet = CharSet.Unicode)] public static extern bool PostMessageW(nint h, uint m, nint w, nint l);
     [DllImport("user32", CharSet = CharSet.Unicode)] public static extern nint FindWindowW(string? c, string? t);
+    [DllImport("user32", CharSet = CharSet.Unicode)] public static extern nint FindWindowExW(nint h, nint after, string? c, string? t);
     [DllImport("user32")] public static extern bool GetCursorPos(out POINT p);
     [DllImport("user32")] public static extern bool SetWindowDisplayAffinity(nint h, uint a);
     [DllImport("user32")] public static extern uint GetClipboardSequenceNumber();
@@ -58,6 +54,10 @@ public static unsafe class Native {
     [DllImport("kernel32")] static extern bool CloseHandle(nint h);
     [DllImport("advapi32")] static extern bool OpenProcessToken(nint p, uint a, out nint t);
     [DllImport("advapi32")] static extern bool GetTokenInformation(nint t, int c, void* v, int n, out int got);
+
+    [DllImport("kernel32", CharSet = CharSet.Unicode)] static extern uint QueryDosDeviceW(string drive, StringBuilder s, int n);
+    /// The same path on the disk it really lies on. The letter of a drive may only stand for a folder, see subst.
+    public static string Stands(string path) { if (path.Length < 2 || path[1] != ':') return path; var s = new StringBuilder(1024); return QueryDosDeviceW(path[..2], s, 1024) > 0 && s.ToString() is var to && to.StartsWith(@"\??\") ? to[4..].TrimEnd('\\') + path[2..] : path; }
 
     public static string Title(nint h) { var s = new StringBuilder(512); GetWindowTextW(h, s, 512); return Text.Tidy(s.ToString()); }
     public static string Class(nint h) { var s = new StringBuilder(256); GetClassNameW(h, s, 256); return s.ToString(); }
@@ -85,7 +85,8 @@ public static unsafe class Native {
 
     // MARK: mouse and keys. Everything sent carries a mark, so the app knows its own input from yours.
     public const nint Mark = 0x424C4B;
-    static void Send(params ReadOnlySpan<INPUT> l) { fixed (INPUT* p = l) SendInput((uint)l.Length, p, sizeof(INPUT)); }
+    /// When the app itself last clicked, typed or scrolled. Moving the pointer alone doesn't count.
+    public static long Acted; static void Send(params ReadOnlySpan<INPUT> l) { if (l.Length > 0 && (l[0].type != 0 || (l[0].u.m.flags & 1) == 0)) Interlocked.Exchange(ref Acted, Environment.TickCount64); fixed (INPUT* p = l) SendInput((uint)l.Length, p, sizeof(INPUT)); }
     static INPUT Mouse(uint f, int x = 0, int y = 0, int d = 0) => new() { type = 0, u = new() { m = new() { dx = x, dy = y, data = (uint)d, flags = f, extra = Mark } } };
     public static void Move(double x, double y) { var d = Desktop; Send(Mouse(0x0001 | 0x8000 | 0x4000, (int)Math.Round((x - d.X) * 65535 / Math.Max(1, d.W - 1)), (int)Math.Round((y - d.Y) * 65535 / Math.Max(1, d.H - 1)))); }
     public static void Button(bool down, bool right = false) { if (GetSystemMetrics(23) != 0) right = !right; Send(Mouse(right ? down ? 8u : 16u : down ? 2u : 4u)); }          // also when left and right are swapped
@@ -96,7 +97,13 @@ public static unsafe class Native {
     /// The text field of Windows itself that has the cursor, such as the one in Notepad. Only fields for more than one line, not for passwords, and only where writing is allowed.
     static nint Paper(nint front) { var g = new GUI { size = sizeof(GUI) }; if (!GetGUIThreadInfo(GetWindowThreadProcessId(front, out _), ref g) || g.focus == 0 || !Rx.Hit(@"^(edit|richedit\w*)$", Class(g.focus))) return 0; long s = GetLong(g.focus, -16); return (s & 4) != 0 && (s & 0x820) == 0 ? g.focus : 0; }
     /// Puts a text where the cursor is, in one piece that ctrl+z takes back. Letters that come one by one get mixed up there when the app is slow: "the" becomes "ttt". False: this is no such field.
-    public static bool Put(nint front, string text) { var h = Paper(front); if (h == 0) return false; Tell(h, 0xE, 0, 0, 2, 2000, out var was); if (SendMessageTimeoutW(h, 0xC2, 1, text.Replace("\n", "\r\n"), 2, 5000, out _) == 0) return false; Tell(h, 0xB7, 0, 0, 2, 1000, out _); Tell(h, 0xE, 0, 0, 2, 2000, out var now); return now != was; }
+    public static bool Put(nint front, string text) {
+        var h = Paper(front); if (h == 0) return false; Interlocked.Exchange(ref Acted, Environment.TickCount64); Tell(h, 0xE, 0, 0, 2, 2000, out var was); var (a, b) = Marked(h); if (SendMessageTimeoutW(h, 0xC2, 1, text.Replace("\n", "\r\n"), 2, 5000, out _) == 0) return false;
+        Tell(h, 0xB7, 0, 0, 2, 1000, out _); Tell(h, 0xE, 0, 0, 2, 2000, out var now); var (c, d) = Marked(h); return now != was || a != b && c == d;          // Monday became Sunday: just as long as before, but what was marked is written over. Typed once more it would stand there twice
+    }
+    [DllImport("user32", EntryPoint = "SendMessageTimeoutW")] static extern nint Tell(nint h, uint m, out int a, out int b, uint how, uint most, out nint r);
+    /// From where to where the text of such a field is marked. Both the same: nothing is, and there is the cursor.
+    static (int from, int to) Marked(nint h) => Tell(h, 0xB0, out int a, out int b, 2, 2000, out _) == 0 ? (0, 0) : (a, b);
     /// Marks everything in such a field.
     public static bool All(nint front) { var h = Paper(front); return h != 0 && Tell(h, 0xB1, 0, -1, 2, 2000, out _) != 0; }
     public static void Unicode(char c) => Send(Key(0, c, 4), Key(0, c, 4 | 2));
@@ -147,7 +154,7 @@ public sealed unsafe class Senses {
     internal void Test(bool escape) { if (escape) Escape?.Invoke(); else Touched(); }
 #endif
     /// What made it think that you used the PC. For tests, never which key.
-    internal string Seen = "";
+    internal string Seen = ""; [System.Diagnostics.Conditional("DEBUG")] void Saw(string s) => Seen = s;
     void Touched() => Interlocked.Exchange(ref userAt, Environment.TickCount64);
     static bool Up(int k) => (Native.GetAsyncKeyState(k) & 0x8000) == 0;
     /// Windows doesn't show it when a key is let go over the lock screen or in front of a program that runs as administrator. It would count as held for ever, and the microphone would stay open.
@@ -161,11 +168,11 @@ public sealed unsafe class Senses {
                     if (!own && (k.flags & 0x10) == 0) {
                         if (k.vk == TalkKey) { if (down && !talk) { talk = clean = true; Later(TalkDown); } else if (!down && talk) { talk = false; if (TalkKey == 165) { Native.Down(0xE8, true); Native.Down(0xE8, false); } var ok = clean; Later(() => TalkUp?.Invoke(ok)); } }          // the silent key in between keeps Alt alone from opening the menu bar
                         else if (k.vk == FlowKey && FlowKey != 0) { if (down && !flow) { flow = pure = true; clean = false; Later(FlowDown); } else if (!down && flow) { flow = false; var ok = pure; Later(() => FlowUp?.Invoke(ok)); } }
-                        else { if (down) { clean = pure = false; if (k.vk == 27 && OwnEscape && Up(16)) { Later(Escape); return 1; } } Seen = $"a key, flags {k.flags}"; Touched(); } } }
+                        else { if (down) { clean = pure = false; if (k.vk == 27 && OwnEscape && Up(16)) { Later(Escape); return 1; } } Saw("a key"); Touched(); } } }
                 return CallNextHookEx(0, c, w, l);
             };
             mouse = (c, w, l) => {
-                if (c >= 0) { ref var m = ref *(MS*)l; if (m.extra != Native.Mark && (m.flags & 1) == 0) { if (w == 0x201) Holding = true; if (w == 0x202) Holding = false; if (w != 0x200 || Math.Abs(m.p.X - last.X) + Math.Abs(m.p.Y - last.Y) > 2) { Seen = $"mouse {w:x} from {last.X},{last.Y} to {m.p.X},{m.p.Y} flags {m.flags} extra {m.extra}"; Touched(); } last = m.p; if (w is 0x200 or 0x201) { int x = m.p.X, y = m.p.Y; var b = w == 0x201; Pointer?.Invoke(x, y, b); } } }
+                if (c >= 0) { ref var m = ref *(MS*)l; if (m.extra != Native.Mark && (m.flags & 1) == 0) { if (w == 0x201) Holding = true; if (w == 0x202) Holding = false; if (w != 0x200 || Math.Abs(m.p.X - last.X) + Math.Abs(m.p.Y - last.Y) > 2) { Saw($"mouse {w:x}, {Math.Abs(m.p.X - last.X) + Math.Abs(m.p.Y - last.Y)} dots"); Touched(); } last = m.p; if (w is 0x200 or 0x201) { int x = m.p.X, y = m.p.Y; var b = w == 0x201; Pointer?.Invoke(x, y, b); } } }
                 return CallNextHookEx(0, c, w, l);
             };
             var mod = GetModuleHandleW(null); SetWindowsHookExW(13, keys, mod, 0); SetWindowsHookExW(14, mouse, mod, 0); while (GetMessageW(out _, 0, 0, 0) > 0) { }

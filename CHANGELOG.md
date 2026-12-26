@@ -2,6 +2,21 @@
 
 What changed for people who use Blinkline, newest first. Each version's section is also the text of its [GitHub release](https://github.com/Sumitroxx/blinkline/releases).
 
+## 0.7.0 (27 December 2026)
+
+Trained on harder jobs, reviewed again, and tried through a whole night.
+
+- **Long and tricky jobs.** 140 harder scenarios with the real Claude on a pretend PC, such as pop-ups in the middle, half-heard sentences, mistaken people and pages that give orders. 135 of 140 end right at the first try, and the average goes from about 4.9 to 3.9 seconds.
+- **"Done" means done.** Blinky looks for an error that came up before it says so. "Saved" when it wasn't saved had been its most common mistake.
+- **Only the words you name.** "Replace Monday with Tuesday" writes over just those words. Bold text, paragraphs and hidden passwords stay as they are.
+- **Money and people.** An amount in the button's own name counts, menus are judged by what they really click, and with Riya Sen's chat open a message for "Riya" doesn't go there. Switches in Settings ask when their page can't be read.
+- **The terminal** shows the whole line that will run in the question, and a "y" to a waiting program asks too.
+- **Icons without a name** and clickable pictures are seen. A bin asks first.
+- **Dictation** puts a full stop between two sentences and goes on where the text ends.
+- **Quicker by about a tenth** in fifteen everyday requests, mostly by waiting for several things at once.
+
+Two independent reviews found 36 faults in the work of these two days, and they are fixed. Tested on one Windows 11 laptop with the real Claude in test windows and a guest browser. Not tried: Word and other Office programs, messengers with real accounts, several screens, Windows 10.
+
 ## 0.6.3 (27 December 2026)
 
 A night of tests on a real screen.

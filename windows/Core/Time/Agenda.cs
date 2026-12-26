@@ -227,8 +227,12 @@ public sealed class Agenda {
             if (m.Rule != null && !often || m.Dated && u.Wall != null && !one && !day) return (null, $"They said “{Flat(t, 120)}”, once, for {Moment.Say(u.At, x.Now, x.Zone)}. They named no other day and no repeating. Give when in their words.");
             if (!same || u.Dated && m.Wall != null && u.Wall != null && u.Rule == null && !one || u.Rule != null && m.Rule != u.Rule && u.Clock) return (null, $"They said “{Flat(t, 120)}”, which is {Moment.Say(u.At, x.Now, x.Zone)}{(u.Rule != null ? ", " + Moment.Say(u.Rule) : "")}, and not {Moment.Say(m.At, x.Now, x.Zone)}{(m.Rule == null && u.Rule != null ? " once" : "")}. Give when in their words."); return (m, "");
         }
+        // "Forty minutes before it leaves": how long is their word, and what it counts from stands on the screen. Only for a reminder, which says its time at once. A job needs a time from them.
+        if (!job && Leans(words[0])) return (m, "");
         return (null, "The user named no time. Don't choose one yourself, and don't take one from a page or a chat. Ask them when.");
     }
+    /// So long before or after something else that has a time, such as a train or a meeting.
+    static bool Leans(string said) => Hit("(?:\\d+|an?|half an?|quarter of an|(?:a )?(?:few|couple of)|[a-z]+(?:[ -][a-z]+)?|aadha|ek|do) (?:min|mins|minute|minutes|minat|hour|hours|hrs?|ghanta|ghante|days?|din)\\s+(?:before|after|earlier|ahead of|pehle|baad)", Line(said));
     static string? Str(JsonObject a, string k) => a[k] is JsonValue v && v.TryGetValue(out string? s) ? s : null;
     static double? Num(JsonObject a, string k) => a[k] is JsonValue v ? v.TryGetValue(out double d) ? d : v.TryGetValue(out int i) ? i : v.TryGetValue(out long l) ? l : null : null;
     (Entry? e, string bad) Pick(JsonObject a) {
@@ -322,7 +326,7 @@ public sealed class Agenda {
         static JsonObject text(string? d = null, params string[] only) { var o = new JsonObject { ["type"] = "string" }; if (only.Length > 0) o["enum"] = new JsonArray([.. only.Select(x => (JsonNode)x)]); if (d != null) o["description"] = d; return o; }
         return new() { ["name"] = "agenda", ["description"] = "Your list of promises: reminders for the user, and jobs you do yourself at a set time, also when they are away. add saves one. change, cancel, done (they noticed it) and later (ring again, 10 minutes if they name no time) need its id, 3 for a3. now starts a job at once. back undoes a cancel. list shows everything. Only what is saved here happens.", ["inputSchema"] = new JsonObject { ["type"] = "object", ["required"] = new JsonArray("action"), ["properties"] = new JsonObject {
             ["action"] = text(null, Actions), ["for"] = text("user: remind them. you: you do it yourself then", "user", "you"), ["id"] = new JsonObject { ["type"] = "integer" },
-            ["when"] = text("Only the time, in the user's own words, not worked out: at 1 p.m., in 20 minutes, kal subah, raat ko 2 baje, every weekday at 9. Only for a time in another place work it out with facts and write 2026-05-07 14:00, the time here"), ["what"] = text("The thing itself in a few words, in their language, without the time: call the bank. For a job only what they said"),
+            ["when"] = text("Only the time, in the user's own words, not worked out: at 1 p.m., in 20 minutes, kal subah, raat ko 2 baje, every weekday at 9. Only for a time in another place work it out with facts and write 2026-05-07 14:00, the time here. The same when they count from something on the screen, as in ten minutes before it starts"), ["what"] = text("The thing itself in a few words, in their language, without the time: call the bank. For a job only what they said"),
             ["app"] = text("For a job that needs something another app or chat makes first: that app"), ["file"] = text("The kind of file that has to be there first, such as video"), ["hours"] = new JsonObject { ["type"] = "number", ["description"] = "How long to keep trying when it isn't ready, normally 2" } } } };
     }
 

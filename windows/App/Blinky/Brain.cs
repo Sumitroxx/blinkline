@@ -4,7 +4,9 @@ namespace Blinkline;
 
 public sealed class Brain(string rules, JsonArray tools, Func<string, JsonObject, Task<JsonArray>> tool, Action<string> words, Action<string> note) {
     Process? proc; string model = ""; readonly SemaphoreSlim pen = new(1, 1); TaskCompletionSource<(string, bool)>? done; int skip, turn, mine; long sign, sent; double spent; string text = ""; DateTime shown;
-    public bool Running => proc is { HasExited: false }; public bool Blank { get; private set; } = true; public bool Tired { get; private set; } public int Count { get; private set; }
+    public bool Running => proc is { HasExited: false }; public bool Blank { get; private set; } = true;
+    /// Has anything of the answer come yet?
+    public bool Begun => began != 0; public bool Tired { get; private set; } public int Count { get; private set; }
     public Action<double, double, double>? Used; public Action<JsonObject>? Limits;          // input tokens, output tokens and cost of a request
     /// The steps that are complete so far in a plan that is still being written, so the first one needn't wait for the last.
     public Action<List<JsonObject>>? Part; readonly MemoryStream plan = new(); bool first; int block = -1, given; double began, stepped; long letters;
@@ -69,7 +71,7 @@ public sealed class Brain(string rules, JsonArray tools, Func<string, JsonObject
             case "tools/list": Rpc(new() { ["tools"] = tools.DeepClone() }); break;
             case "tools/call":
                 if (skip > 0 || done == null) { Rpc(new() { ["content"] = Say("Stopped by the user."), ["isError"] = true }); break; } Timed(); var p = proc; Interlocked.Increment(ref mine); JsonArray a;
-                try { a = await tool((string?)m["params"]?["name"] ?? "", m["params"]?["arguments"] as JsonObject ?? []); } catch (Exception e) { note("a step broke: " + e.GetType().Name + " " + e.Message); a = Say("That step broke inside the app, so it may not have happened. Look before you go on."); } Drive.Told((string?)m["params"]?["name"] ?? "", m["params"]?["arguments"]?.ToJsonString() ?? "", (string?)a.FirstOrDefault()?["text"] ?? "");
+                try { a = await tool((string?)m["params"]?["name"] ?? "", m["params"]?["arguments"] as JsonObject ?? []); } catch (Exception e) { note("a step broke: " + e.GetType().Name); a = Say("That step broke inside the app, so it may not have happened. Look before you go on."); }
                 if (proc == p) { Interlocked.Decrement(ref mine); Interlocked.Exchange(ref sign, Environment.TickCount64); Rpc(new() { ["content"] = a }); } break;
             default: Rpc([]); break;
         }

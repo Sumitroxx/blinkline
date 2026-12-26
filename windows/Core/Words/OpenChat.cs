@@ -31,9 +31,12 @@ public static class OpenChat {
     public static string Sign(IReadOnlyList<Bit> l) => string.Join("|", Heads(l));
     /// Is the chat open that was clicked? Null: nobody can tell. clicked: the name of the row. was: the headlines before the click.
     public static bool? Opened(string clicked, string was, IReadOnlyList<Bit> l, string title = "") {
-        var who = Who(clicked); if (Text.Plain(who).Length < 2 || Box(l) is not { } box) return null; bool says(string s) => (" " + Text.Plain(s) + " ").Contains(" " + Text.Plain(who.TrimEnd('…')) + " ");
+        var who = Who(clicked); if (Text.Plain(who).Length < 2 || Box(l) is not { } box) return null;
+        // Riya was clicked, and the chat with Riya Sen is open. Both stand in the list, so they are two people, although one name is in the other.
+        if (!who.EndsWith('…') && !who.EndsWith("...") && Name(l) is { } open && Same(open) != Same(who) && People(l).Select(Same).ToHashSet() is var both && both.Contains(Same(open)) && both.Contains(Same(who))) return false; bool says(string s) => (" " + Text.Plain(s) + " ").Contains(" " + Text.Plain(who.TrimEnd('…')) + " ");
         if (l.Any(b => b.Y < 16 && b.Left > box.Left - 4 && !b.Role.StartsWith("text") && says(b.Name)) || says(box.Name) || says(title)) return true; if (Name(l) != null) return false; var now = Sign(l); return now.Length > 0 && now == was ? false : null;
     }
+    public const string Unsure = "Nobody can tell from here whose chat is open now, so nothing was sent yet. Look at it, and send it if it is the right one.";
     /// The same, for the sentence that stops a plan: whose chat is open instead. Null: all is well, or nobody knows.
     public static string? Other(string clicked, string was, IReadOnlyList<Bit> l, string title = "") => Opened(clicked, was, l, title) == false ? Name(l) ?? Heads(l)[0] : null;
 }

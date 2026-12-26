@@ -15,9 +15,11 @@ public static class FileRules {
     static string End(string path) { var n = Base(path).TrimEnd('.', ' '); int i = n.LastIndexOf('.'); return i < 0 ? "" : n[(i + 1)..].ToLowerInvariant(); }
     /// The usual folder that is meant, or "home", or nil. Ask Windows where it is, because OneDrive may have moved it.
     public static string? Folder(string n) {
-        var q = n.ToLowerInvariant().Bare(); if (q == "") return null; if (q.StartsWith("movie")) return "Videos";
-        return ((string[])["Downloads", "Desktop", "Documents", "Pictures", "Videos", "Music"]).FirstOrDefault(f => f.ToLowerInvariant() is var l && (l.StartsWith(q) || q.StartsWith(l[..^1]))) ?? (q is "home" or "user folder" ? "home" : null);
+        var q = n.ToLowerInvariant().Bare(); if (q == "") return null; if (Letters.Full("(?:my |the )?(.+?)(?: folder)?", q) is { } m && m[1] != "user") q = m[1]; if (q is "movie" or "movies") return "Videos";          // "Music lessons" and "Document scans" are folders of your own
+        return ((string[])["Downloads", "Desktop", "Documents", "Pictures", "Videos", "Music"]).FirstOrDefault(f => f.ToLowerInvariant().StartsWith(q) || q == f.ToLowerInvariant() + "s") ?? (q is "home" or "user folder" ? "home" : null);
     }
+    /// The number in the list, when something is to go into a folder that stands there: "f3", "3" or "folder f3". Null: it is a name. "Trip 5" has nothing to do with f5.
+    public static int? Number(string to) => Letters.Full(@"(?:(?:the )?folder )?f ?(\d{1,8})|(\d{1,8})", to.Trim()) is { } m ? int.Parse(m[1] + m[2]) : null;
 
     // MARK: the search index
 
@@ -51,6 +53,15 @@ public static class FileRules {
     /// Endings of keys, sign-ins and stores of passwords.
     static readonly HashSet<string> closed = [.. "kdbx kdb kdbx~ pem p12 pfx ppk pvk jks keystore bks gpg pgp asc ovpn rdp agilekeychain opvault 1pux psafe3 wallet dit".Split(' ')];
     static readonly HashSet<string> shut = ["appdata", "application data", "local settings", "cookies", "node_modules", "user data", "login data", "login data for account", "web data", "key3.db", "key4.db", "logins.json", "cookies.sqlite", "wallet.dat", "$recycle.bin", "system volume information", "windowsapps"];
+    /// Which folder is meant by its name. next: one with that name lies right next to the file, or was made or named in this same request, and that settles it. all: every one that was found. Of several nobody can tell, so nothing is moved.
+    public static (string? Path, string Bad) Meant(string to, string? next, IEnumerable<string> all, string home) {
+        if (next != null) return (next, ""); var l = all.Distinct(StringComparer.OrdinalIgnoreCase).ToList(); if (l.Count == 1) return (l[0], ""); if (l.Count == 0) return (null, $"I don't know the folder “{to}”. Find it first, then give its number.");
+        string at(string p) { var r = home.TrimEnd('\\') + "\\"; return p.StartsWith(r, StringComparison.OrdinalIgnoreCase) ? p[r.Length..] : p; } return (null, $"There are {l.Count} folders called “{to.Trim()}”: {string.Join(", ", l.Take(6).Select(at))}{(l.Count > 6 ? " and more" : "")}. Nothing was moved. If it isn't clear which one they mean, ask. Then give it as to, just as it stands here.");
+    }
+    /// The folders that were on the screen in the last half hour, each with the time when it was last seen there.
+    public static IEnumerable<string> Lately(IEnumerable<KeyValuePair<string, DateTime>> opened, DateTime now) => opened.Where(x => now - x.Value < TimeSpan.FromMinutes(30)).Select(x => x.Key);
+    /// Hidden places, keys and sign-ins. part: the name of a folder, or of the file itself.
+    static bool Private(string part, bool file = false) => part.ToLowerInvariant() is var l && (l.StartsWith('.') || l == "_netrc" || l.StartsWith("ntuser.") || shut.Contains(l) || closed.Contains(End(l)) || l.Has(@"^id_(rsa|dsa|ecdsa|ed25519)|(^|[^a-z])credentials?([^a-z]|$)") || !file && l.EndsWith(".key"));
     /// The parts of a full path. Nil for one that leads somewhere else than it says: "..", "file.txt:hidden", or short names like APPDAT~1.
     static string[]? Segments(string p) {
         var s = p.Replace('/', '\\'); if (s.StartsWith(@"\\?\") || s.StartsWith(@"\\.\")) return null; var l = s.Split('\\'); int first = s.StartsWith(@"\\") ? 2 : 1;
@@ -58,8 +69,15 @@ public static class FileRules {
     }
     /// A folder that you opened yourself in File Explorer, also on another disk. Never the ones of Windows and of programs, and not the whole system disk.
     public static bool Opened(string path, string system) {
-        var p = path.Replace('/', '\\').TrimEnd('\\').ToLowerInvariant(); var d = system.TrimEnd('\\').ToLowerInvariant(); if (!p.Has(@"^[a-z]:(\\|$)") || p.Contains("..") || p == d) return false;
-        return !(p + "\\").Has(@"^[a-z]:\\(windows|program files( \(x86\))?|programdata|perflogs|recovery|boot|efi|msocache|\$[^\\]*|system volume information|users(\\(public|default|all users))?)\\($|.*)") || p.Has(@"^[a-z]:\\users\\(?!public|default|all users)[^\\]+\\.+");
+        var p = path.Replace('/', '\\').TrimEnd('\\').ToLowerInvariant(); var d = system.TrimEnd('\\').ToLowerInvariant(); if (!p.Has(@"^[a-z]:(\\|$)") || p == d || Segments(p) is not { } l || l.Skip(1).Any(x => Private(x))) return false;
+        return !(p + "\\").Has(@"^[a-z]:\\(windows(\.old)?|program files( \(x86\))?|programdata|perflogs|recovery|boot|efi|msocache|\$[^\\]*|system volume information|users(\\(public|default|all users))?)\\($|.*)") || p.Has(@"^[a-z]:\\users\\(?!public|default|all users)[^\\]+\\.+");
+    }
+    /// Yours, or in a folder that you opened. A whole disk may be open, and what Windows and programs have on it is still theirs, so there every single path has to be one that you could have opened.
+    public static bool Reached(string path, string home, IEnumerable<string> places, IEnumerable<string> opened, string system) => Mine(path, home, places) || Mine(path, home, opened) && Opened(path, system);
+    /// The folder that a window of File Explorer shows. It may have several tabs, and only its title tells which one is in front: "Trip and 2 more tabs - File Explorer". Null: nobody can tell for certain.
+    public static string? Front(string title, IReadOnlyList<(string Name, string Path)> tabs) {
+        if (tabs.Count < 2) return tabs.Count == 0 ? null : tabs[0].Path; int fits((string Name, string Path) t) => ((string[])[t.Name, t.Path, Base(t.Path.TrimEnd('\\'))]).Where(n => n.Length > 0 && title.StartsWith(n, StringComparison.OrdinalIgnoreCase) && (title.Length == n.Length || !Letters.Part(title[n.Length]))).Select(n => n.Length).DefaultIfEmpty(0).Max();
+        int best = tabs.Max(fits); return best > 0 && tabs.Where(t => fits(t) == best).Select(t => t.Path).Distinct(StringComparer.OrdinalIgnoreCase).ToList() is [var one] ? one : null;
     }
     /// Your own files only. home: your user folder. clouds: folders of Google Drive, Dropbox and the like, when they are somewhere else.
     /// presentation: is a file that ends in .key really one? Keynote files and private keys both end like that. See Keynote.
@@ -67,7 +85,7 @@ public static class FileRules {
         if (Segments(path) is not { } p) return false; string[]? r = null;
         foreach (var root in (clouds ?? []).Prepend(home)) { if (root.Trim('/', '\\', ' ') == "") continue; var h = root.Replace('/', '\\').TrimEnd('\\').Split('\\'); if (p.Length > h.Length && p.Take(h.Length).SequenceEqual(h, StringComparer.OrdinalIgnoreCase)) { r = p[h.Length..]; break; } }
         if (r == null) return false;
-        for (int i = 0; i < r.Length; i++) { var l = r[i].ToLowerInvariant(); if (l.StartsWith('.') || l == "_netrc" || l.StartsWith("ntuser.") || shut.Contains(l) || closed.Contains(End(l)) || l.Has(@"^id_(rsa|dsa|ecdsa|ed25519)|(^|[^a-z])credentials?([^a-z]|$)") || i < r.Length - 1 && l.EndsWith(".key")) return false; }
+        for (int i = 0; i < r.Length; i++) if (Private(r[i], i == r.Length - 1)) return false;
         return End(path) != "key" || presentation?.Invoke(path) == true;
     }
     /// A Keynote file is a zip, so its first two letters tell it from a private key. start: the first bytes of the file.

@@ -162,6 +162,19 @@ public static class Shell {
         return Sure.Hit(Win, p) || Sure.Hit("^[^>%$❯➜✗λ]{0,120}[%$❯λ]$|^➜ +\\S+( git:\\(\\S+\\))?( ✗)?$|^[^>%$❯➜✗λ]{0,120}✗$", p)
             || Sign(p) is { } s && signs?.Contains(s) == true && !Hit("[;|&]|\\b(sudo|rm|quote|dquote|pipe|heredoc|cmdsubst)\\b" + "|\\b(del|erase|rd|ri|remove-item|format|iex|reg)\\b|>.*>", p);
     }
+    /// The whole line that runs with the next Return, for the question: also what stood there before Blinky typed something, and what the arrow keys have brought back. tail: the end of the terminal. typed: what Blinky typed there, with marks such as ⟨up⟩ for keys.
+    /// At a clean prompt that is just what was typed. Otherwise the prompt is shown too, because where it ends nobody can tell for certain.
+    public static string Line(string? tail, string typed) {
+        if (string.IsNullOrWhiteSpace(tail)) return typed; bool keys = typed.Contains('⟨'); if (!keys && Ready(tail, typed) || Waits(tail)) return typed;
+        if (!keys && typed.Trim() != "") return Before(tail, typed) is { } p ? (p + " " + typed).TrimEnd() + (typed.EndsWith(' ') ? " " : "") : typed;          // no such line at the end: it stands somewhere else, as in the box of an assistant
+        // A long one goes over several lines, so it begins at the last prompt.
+        var l = tail.Split('\n').Select(x => x.Replace('\u00a0', ' ').Trim(' ', '\t', '\r')).Where(x => x != "").TakeLast(8).ToList(); int i = l.FindLastIndex(x => Hit(Env + @"(PS( ([a-z]:\\|~)[^>]*)?|[a-z]:\\[^>]*)>|^[^>%$❯➜✗λ#]{0,120}[%$❯λ#]( |$)", x)); return string.Join("\n", i < 0 ? l[^1..] : l[i..]);
+    }
+    /// Does a program wait there for one key: a menu with numbers, or yes and no? Then a letter alone is the answer, and no Return comes after it. Not when the prompt is back below it.
+    public static bool Waits(string? tail) {
+        if (Ready(tail, "")) return false; var l = (tail ?? "").Split('\n').Select(x => x.Replace('\u00a0', ' ').Trim([.. " │┃|╭╮╰╯─━╌", '\t', '\r'])).Where(x => x != "").TakeLast(14).ToArray();
+        return l.Any(x => Hit(@"^[❯›>] ?\d{1,2}[.)] ?\S", x)) || l.TakeLast(4).Any(x => Hit(@"[\[(] ?(y(es)?|no?)\b[^\])]{0,24}[/|,][^\])]{0,24}[\])]|\[y\] ?yes\b|\b(press|hit) (any|a|the|enter|y)\b|\b(proceed|continue|sure|overwrite|replace|delete|remove|install|allow|approve|trust|run)\b[^?]{0,80}\?\W*$", x));
+    }
     /// Does cmd.exe wait there? See Safe.
     public static bool Cmd(string? tail, string typed) => Before(tail, typed) is { } p && Hit(Env + @"[a-z]:\\[^>]*>$", p);
     /// The mark at the end of a prompt. Letters and digits are none, "#" is the administrator's, and ">" alone also stands before a line that goes on.

@@ -20,7 +20,7 @@ public sealed class Watch {
             Thread.Sleep(1000); n++; try {
                 var now = Desk.All(); var hs = now.Select(w => w.H).ToHashSet(); if (known.Count > 0 && DateTime.Now - mine > TimeSpan.FromSeconds(4) && !Senses.Shared.Yours) foreach (var w in now) if (!known.Contains(w.H) && Guard.Enter(w.Program, w.Title) == Guard.Say.Fine) lock (gate) { events.Add((DateTime.Now, $"a window opened: {w.App} “{Secret.Hide(w.Title).Pre(60)}”")); if (events.Count > 5) events.RemoveAt(0); } known = hs;
                 List<Wait> l; lock (gate) l = [.. waits]; foreach (var w in l) if (n % (DateTimeOffset.Now - w.Begun > TimeSpan.FromMinutes(3) ? 5 : 2) == 0) Look(w);
-            } catch (Exception e) { Note?.Invoke("watching: " + e.Message); }
+            } catch (Exception e) { Note?.Invoke("watching: " + e.GetType().Name); }
         }
     }
     void End(Wait w, Why y) { lock (gate) if (!waits.Remove(w)) return; Over?.Invoke(w, y); }

@@ -12,6 +12,14 @@ static class Money {
     /// An amount with a currency, but not nothing: "₹0" stands on what is free.
     const string coin = "[₹$€£¥₩₽₺₫₱฿₪₦₴]|us\\$|rs\\.?|inr|usd|eur|gbp|chf|aed|sar|cad|aud|sgd|jpy|cny|zar|brl|btc|eth|usdt|rupees?|dollars?|euros?|francs?|dirhams?|रुपये|रुपए|रु\\.?", none = "0+(?:[.,]0+)?(?![\\d.,]*\\d)";
     public const string Sum = $"(?<![\\p{{L}}\\d])(?:{coin})\\s?(?!{none})\\d|(?<![\\d.,])(?!{none})\\d[\\d.,]*\\s?(?:{coin})(?![\\p{{L}}\\d])";
+    /// The amount in the name of the button itself: "Confirm ₹2,848", "Continue · $20", "Get for $5 a month". Without it nothing but the deed is left. A mug for ₹349 may be a button too, and so may "Under ₹500".
+    const string cash = $"(?:(?:{coin})\\s?\\d[\\d.,]*|(?<![\\d.,])\\d[\\d.,]*\\s?(?:{coin})(?![\\p{{L}}\\d]))(?:\\s?(?:/|per |an? )\\s?(?:mo|month|yr|year|week|day|night)(?![\\p{{L}}]))?|[^\\p{{L}}\\p{{M}}\\p{{Sc}}\\d,&+]+|\\b(?:for|with|at|of|only|just|total)\\b";
+    static readonly string Deed = $"^(?:yes,? )?(?:i )?(?:{firm}|{weak}|transfer|deposit|add|top ?up|tip|bid|give|get|start|join|unlock|upgrade|support){tail}(?:,? (?:and|&|\\+) (?:{firm}|{weak}|transfer|start|join))*$";
+    /// These move money whatever comes behind them: "Send ₹500 to Riya", "Reserve 2 nights · $300". On a link they may be the beginning of a title.
+    const string moves = "^(?:confirm|complete|finish|approve|authori[sz]e|order|book|reserve|renew|transfer|send|deposit|withdraw|donate|contribute|pledge|invest|swap|sell|tip|bid|top ?up|add|load|rent|hire)\\b",
+        lean = "\\b(?:under|below|above|over|up to|off|more|save[ds]?|discounts?|cashback|cart|bag|basket|shopping|results?|filters?|lists?|wish ?list|favou?rites|compare|history)\\b|\\bfrom (?:just |only )?[^\\p{L}\\s]{0,3}\\d|%";
+    /// name: with what stands in brackets, as in "Book 2 seats (₹540)".
+    public static bool Named(string name, string role) => role is "button" or "menu item" or "menu button" or "switch" or "slider" or "link" or "" && Like.Swap(name, "^[^\\p{L}\\p{M}\\p{N}\\p{Sc}]+", "").Trim() is var t && Hit(Sum, t) && (Hit(Deed, Like.Swap(t, cash, " ", true).Flat()) || role != "link" && Hit(moves, t) && !Hit(lean, t));
     /// What stands before or behind an amount that is about to be paid.
     const string owed = "(?:grand |order |cart |estimated |final |payment |booking )?total|sub ?total|amount|due|(?:you(?:.ll| will)?|to) (?:pay|send|transfer)|pay(?:able|ment|ing|s)?|transfer(?:ring|s)?|sending|charge[ds]?|fees?|debit(?:ed)?|withdraw(?:al|ing)?|deposit|donat(?:e|ion|ing)|top ?up|recharge|fare|your bid|recipient gets|billed|per (?:month|year|week)|a (?:month|year)|(?:/|per )(?:mo|month|yr|year)|gesamt|summe|betrag|montant|importe|राशि|कुल";
     /// These speak of paying also without an amount. In a line of a page, not in an essay.

@@ -37,7 +37,7 @@ public static class FocusTimer {
     public static void Check() {
         bool rested, own; lock (gate) { if (end is not { } e) return; if (e - DateTime.UtcNow > TimeSpan.FromMilliseconds(300)) { Arm(); return; } end = DateTime.UtcNow; rested = resting; own = alone; }
         Bank(); if (Cycle && !(rested && own)) Begin(rested ? Minutes : Math.Max(3, Minutes / 5), !rested, false); else { lock (gate) Clear(); Tell(); }
-        if (Prefs.Bool("sounds", true)) try { System.Media.SystemSounds.Asterisk.Play(); } catch { } try { Finished?.Invoke(rested); } catch { }
+        if (Prefs.Bool("sounds", true) && !Voice.Mute) try { System.Media.SystemSounds.Asterisk.Play(); } catch { } try { Finished?.Invoke(rested); } catch { }
     }
     static void Tell() => Kit.Ui(() => { foreach (Action f in Changed?.GetInvocationList() ?? []) try { f(); } catch { } try { BreakScreen.Update(); } catch { } });
 

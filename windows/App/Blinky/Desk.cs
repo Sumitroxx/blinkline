@@ -107,8 +107,9 @@ public static class Desk {
 
     // MARK: apps
     /// Everything in the Start menu: desktop programs and apps from the Store. Read once, then again when it is old.
-    static List<(string Name, string Target)> apps = []; static DateTime read; static readonly Lock gate = new();
-    public static List<(string Name, string Target)> Apps { get { lock (gate) { if (apps.Count == 0) Renew(); else if (DateTime.Now - read > TimeSpan.FromMinutes(5)) { read = DateTime.Now; Task.Run(() => { lock (gate) Renew(); }); } return apps; } } }
+    /// Reading it takes more than a second. So it is read at the start, see Helper.Start, and when it is renewed, the old one counts until the new one is there.
+    static volatile List<(string Name, string Target)> apps = []; static DateTime read; static readonly Lock gate = new();
+    public static List<(string Name, string Target)> Apps { get { if (apps.Count == 0) lock (gate) { if (apps.Count == 0) Renew(); } else if (DateTime.Now - read > TimeSpan.FromMinutes(5)) { read = DateTime.Now; Task.Run(() => { lock (gate) Renew(); }); } return apps; } }
     static void Renew() {
         List<(string, string)> l = []; HashSet<string> seen = [];
         try {          // the same list that the Start menu shows
@@ -120,10 +121,12 @@ public static class Desk {
     }
     /// Starts something the way a double click does. Only targets from the app list, web addresses and folders come here.
     public static string? Start(string target) { try { using var p = target.StartsWith("shell:") ? Process.Start(new ProcessStartInfo("explorer.exe", "\"" + target + "\"") { UseShellExecute = true }) : Process.Start(new ProcessStartInfo(target) { UseShellExecute = true }); return null; } catch (Exception e) { return e.Message; } }
+    /// The Settings app itself. The windows of apps from the Store all belong to one program, and only what lies in them tells whose they are, in every language.
+    static bool Settings(nint h) => h != 0 && Guard.Settings(Native.Program(Native.Pid(h)), Native.FindWindowExW(h, 0, "Windows.UI.Core.CoreWindow", null) is var c && c != 0 ? Native.Program(Native.Pid(c)) : "", Native.Title(h));
     /// Shows a page of Settings, see Reflex.Settings. When it is open already, Windows turns that same window to the page.
     public static string? Page(string uri) {
-        static bool front() => Native.Program(Native.Pid(Native.GetForegroundWindow())) is "systemsettings" or "applicationframehost"; if (Start(uri) is { } bad) return bad; for (int i = 0; i < 40; i++) { Thread.Sleep(100); if (front()) return null; }
-        return All().FirstOrDefault(w => w.Program is "systemsettings" || w.Program == "applicationframehost" && w.App == "Settings") is { } o && Native.Front(o.H) ? null : "Settings did not come to the front.";
+        static bool front() => Settings(Native.GetForegroundWindow()); if (Start(uri) is { } bad) return bad; for (int i = 0; i < 40; i++) { Thread.Sleep(100); if (front()) return null; }
+        return All().FirstOrDefault(w => Settings(w.H)) is { } o && Native.Front(o.H) ? null : "Settings did not come to the front.";
     }
     /// Opens an app, or brings it back when it is running already. Nil when it worked.
     public static string? Open(string name, string target) {

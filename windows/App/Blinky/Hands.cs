@@ -3,8 +3,8 @@
 using System.IO; using System.Drawing; using System.Drawing.Drawing2D; using System.Drawing.Imaging; using System.Runtime.InteropServices; using System.Text; using Interop.UIAutomationClient;
 namespace Blinkline;
 
-/// One control on screen, with the number the helper uses for it. A button that stays pressed, such as a switch or Bold, has "on" or "off" as its value. Away: it belongs to the page in front, but is scrolled out of sight.
-public record Thing(int N, IUIAutomationElement El, string Role, string Name, Box Frame, bool Secure, bool Selected = false, string Value = "", bool Away = false) { public bool Flips => Role is "button" or "menu item" && Value is "on" or "off" or "partly"; }
+/// One control on screen, with the number the helper uses for it. Hint: what an icon without a name is called in the code of its page, see Aim.Hint. Dull: an entry of a list or a table that does nothing when it is clicked, as far as the page tells. A button that stays pressed, such as a switch or Bold, has "on" or "off" as its value. Away: it belongs to the page in front, but is scrolled out of sight.
+public record Thing(int N, IUIAutomationElement El, string Role, string Name, Box Frame, bool Secure, bool Selected = false, string Value = "", bool Away = false, string Hint = "", bool Dull = false) { public bool Flips => Role is "button" or "menu item" && Value is "on" or "off" or "partly"; }
 /// Where the last look was. All of it changes at once, so nobody sees half of the old place and half of the new one.
 public record Where(nint H, uint Pid, string App, string Bundle, string Url, string Title, Box Window, bool Dialog);
 public record Spot(Thing? Thing, double X = 0, double Y = 0);
@@ -17,10 +17,12 @@ public sealed class Hands {
     Where here = new(0, 0, "", "", "", "", default, false); Dictionary<int, Thing> all = [], latest = []; (double scale, double x, double y)? photo; List<Box> veil = [];
     /// The plain words on the screen and where they stand, and the frame of the pop-up that is open. For Guard, which judges a button by what is around it.
     List<(string s, Box f)> words = []; Box pop;
-    readonly Dictionary<string, int> numbers = []; readonly HashSet<string> covered = []; Box sheet; int lastNumber; public int Round { get; private set; } public int Screen { get; private set; } public int Bare { get; private set; } public DateTime LookedAt { get; private set; }
+    readonly Dictionary<string, int> numbers = []; readonly HashSet<string> covered = []; Box sheet; int lastNumber; public int Round { get; private set; } public int Screen { get; private set; } public int Bare { get; private set; }
+    /// When the last look began. What was clicked while it was still reading may not be in it.
+    public DateTime LookedAt { get; private set; }
     Hands() {
         try { ui.ConnectionTimeout = 1500; ui.TransactionTimeout = 4000; } catch { }          // an app that hangs is not waited for
-        ask = ui.CreateCacheRequest(); foreach (var p in new[] { 30000, 30001, 30003, 30005, 30008, 30009, 30010, 30011, 30012, 30013, 30019, 30022, 30041, 30045, 30046, 30079, 30086, 30101, 30159 }) try { ask.AddProperty(p); } catch { }
+        ask = ui.CreateCacheRequest(); foreach (var p in new[] { 30000, 30001, 30003, 30005, 30008, 30009, 30010, 30011, 30012, 30013, 30019, 30022, 30040, 30041, 30045, 30046, 30079, 30086, 30101, 30159, 30028, 30031, 30036 }) try { ask.AddProperty(p); } catch { }
         brief = ui.CreateCacheRequest(); foreach (var p in new[] { 30001, 30003, 30005, 30019, 30022, 30045 }) try { brief.AddProperty(p); } catch { }
         try { shown = ui.CreateAndCondition(ui.ControlViewCondition, ui.CreatePropertyCondition(30022, false)); } catch (NotImplementedException) { shown = ui.ControlViewCondition; }          // Wine, for tests
         forms = shown; try { IUIAutomationCondition any = ui.CreatePropertyCondition(30022, false); foreach (var t in new[] { 50000, 50002, 50003, 50004, 50013 }) any = ui.CreateOrCondition(any, ui.CreatePropertyCondition(30003, t)); forms = ui.CreateAndCondition(ui.ControlViewCondition, any); } catch (NotImplementedException) { }          // and what can be filled in further down on a page
@@ -37,38 +39,43 @@ public sealed class Hands {
     public static bool Other(nint h, double most) { var t = Environment.TickCount64; while (Front == h) { if (Environment.TickCount64 - t > most * 1000) return false; Thread.Sleep(30); } return true; }
     /// The window that is in front, leaving out the app's own.
     public static nint Front { get { var h = Native.GetForegroundWindow(); return h != 0 && Native.Pid(h) != me ? h : Desk.All().FirstOrDefault(w => !w.Small)?.H ?? 0; } }
+    /// The highest number that was given to a control so far.
+    public int Newest => lastNumber;
+    /// What the front window said at the last look, for Snag.
+    public string Body { get; private set; } = "";
     /// Is it still the same window as at the last look?
     public bool Same { get { var w = At; return w.H != 0 && Front == w.H; } }
 
     // MARK: looking
-    static readonly Dictionary<int, string> kinds = new() { [50000] = "button", [50002] = "checkbox", [50003] = "menu button", [50004] = "text field", [50005] = "link", [50007] = "row", [50011] = "menu item", [50013] = "option", [50015] = "slider", [50016] = "text field", [50019] = "tab", [50024] = "row", [50029] = "row", [50031] = "menu button", [50035] = "button" };
+    static readonly IReadOnlyDictionary<int, string> kinds = Sight.Kinds;
     static string S(IUIAutomationElement e, int p, bool live = false) { try { return (live ? e.GetCurrentPropertyValueEx(p, 0) : e.GetCachedPropertyValueEx(p, 0)) as string ?? ""; } catch { return ""; } }
     static bool B(IUIAutomationElement e, int p, bool live = false) { try { return (live ? e.GetCurrentPropertyValueEx(p, 0) : e.GetCachedPropertyValueEx(p, 0)) is true; } catch { return false; } }
     static int I(IUIAutomationElement e, int p, bool live = false) { try { return (live ? e.GetCurrentPropertyValueEx(p, 0) : e.GetCachedPropertyValueEx(p, 0)) is int i ? i : 0; } catch { return 0; } }
     static double? D(IUIAutomationElement e, int p) { try { return e.GetCurrentPropertyValueEx(p, 1) is double d && double.IsFinite(d) ? d : null; } catch { return null; } }
-    static string Short(double d) => Math.Round(d, 2).ToString(System.Globalization.CultureInfo.InvariantCulture);
+    static string Short(double d) => Sight.Short(d);
     static Box R(IUIAutomationElement e, bool live = false) { try { var r = live ? e.CurrentBoundingRectangle : e.CachedBoundingRectangle; return new(r.left, r.top, r.right - r.left, r.bottom - r.top); } catch { return default; } }
     static string Id(IUIAutomationElement e) { try { if (e.GetRuntimeId() is int[] { Length: > 0 } a) return string.Join('.', a); } catch { } try { if (e.GetCachedPropertyValueEx(30000, 0) is int[] { Length: > 0 } c) return string.Join('.', c); } catch { } return ""; }
     /// Every control keeps the number it got first, and a number is never given to anything else. So a plan made a moment ago can't end up on a different button.
     int Number(string id) { if (id.Length == 0) return ++lastNumber; if (numbers.TryGetValue(id, out var n)) return n; if (numbers.Count > 60000) numbers.Clear(); return numbers[id] = ++lastNumber; }
-    static string One(string s) => Text.Ends(Text.Tidy(s)).Replace('\n', ' ');
+    static string One(string s) => Sight.One(s);
 
     /// The front window as text: what it is, its controls with a number each, and the words between them.
     public string Look() {
         lock (reading) {
-            var h = Front; if (h == 0) { lock (gate) { here = new(0, 0, "", "", "", "", default, false); latest = []; } return "No app is in front." + Desk.Report(); }
+            var begun = DateTime.Now; var h = Front; if (h == 0) { lock (gate) { here = new(0, 0, "", "", "", "", default, false); latest = []; } return "No app is in front." + Desk.Report(); }
             var pid = Native.Pid(h); var prog = Native.Behind(h); var app = Desk.AppName(pid, h); var title = Native.Title(h); var frame = Native.Frame(h);
-            void Closed() { lock (gate) { here = new(h, pid, app, prog, "", title, frame, false); latest = []; all = []; veil = []; words = []; pop = default; } LookedAt = DateTime.Now; Round++; }
+            void Closed() { lock (gate) { here = new(h, pid, app, prog, "", title, frame, false); latest = []; all = []; veil = []; words = []; pop = default; } LookedAt = begun; Round++; }
             if (Guard.Enter(prog, title) is Guard.Say.Never) { Closed(); return Guard.Asking(prog, title) ? "A question of Windows itself is in front, for example about a permission. Only the user can answer it. Do nothing. Tell them in a few words that Windows is asking something." : $"App in front: {app}. It holds passwords, so it is off limits and its contents are not shown."; }
-            if (Native.IsHungAppWindow(h)) { Closed(); return $"App in front: {app}\nIt isn't answering right now, so its window can't be read. It may be busy or have hung." + Desk.Report(); }
+            if (Native.IsHungAppWindow(h)) { Closed(); return $"App in front: {app}\nIt isn't answering right now, so its window can't be read. It may be busy or have hung. Wait 5 seconds, twice at most. If it is still like this, tell the user and stop there." + Desk.Report(); }
             string body = "", url = ""; bool dialog = false, paged = false; int n = 0; List<Box> hidden = []; Dictionary<int, Thing> found = []; List<(string l, Box f)> lines = [];
-            for (int go = 0; go < 7; go++) { (lines, url, dialog, n, found, hidden) = Read(h, prog, title, frame); lock (gate) paged = sheet.W > 0 && lines.Exists(l => sheet.Has(l.f.MidX, l.f.MidY)); if (Browser(prog) ? go > 4 || paged && n >= 4 : n >= 4 || go > 2) break; Thread.Sleep(250); }          // a page may still be loading, and browsers describe theirs only once somebody asks
+            for (int go = 0; go < 7; go++) { var s = Read(h, prog, title, frame); (lines, url, dialog, n, hidden) = (s.Lines, s.Url, s.Dialog, s.N, s.Hidden); found = s.Found.ToDictionary(x => x.Key, x => new Thing(x.Key, ((Piece)x.Value.Part).El, x.Value.Role, x.Value.Name, x.Value.Frame, x.Value.Secure, x.Value.Selected, x.Value.Value, x.Value.Away, x.Value.Hint, x.Value.Dull)); lock (gate) paged = sheet.W > 0 && lines.Exists(l => sheet.Has(l.f.MidX, l.f.MidY)); if (Browser(prog) ? go > 4 || paged && n >= 4 : n >= 4 || go > 2) break; Thread.Sleep(250); }          // a page may still be loading, and browsers describe theirs only once somebody asks
             if (Secret.Vault(url)) { Closed(); return $"App in front: {app}. This page holds passwords, so it is off limits and its contents are not shown."; }
             var place = here.H == h && here.Url.Split('?', '#')[0] == url.Split('?', '#')[0];
             // Cards, accounts, codes, keys and passwords never leave the PC. Where one stands is painted over in pictures too.
             var o = new StringBuilder(); bool near = false; foreach (var (l, f) in lines) { var s = Secret.Hide(l); if (s != l) hidden.Add(f); o.Append(o.Length > 0 ? "\n" : "").Append(s); _ = near; } body = Secret.Hide(o.ToString());
             lock (gate) { here = new(h, pid, app, prog, url, title, frame, dialog); latest = found; if (place) foreach (var (k, v) in found) all[k] = v; else all = new(found); veil = hidden; words = [.. lines.Where(l => l.f.W > 0 && l.l.StartsWith("- ")).Select(l => (l.l[2..], l.f))]; pop = !dialog ? default : lines.LastOrDefault(l => l.f.W > 0 && l.l.StartsWith("Pop-up “")).f is { W: > 0 } q ? q : frame; }
-            Screen = (app + Calm.Of(body)).GetHashCode(); Bare = (app + Calm.Bare(body)).GetHashCode(); Round++; LookedAt = DateTime.Now; Kept(url.Length > 0 ? Host(url) : prog, body);
+            Body = body; if (found.Values.FirstOrDefault(t => t.Role.StartsWith("text") && !t.Secure && B(t.El, 30008)) is { } w) home = (h, w.El);
+            Screen = (app + Calm.Of(body)).GetHashCode(); Bare = (app + Calm.Bare(body)).GetHashCode(); Round++; LookedAt = begun; Kept(url.Length > 0 ? Host(url) : prog, body);
             if (Selected() is { } t) body += $"\nSelected text: “{Secret.Hide(t)}”"; body += Desk.Report() + Watch.Shared.News; body += Bar();
             if (Native.GetCursorPos(out var p)) { var u = Under(p.X, p.Y, true); if (u.name.Length > 0) body += $"\nThe user's pointer is on: {u.role} \"{Secret.Hide(u.name).Pre(60)}\""; }
             if (Native.Above(pid)) body += "\n(This window runs as administrator, so Windows lets no click or key through to it. Tell the user when that is in the way.)";
@@ -76,53 +83,26 @@ public sealed class Hands {
         }
     }
     static bool Browser(string p) => Rx.Hit("^(chrome|msedge|brave|firefox|opera|vivaldi|arc|chromium|zen|thorium)$", p);
-    public static string Host(string u) => Uri.TryCreate(u, UriKind.Absolute, out var x) ? x.Host : "";
+    public static string Host(string u) => Sight.Host(u);
     /// The window, and before it every menu and small window of the same app that lies over it.
     IEnumerable<(nint h, bool menu)> Parts(nint main) {
         var pid = Native.Pid(main); List<(nint, bool)> over = []; Native.EnumWindows((h, _) => { if (h == main) return false; if (Native.Pid(h) == pid && Native.IsWindowVisible(h) && !Native.Cloaked(h)) { var c = Native.Class(h); var f = Native.Frame(h); if (f.W > 40 && f.H > 20 && (c == "#32768" || Native.GetAncestor(h, 3) == main && !Rx.Hit("tooltip|shadow|ime", c))) over.Add((h, c == "#32768" || Rx.Hit("popup|menu|dropdown", c))); } return true; }, 0); return over;
     }
-    (List<(string, Box)>, string url, bool dialog, int n, Dictionary<int, Thing>, List<Box>) Read(nint h, string prog, string title, Box window) {
-        lock (gate) sheet = default; List<(string, Box)> lines = [($"Window: \"{title.Pre(90)}\"" + (Desk.Number(h) is { } k ? $" (w{k})" : ""), default)]; Dictionary<int, Thing> found = []; List<Box> hidden = []; string url = ""; int n = 0, letters = 0; bool dialog = Native.Class(h) == "#32770";
-        void Walk(nint part, Box edge, bool menu) {
+    /// The front window through the eyes of Sight, which decides what of it is shown.
+    Sight Read(nint h, string prog, string title, Box window) {
+        var s = new Sight(prog, title, Desk.Number(h) is { } k ? $" (w{k})" : "", window, Native.Class(h) == "#32770", Number, covered); lock (gate) sheet = default;
+        void walk(nint part, Box edge, bool menu) {
             IUIAutomationElementArray? l; try { var root = ui.ElementFromHandle(part); l = root.FindAllBuildCache(TreeScope.TreeScope_Descendants, !menu && Browser(prog) ? forms : shown, ask); } catch (Exception x) { Watch.Shared.Note?.Invoke("a window could not be read: " + x.GetType().Name); return; } int count; try { count = Math.Min(l.Length, 4000); } catch { return; }
-            Box held = default; string heldName = "", heldKind = ""; int size = 0, buttons = 0, heldNo = 0; List<string> small = []; List<(string s, Box f, bool button)> later = [];
-            for (int i = 0; i < count && size < 26000; i++) {
-                IUIAutomationElement e; try { e = l.GetElement(i); } catch { continue; } int type = I(e, 30003); var f = R(e); var name = One(S(e, 30005)); var value = S(e, 30045);
-                if (type == 50030 && value.Contains("://")) { if (url.Length == 0) { url = value; lock (gate) sheet = f; lines.Insert(1, ("Page: " + Host(url) + (Uri.TryCreate(url, UriKind.Absolute, out var x) ? x.AbsolutePath.Pre(60) : ""), default)); } continue; }
-                if (f.W < 2 || f.H < 2) continue; bool far = B(e, 30022); if (far ? sheet.W == 0 || f.MidX < sheet.X || f.MidX > sheet.Right || f.Bottom > sheet.Y + 2 && f.Y < sheet.Bottom - 2 : !f.Meets(edge)) continue; bool cls = false;
-                if (type == 50032 && S(e, 30012) != "" || type == 50033 && B(e, 30159)) cls = true; if (cls && name.Length > 0) { dialog = true; lines.Add(($"Pop-up “{name.Pre(60)}”{Pos(f, window)}:", f)); }
-                bool term = !far && (Term(e) || type == 50030 && Guard.Shell(prog, "")); if (term) { name = "Terminal"; value = Lines(e, 1600); }
-                var kind = term ? "text box" : kinds.GetValueOrDefault(type) ?? (type == 50030 && B(e, 30009) && !B(e, 30046) && url.Length == 0 ? "text box" : null); if (type is 50004 or 50030 && (f.H > 60 || Rx.Hit("message|compose|reply|comment|body|chat|prompt|write", name))) kind = kind == null ? null : "text box";
-                // In File Explorer a file is one row with its date, kind and size, not a field for each of them.
-                if (prog == "explorer" && kind == "text field" && heldKind == "row" && held.Has(f.MidX, f.MidY)) { var v = One(value); if (v.Length > 0 && v != heldName && lines.Count > 0 && lines[^1].Item1.Length < 400) lines[^1] = (lines[^1].Item1 + " · " + v.Pre(60), lines[^1].Item2); continue; }
-                if (kind != null) {
-                    if (!B(e, 30010)) continue; var id = Id(e); bool secure = B(e, 30019), own = !secure && kind.StartsWith("text") && (covered.Contains(id) || Secret.Field(name)); if (secure) covered.Add(id);          // a password field that shows its content for a moment stays private
-                    if (name.Length == 0 && kind is "row" or "link") name = Inside(l, i, count, f); if (name.Length == 0) name = One(S(e, 30013)); if (name.Length == 0 && kind is "row" || name.Length == 0 && kind == "button" && f.W > 400) continue; name = name.Pre(110);
-                    // The three buttons at the top act on the whole window, unlike a "Close" somewhere inside it.
-                    if (kind == "button" && Rx.Hit("^(close|minimi[sz]e|maximi[sz]e|restore)$", name) && f.Y < window.Y + 60 && f.X > window.Right - 200) name += " this whole window" + (Desk.Number(h) is { } w ? $" (w{w})" : "");
-                    // A list on a page: the entry is as wide as the page, and a click in its middle would miss the link in it. So the link stands for both.
-                    if (sheet.W > 0 && !far && kind is "link" or "button" && !far && heldKind == "row" && name == heldName && held.Has(f.MidX, f.MidY) && sheet.W > 0 && lines.Count > 0 && lines[^1].Item1.StartsWith($"[{heldNo}] row ")) { found.Remove(heldNo); lines.RemoveAt(lines.Count - 1); n--; }
-                    int no = Number(id); bool sel = B(e, 30079), cursor = B(e, 30008); if (kind is "button" or "menu item" && B(e, 30041)) value = I(e, 30086) switch { 0 => "off", 1 => "on", _ => "partly" }; else if (kind is "button" or "menu item") value = ""; found[no] = new(no, e, kind, name, f, secure, sel, secure || own ? "" : value, far); if (!far) n++; if (own && value.Length > 0) hidden.Add(f); if (!far) { held = f; heldName = name; heldKind = kind; heldNo = no; }
-                    if (!far && kind is "button" or "menu button" or "option" or "tab" or "checkbox" && !far && f.MidY < window.Y + window.H * .24 && ++buttons > 40) { small.Add($"[{no}] {name.Pre(26)}" + (value == "on" && kind == "button" ? " = on" : "")); continue; }
-                    var s = $"[{no}] {kind}" + (name.Length > 0 ? $" \"{name}\"" : "") + (far ? "" : Pos(f, window));
-                    if (secure) s += " (password, off limits)"; else if (own) s += " (private, its content stays on the PC)"; else if (kind.StartsWith("text") && value.Length > 0) { var t = Text.Ends(value).Replace('\n', '⏎'); s += $" = \"{(t.Length > 700 && !term ? t.Pre(450) + " … " + t.Suf(200) : t)}\""; }
-                    else if (kind is "checkbox") s += " = " + I(e, 30086); else if (kind is "button" or "menu item" && value.Length > 0) s += " = " + value; else if (kind == "slider") { var v = value.Length > 0 ? value : D(e, 30047) is { } q ? Short(q) : ""; if (v.Length > 0) s += " = " + v; if (D(e, 30049) is { } lo && D(e, 30050) is { } hi && hi > lo && (lo != 0 || hi != 100)) s += $" ({Short(lo)} to {Short(hi)})"; } else if (kind == "menu button" && value.Length > 0) s += $" = \"{One(value).Pre(60)}\"";
-                    if (cursor) s += " (cursor here)"; if (sel) s += " (selected)"; if (far) { later.Add((s.Pre(180), f, kind == "button")); continue; } lines.Add((s, f)); size += s.Length;
-                } else if (type is 50020 or 50034 && (name.Length > 1 || name.Length == 1 && char.IsDigit(name[0])) || type == 50006 && name.Length > 3) {
-                    if (held.W > 0 && held.Has(f.MidX, f.MidY) && heldName.Contains(name.Pre(40))) continue; if (lines.Count > 0 && lines[^1].Item1 == "- " + name) continue; var s = "- " + (type == 50006 ? "(picture) " : "") + name.Pre(letters > 3500 ? 60 : 200); letters += s.Length; size += s.Length; lines.Add((s, f)); if (letters > 40) n++;
-                }
-            }
-            // A form is longer than the window. What else can be filled in needn't be looked for by scrolling first.
-            if (later.Where(x => !x.button).ToList() is { Count: > 0 } fields) { double a = fields.Min(x => x.f.Y) - 300, b = fields.Max(x => x.f.Bottom) + 500; var l2 = later.Where(x => x.f.Y > a && x.f.Bottom < b).Take(40).ToList(); lines.Add(("(Out of sight on this page. These numbers work too, without scrolling first:)", default)); foreach (var x in l2) lines.Add((x.s, x.f)); lines.Add(("(end of what is out of sight)", default)); }
-            if (small.Count > 0) lines.Add(("More buttons in the bar: " + string.Join(", ", small.Take(60)), default)); if (size >= 26000) lines.Add(("(There is more in this window than fits here. Scroll, or use read for all of the text.)", default));
+            s.Walk(i => Piece.At(l, i), count, edge);
         }
-        foreach (var (p, menu) in Parts(h).ToList()) { var f = Native.Frame(p); int at = lines.Count; lines.Add(((menu ? "A menu is open here" : $"Pop-up “{Native.Title(p).Pre(60)}”") + Pos(f, window) + (menu ? ". Choose from it, or press escape to close it:" : ":"), f)); Walk(p, f, menu); if (lines.Count == at + 1) lines.RemoveAt(at); else { lines.Add((menu ? "(end of the menu)" : "(end of the pop-up)", default)); if (!menu) dialog = true; } }
-        Walk(h, window, false); return (lines, url, dialog, n, found, hidden);
+        foreach (var (p, menu) in Parts(h).ToList()) { var f = Native.Frame(p); s.Over(Native.Title(p), f, menu, () => walk(p, f, menu)); }
+        walk(h, window, false); lock (gate) sheet = s.Sheet; return s;
     }
-    /// The words inside a row or a link that has no name of its own.
-    static string Inside(IUIAutomationElementArray l, int i, int count, Box f) { var s = ""; for (int j = i + 1; j < Math.Min(count, i + 14) && s.Length < 90; j++) { var e = l.GetElement(j); var g = R(e); if (!f.Has(g.MidX, g.MidY)) break; var t = One(S(e, 30005)); if (t.Length > 0 && !s.Contains(t)) s += (s.Length > 0 ? ", " : "") + t; } return s; }
-    /// Where it is in the window, in percent from the left and from the top.
-    static string Pos(Box f, Box w) => w.W < 10 || w.H < 10 ? "" : $" @{Math.Clamp((int)((f.MidX - w.X) / w.W * 100), 0, 99)},{Math.Clamp((int)((f.MidY - w.Y) / w.H * 100), 0, 99)}";
+    /// An element of Windows, for Sight.
+    sealed class Piece(IUIAutomationElement e) : Sight.IPart {
+        public IUIAutomationElement El => e; public string Id => Hands.Id(e); public Box Frame => R(e); public string S(int p) => Hands.S(e, p); public bool B(int p) => Hands.B(e, p); public int I(int p) => Hands.I(e, p); public double? D(int p) => Hands.D(e, p); public string Lines(int last) => Hands.Lines(e, last);
+        public static Piece? At(IUIAutomationElementArray l, int i) { try { return new(l.GetElement(i)); } catch { return null; } }
+    }
     /// The taskbar in one line, with numbers that can be clicked.
     string Bar() {
         try {
@@ -134,14 +114,24 @@ public sealed class Hands {
     readonly List<(string place, string text, DateTime at)> reads = [];
     void Kept(string place, string t) { lock (gate) { reads.RemoveAll(r => DateTime.Now - r.at > TimeSpan.FromMinutes(30)); reads.Add((place, t.Pre(60000), DateTime.Now)); if (reads.Count > 16) reads.RemoveAt(0); } }
     public List<string> ReadBesides(string place) { lock (gate) return [.. reads.Where(r => r.place != place).Select(r => r.text)]; }
+    /// Search boxes with suggestions, such as the one of YouTube, call themselves a dropdown. What can be typed into has text, a dropdown hasn't.
+    static bool Typed(IUIAutomationElement e, int type, bool live = false) => type == 50004 || type == 50003 && B(e, 30040, live);
     /// Windows Terminal says that its screen is plain text, although it is where you type. Its lines can only be asked for.
-    static bool Term(IUIAutomationElement e, bool live = false) => S(e, 30012, live) == "TermControl"; static string Lines(IUIAutomationElement e, int last) { try { return Pattern<IUIAutomationTextPattern>(e, 10014) is { } p ? string.Join("\n", Text.Ends(p.DocumentRange.GetText(200000)).Split('\n').Select(x => x.TrimEnd())).Trim().Suf(last) : ""; } catch { return ""; } }
+    static bool Term(IUIAutomationElement e, bool live = false) => S(e, 30012, live) == "TermControl"; static string Lines(IUIAutomationElement e, int last) { try { return Pattern<IUIAutomationTextPattern>(e, 10014) is { } p ? string.Join("\n", Text.Ends(Latest(p)).Split('\n').Select(x => x.TrimEnd())).Trim().Suf(last) : ""; } catch { return ""; } }
+    /// The end of a text. GetText counts from its beginning, so of a terminal that has printed a lot it only ever gives what stood there an hour ago, and whether it is ready for a command would be judged by that.
+    static string Latest(IUIAutomationTextPattern p) {
+        const int most = 200000; var all = p.DocumentRange; var s = all.GetText(most); if (s.Length < most) return s;
+        static string back(IUIAutomationTextRange from) { var r = from.Clone(); r.MoveEndpointByRange(TextPatternRangeEndpoint.TextPatternRangeEndpoint_Start, from, TextPatternRangeEndpoint.TextPatternRangeEndpoint_End); return r.MoveEndpointByUnit(TextPatternRangeEndpoint.TextPatternRangeEndpoint_Start, TextUnit.TextUnit_Line, -500) != 0 ? r.GetText(most) : ""; }
+        var t = back(all); if (t.Trim().Length == 0 && p.GetVisibleRanges() is { Length: > 0 } v) t = back(v.GetElement(v.Length - 1)); return t.Trim().Length > 0 ? t : s;          // the old console window has thousands of empty lines below what it shows
+    }
     IUIAutomationElement? Cursor { get { try { return ui.GetFocusedElement(); } catch { return null; } } }
     static T? Pattern<T>(IUIAutomationElement e, int id) where T : class { try { return e.GetCurrentPattern(id) as T; } catch { return null; } }
     /// The text you have marked, which is what "this" often means.
     string? Selected() { try { if (Cursor is not { } c || B(c, 30019, true) || Secret.Field(S(c, 30005, true)) || Pattern<IUIAutomationTextPattern>(c, 10014) is not { } p) return null; var l = p.GetSelection(); if (l == null || l.Length == 0) return null; var t = l.GetElement(0).GetText(4000).Trim(); if (t.Length < 2) return null; t = Text.Ends(t).Replace('\n', '⏎'); return t.Length > 700 ? t.Pre(500) + " … " + t.Suf(150) : t; } catch { return null; } }
     /// The controls on the screen for Aim.
     public List<Aim.Item> Items { get { var w = At.Window; return [.. Things.Where(t => !t.Secure && t.Role != "taskbar item").OrderBy(t => t.N).Select(t => new Aim.Item(t.N, t.Name, t.Role, t.Frame.X, t.Frame.Y, t.Frame.W, t.Frame.H))]; } }
+    /// Does a click on it do nothing, as far as the page tells? Then it needs no number on the screen.
+    public bool Dull(int n) { lock (gate) return latest.TryGetValue(n, out var t) && t.Dull; }
     /// The tabs of the browser in front: they stand in the first line of its window, so tabs inside a page are none.
     public List<(int N, string Name)> Tabs { get { var w = At; if (!Browser(w.Bundle)) return []; double y = w.Window.Y + 46 * Math.Max(1, Native.GetDpiForWindow(w.H) / 96.0); return [.. Things.Where(t => t.Role == "tab" && t.Frame.MidY < y).OrderBy(t => t.Frame.X).Select(t => (t.N, t.Name))]; } }
     /// Are the captions of the video on? Null: there is no such button, or it doesn't tell.
@@ -155,11 +145,12 @@ public sealed class Hands {
             var root = ui.ElementFromHandle(h); var l = root.FindAllBuildCache(TreeScope.TreeScope_Descendants, ui.CreateOrCondition(ui.CreateOrCondition(ui.CreatePropertyCondition(30003, 50020), ui.CreatePropertyCondition(30003, 50004)), ui.CreateOrCondition(ui.CreatePropertyCondition(30003, 50030), ui.CreatePropertyCondition(30003, 50000))), ask);
             var o = new StringBuilder(); int c = l.Length; var was = ""; for (int i = last > 0 ? Math.Max(0, c - most) : 0; i < Math.Min(c, last > 0 ? c : most); i++) { var e = l.GetElement(i); if (B(e, 30019)) continue; int t = I(e, 30003); var name = S(e, 30005); if (t is 50004 or 50030 && Secret.Field(name)) continue; var s = Text.Tidy(t is 50004 or 50030 && S(e, 30045) is { Length: > 0 } v && !v.Contains("://") ? v : name); if (s.Length == 0 || s == was) continue; was = s; o.Append(s).Append('\n'); }
             // Editors and terminals keep their text in one piece.
-            if (o.Length < 400) for (int i = 0; i < Math.Min(c, 200); i++) { var e = l.GetElement(i); if ((I(e, 30003) is 50004 or 50030 || Term(e)) && !B(e, 30019) && !Secret.Field(S(e, 30005)) && Pattern<IUIAutomationTextPattern>(e, 10014) is { } p) { var t = p.DocumentRange.GetText(200000); if (t.Length > o.Length) o.Clear().Append(Text.Ends(t)); } }
+            if (o.Length < 400) for (int i = 0; i < Math.Min(c, 200); i++) { var e = l.GetElement(i); if ((I(e, 30003) is 50004 or 50030 || Term(e)) && !B(e, 30019) && !Secret.Field(S(e, 30005)) && Pattern<IUIAutomationTextPattern>(e, 10014) is { } p) { var t = last > 0 ? Latest(p) : p.DocumentRange.GetText(200000); if (t.Length > o.Length) o.Clear().Append(Text.Ends(t)); } }
             var r = o.ToString(); return last > 0 ? r.Suf(last) : r;
         } catch { return null; }
     }
-    public string? Tail(int n) => Front is var h && h != 0 ? Words(h, n) : null;
+    /// The end of what stands in the front window. A terminal may show several panes next to each other: then only the one with the cursor counts, because what is typed goes there.
+    public string? Tail(int n) => Front is var h && h != 0 ? Cursor is { } c && Term(c, true) && Lines(c, n) is { Length: > 0 } t ? t : Words(h, n) : null;
     public string Page(int from) {
         var h = Front; if (h == 0) return "No app is in front."; if (Enter(h) is Guard.Say.Never) return "That app is off limits."; if (At.H != h) Look(); if (Secret.Vault(Url)) return "That page holds passwords, so it is off limits.";
         var t = Secret.Hide(Words(h, most: 14000) ?? ""); if (t.Trim().Length < 2) return "No text can be read here. Look with picture: true instead."; Kept(Host(Url), t); int s = Math.Clamp(from, 0, t.Length - 1); var p = t[s..].Pre(16000); int left = t.Length - s - p.Length;
@@ -188,10 +179,15 @@ public sealed class Hands {
     /// A tiny grey copy of the front window, to see whether anything changes.
     public static byte[] Mark(Box r, int w = 96, int h = 60) { try { using var b = Grab(r, w, h); var d = b.LockBits(new(0, 0, w, h), ImageLockMode.ReadOnly, PixelFormat.Format24bppRgb); var o = new byte[w * h]; unsafe { for (int y = 0; y < h; y++) { var p = (byte*)d.Scan0 + y * d.Stride; for (int x = 0; x < w; x++) o[y * w + x] = (byte)((p[x * 3] + p[x * 3 + 1] * 2 + p[x * 3 + 2]) / 4); } } b.UnlockBits(d); return o; } catch { return []; } }
     public static int Differs(byte[] a, byte[] b) { if (a.Length != b.Length) return int.MaxValue; int n = 0; for (int i = 0; i < a.Length; i++) if (Math.Abs(a[i] - b[i]) > 10) n++; return n; }
+    /// How the front window looked a moment ago, since when it is watched without a gap, and since when nothing in it has moved.
+    static readonly Lock gaze = new(); static byte[] eye = []; static Box eyeOn; static long eyeAt, eyeFrom, eyeCalm;
+    /// Looks once more, and gives the seconds it has been watched and the seconds it has been still. Both begin anew after everything the app does itself. So whoever waits next needn't begin from the start.
+    static (double watched, double still) Gaze() { lock (gaze) {
+        var r = Native.Frame(Front); var b = Mark(r); long now = Environment.TickCount64; if (now - eyeAt > 160 || eyeFrom < Interlocked.Read(ref Native.Acted)) eyeFrom = eyeCalm = now; else if (r != eyeOn || Differs(eye, b) > 6) eyeCalm = now; eye = b; eyeOn = r; eyeAt = now; return ((now - eyeFrom) / 1000.0, (now - eyeCalm) / 1000.0);
+    } }
     /// Waits exactly as long as the screen needs: until nothing moves any more.
     public static void Settle(double least, double most, double still = .18) {
-        var t = Environment.TickCount64; Thread.Sleep((int)(least * 1000)); var r = Native.Frame(Front); var a = Mark(r); long calm = Environment.TickCount64;
-        while (Environment.TickCount64 - t < most * 1000) { Thread.Sleep(55); var b = Mark(r); if (Differs(a, b) > 6) calm = Environment.TickCount64; a = b; if (Environment.TickCount64 - calm > still * 1000) return; }
+        var t = Environment.TickCount64; while (true) { var (w, s) = Gaze(); if (w >= least + still && s >= still || Environment.TickCount64 - t > most * 1000) return; Thread.Sleep(w > 0 && s < still ? 45 : 30); }
     }
     /// Which tab of a browser is in front, so that nobody takes another page for this one. Empty: no browser, or it doesn't tell.
     public string Tab(nint h) {
@@ -213,9 +209,9 @@ public sealed class Hands {
     }
     /// After a step: notices within a moment whether something opens, and then waits until it is there. When nothing opens it costs only that moment.
     public void Arrive(Stand was, bool page, double notice, double most) {
-        var t = Environment.TickCount64; double gone() => (Environment.TickCount64 - t) / 1000.0; Stand now; while (true) { now = Stands(page); if (now.H != was.H || now.Title != was.Title || now.Url != was.Url || now.Loading) break; if (gone() > notice) return; Thread.Sleep(35); }
+        var t = Environment.TickCount64; double gone() => (Environment.TickCount64 - t) / 1000.0; Stand now; while (true) { now = Stands(page); if (now.H != was.H || now.Title != was.Title || now.Url != was.Url || now.Loading) break; Gaze(); if (gone() > notice) return; Thread.Sleep(30); }
         // A page that changes its address by itself, without loading, gets its new title a little later.
-        double still = 0; while (gone() < most) { Thread.Sleep(45); var n = Stands(page); bool rest = !n.Loading && n == now && !(n.Url != was.Url && n.Title == was.Title && was.H == n.H && gone() < 1.6); if (!rest) still = gone(); now = n; if (gone() - still > .22) break; } Settle(.03, Math.Clamp(most - gone(), .2, .7), .12);
+        double still = 0; while (gone() < most) { Thread.Sleep(45); Gaze(); var n = Stands(page); bool rest = !n.Loading && n == now && !(n.Url != was.Url && n.Title == was.Title && was.H == n.H && gone() < 1.6); if (!rest) still = gone(); now = n; if (gone() - still > .22) break; } Settle(.03, Math.Clamp(most - gone(), .2, .7), .12);
     }
     /// A quick look at the window for the moment after a click: all its words in one piece, and what stands where, for OpenChat. It gives no numbers and changes nothing that the last look found.
     (string sign, List<OpenChat.Bit> bits, string title) Glance() {
@@ -223,7 +219,7 @@ public sealed class Hands {
         try {
             var all = ui.ElementFromHandle(h).FindAllBuildCache(TreeScope.TreeScope_Descendants, shown, brief); for (int i = 0, n = Math.Min(all.Length, 3000); i < n; i++) {
                 var e = all.GetElement(i); int type = I(e, 30003); if (type != 50020 && !kinds.ContainsKey(type) && type != 50030 || B(e, 30019)) continue; var f = R(e); if (f.W < 2 || f.H < 2 || !f.Meets(w)) continue; var role = kinds.GetValueOrDefault(type) ?? ""; var name = One(S(e, 30005));
-                if (role.StartsWith("text")) { if (Secret.Field(name)) continue; o.Append('\n').Append(S(e, 30045).Pre(200)); } else if (name.Length == 0 && role is "row" or "link") name = Inside(all, i, n, f); if (name.Length == 0) continue; o.Append('\n').Append(name.Pre(120)); l.Add(new(role, name.Pre(120), (f.MidX - w.X) / w.W * 100, (f.MidY - w.Y) / w.H * 100, (f.X - w.X) / w.W * 100));
+                if (role.StartsWith("text")) { if (Secret.Field(name)) continue; o.Append('\n').Append(S(e, 30045).Pre(200)); } else if (name.Length == 0 && role is "row" or "link") name = Sight.Inside(j => Piece.At(all, j), i, n, f); if (name.Length == 0) continue; o.Append('\n').Append(name.Pre(120)); l.Add(new(role, name.Pre(120), (f.MidX - w.X) / w.W * 100, (f.MidY - w.Y) / w.H * 100, (f.X - w.X) / w.W * 100));
             }
         } catch { }
         return (Calm.Of(o.ToString()), l, t);
@@ -237,6 +233,7 @@ public sealed class Hands {
     }
     /// Whose chat is open now, or null when that can't be read. Other: the same, but only when it isn't the one that was clicked.
     public string? Chat { get { var (_, l, _) = Glance(); return OpenChat.Name(l); } }
+    public bool? Opened(string name, string heads) { var (_, l, t) = Glance(); return OpenChat.Opened(name, heads, l, t); }
     public string? Other(string name, string heads) { var (_, l, t) = Glance(); return OpenChat.Other(name, heads, l, t); }
     public string Places() { (double s, double x, double y)? p; lock (gate) p = photo; return p is not { } q ? "" : string.Join(' ', Things.Where(t => t.Role != "taskbar item").OrderBy(t => t.N).Take(140).Select(t => $"{t.N}:{(int)((t.Frame.MidX - q.x) / q.s)},{(int)((t.Frame.MidY - q.y) / q.s)}")); }
     /// Goes through slides or pages with a key and takes a picture of each, until nothing changes any more. Then back to where it was.
@@ -250,6 +247,8 @@ public sealed class Hands {
     public Spot? Find(int? n, double? x, double? y) { lock (gate) { if (n is { } k) return all.TryGetValue(k, out var t) ? new(t) : null; if (x is { } a && y is { } b && photo is { } p) return new(null, p.x + a * p.scale, p.y + b * p.scale); return null; } }
     /// Is it still there, and still the same thing? Pages often reuse one control for something else.
     public bool Still(Thing t) { try { _ = t.El.CurrentProcessId; } catch (NotImplementedException) { } catch { return false; } if (t.Name.Length == 0 || t.Role.StartsWith("text") || t.Name.Contains(" this whole window")) return true; var n = One(S(t.El, 30005, true)); return n.Length == 0 || n.Pre(24) == t.Name.Pre(24); }
+    /// A menu that was closed and is open again has the same entries under the same numbers, only read anew. Or the page has drawn a list anew, and what was seen before is gone. Its entry stands there again: the same kind with the same whole name, only once, and a name that says enough. Null: that isn't certain.
+    public Thing? Twin(Thing t) { lock (gate) if (latest.TryGetValue(t.N, out var same) && same.Role == t.Role && same.Name == t.Name) return same; if (!Aim.Tells(t.Role, t.Name)) return null; var l = Things.Where(x => x.Role == t.Role && x.Name == t.Name).Take(2).ToList(); return l.Count == 1 ? l[0] : null; }
     /// The live position, in case something moved since the last look.
     public (double x, double y) Center(Spot s) { if (s.Thing is not { } t) return (s.X, s.Y); var r = R(t.El, true); if (r.W < 2) r = t.Frame; return (r.MidX, r.MidY); }
     /// What is under a point. Chrome and all that is built on it first only guess from the frames, and know what really lies on top a moment later. So they are asked twice.
@@ -261,6 +260,10 @@ public sealed class Hands {
             for (int i = 0; i < 4 && e != null; i++) { int t = I(e, 30003, true); var name = One(S(e, 30005, true)).Pre(110); if (B(e, 30019, true)) return ("text field", name, true); if (kinds.TryGetValue(t, out var k)) return (k, name, false); if (i == 3) return ("", name, false); e = w.GetParentElement(e); }
         } catch { } return ("", "", false);
     }
+    /// Does a click there turn something on or off? A button that was found by a picture has no number, and its look doesn't say so.
+    public bool Flips(double x, double y) { try { var e = Top(x, y); var w = ui.ControlViewWalker; for (int i = 0; i < 4 && e != null; i++, e = w.GetParentElement(e)) if (kinds.ContainsKey(I(e, 30003, true))) return I(e, 30003, true) is 50000 or 50011 && B(e, 30041, true); } catch { } return false; }
+    /// What the icon there is called in the code of its page, for a click by its place in a picture. Of several that lie in each other the smallest counts.
+    public string Hint(double x, double y) { lock (gate) return latest.Values.Where(t => !t.Away && t.Frame.Has(x, y)).MinBy(t => t.Frame.W * t.Frame.H)?.Hint ?? ""; }
     public uint Owner(double x, double y) => Native.Pid(Native.GetAncestor(Native.WindowFromPoint(new() { X = (int)x, Y = (int)y }), 2));
     /// Follows the pointer while it moves, and marks the moment it presses.
     public Action<double, double>? OnMove; public Action? OnPress; public double Slow = 1;
@@ -296,12 +299,14 @@ public sealed class Hands {
         if (!away() && Over(t) == null) { if (t.Role == "link" && Lands(t) is { } l) at = l; return null; }          // a label around it takes the click too, and some apps don't say what is under a point
         if (Lands(t) is { } p) { at = p; return null; }
         if (Pattern<IUIAutomationScrollItemPattern>(t.El, 10017) is { } q) for (int i = 0; i < 2; i++) { try { q.ScrollIntoView(); Scrolled = true; } catch { break; } Settle(.12, .8, .12); at = Center(s); if (Hit(t, at.x, at.y)) return null; if (Lands(t) is { } n) { at = n; return null; } }
+        // In a frame of its own, only that frame scrolls by itself. The page around it is moved by the wheel.
+        if (t.Away) for (int i = 0; i < 3 && away() && R(t.El, true) is { W: > 1 } r; i++) { double d = r.MidY - page.MidY; if (Math.Abs(d) > page.H * 8) break; Native.Move(page.MidX, page.MidY); Scroll(d > 0 ? "down" : "up", Math.Abs(d) / (At.Window.H * .78), null); Scrolled = true; Settle(.15, .9, .15); at = Center(s); if (Hit(t, at.x, at.y)) return null; if (Lands(t) is { } n) { at = n; return null; } }
         if (!web) return null;          // in other apps it isn't certain enough to refuse
         return Over(t) is { } o ? $"{o} lies over it, so nothing was clicked. Close that first, or scroll." : away() ? "It is out of sight, so nothing was clicked. Scroll to it first." : null;
     }
     static bool Invoke(Thing t) { try { if (Pattern<IUIAutomationInvokePattern>(t.El, 10000) is { } p) { p.Invoke(); return true; } if (Pattern<IUIAutomationSelectionItemPattern>(t.El, 10010) is { } s) { s.Select(); return true; } if (Pattern<IUIAutomationTogglePattern>(t.El, 10015) is { } g) { g.Toggle(); return true; } if (Pattern<IUIAutomationExpandCollapsePattern>(t.El, 10005) is { } x) { x.Expand(); return true; } } catch { } return false; }
     public string? Click(Spot s, bool right = false, bool twice = false, bool quick = false) {
-        var (x, y) = Center(s); var who = Owner(x, y); if (who != me && Guard.Asking(Native.Program(who))) return "A question of Windows itself lies there, for example about a permission. Only the user can answer it. Tell them, and click nothing there.";
+        var (x, y) = Center(s); if (s.Thing is { Away: true }) { if (Bring(s, out var there) is { } no) return no; (x, y) = there; } var who = Owner(x, y); if (who != me && Guard.Asking(Native.Program(who))) return "A question of Windows itself lies there, for example about a permission. Only the user can answer it. Tell them, and click nothing there.";
         if (Native.Above(At.Pid)) return "This window runs as administrator, so Windows lets no click through. Tell the user.";
         if (s.Thing is { } t && !right && !twice && who != At.Pid && !Rx.Hit("^(taskbar item|menu item)$", t.Role)) { if (who == me || who != 0) { ahead?.Wait(700); if (Invoke(t)) { OnPress?.Invoke(); return null; } if (who != me) return "Another window lies over it. Bring this one to the front with window show, or move the other one away."; } }
         else if (s.Thing != null && who == At.Pid) { if (Bring(s, out var at) is { } way) return way; (x, y) = at; }
@@ -321,12 +326,18 @@ public sealed class Hands {
         var w = At.Window; double x, y; if (at != null) (x, y) = Center(at); else { Native.GetCursorPos(out var p); (x, y) = w.Has(p.X, p.Y) ? (p.X, p.Y) : (w.MidX, w.MidY); } Glide(x, y, true); bool side = dir is "left" or "right"; int sign = dir is "up" or "left" ? 1 : -1; if (side) sign = -sign;
         int all = (int)(Math.Clamp(pages, .15, 6) * (side ? w.W : w.H) * .78 / 100 * 120), n = Math.Clamp(all / 60, 4, 60); for (int i = 0; i < n; i++) { if (Senses.Shared.Yours) return; Native.Wheel(sign * all / n, side); Thread.Sleep(9); }          // three lines a notch is about a hundred pixels
     }
-    public (string role, string name, bool secure) Focused { get { if (Cursor is not { } c) return ("", "", false); int t = I(c, 30003, true); return (kinds.GetValueOrDefault(t) ?? (t == 50030 ? "text box" : ""), One(S(c, 30005, true)), B(c, 30019, true)); } }
+    public (string role, string name, bool secure) Focused { get { if (Cursor is not { } c) return ("", "", false); int t = I(c, 30003, true); return ((t == 50003 && Typed(c, t, true) ? "text field" : kinds.GetValueOrDefault(t)) ?? (t == 50030 ? "text box" : ""), One(S(c, 30005, true)), B(c, 30019, true)); } }
+    /// Would Space or Return turn it on or off? See Thing.Flips.
+    public bool Switch => Cursor is { } c && I(c, 30003, true) is 50000 or 50011 && B(c, 30041, true);
     /// Can you type there? Null when the app doesn't tell.
     public bool? Editable { get { if (Cursor is not { } c) return null; int t = I(c, 30003, true); if (t is 50004 or 50016 || Term(c, true)) return true; if (Pattern<IUIAutomationValuePattern>(c, 10002) is { } v) try { if (v.CurrentIsReadOnly == 0) return true; } catch { } return t is 50030 or 50033 or 50026 or 50025 or 50032 ? null : false; } }
     string? Written { get { try { if (Cursor is not { } c || B(c, 30019, true)) return null; if (Pattern<IUIAutomationValuePattern>(c, 10002) is { } v && v.CurrentValue is { } s) return s; return Pattern<IUIAutomationTextPattern>(c, 10014)?.DocumentRange.GetText(100000); } catch { return null; } } }
     /// The field that has the cursor, and what stands in it. Null for a password, and when the app doesn't tell.
     public (string Id, string? Text) Held => Cursor is { } c ? (Id(c), Written) : ("", null); public string HeldId => Cursor is { } c ? Id(c) : "";
+    /// The text field that had the cursor last. After a menu the cursor often stays in its bar, and whoever wants to write or dictate on finds no field.
+    (nint h, IUIAutomationElement el)? home; public void Home() { try { if (home is { } o && Front == o.h && Cursor is { } c && I(c, 30003, true) is var k) { if (k is 50009 or 50010 or 50011 or 50032 or 50033) o.el.SetFocus(); } } catch { } }
+    /// Has this field the cursor?
+    public bool Holds(Thing t) { try { return Cursor is { } c && ui.CompareElements(c, t.El) != 0; } catch { return false; } }
     /// Is there room for only one line? Then Enter, also with Shift, submits the form around it, or presses the main button of a Windows box. Browsers say it about their fields.
     public bool OneLine => Native.Class(Front) == "#32770" || Cursor is { } c && S(c, 30102, true).Contains("multiline=false", StringComparison.OrdinalIgnoreCase);
     /// Types like a keyboard. chat: a new line is Shift Enter, so nothing is sent by accident. at: the window and the field that were judged, and when. False when you went somewhere else.
@@ -347,17 +358,45 @@ public sealed class Hands {
         if (Cursor is not { } c || B(c, 30019, true) || Pattern<IUIAutomationTextPattern>(c, 10014) is not { } p || p.GetSelection() is not { Length: > 0 } l) return null; var s = l.GetElement(0); if (s.CompareEndpoints(TextPatternRangeEndpoint.TextPatternRangeEndpoint_Start, s, TextPatternRangeEndpoint.TextPatternRangeEndpoint_End) != 0) return null;
         var r = s.Clone(); r.MoveEndpointByUnit(TextPatternRangeEndpoint.TextPatternRangeEndpoint_Start, TextUnit.TextUnit_Character, -n); return r.GetText(n * 2 + 40) ?? "";
     } catch { return null; } }
+    /// Marks a piece of the text in the field that has the cursor, so that only it is written over: bold words, paragraphs and links around it stay. part: words that stand there once, see Swap. skip and size: which piece of them. False: that can't be done there.
+    /// The place is found by counting letters. Browsers can search in a field too, but are off by one letter for every paragraph before it.
+    public bool Choose(string part, int skip, int size) { try {
+        const TextPatternRangeEndpoint start = TextPatternRangeEndpoint.TextPatternRangeEndpoint_Start, end = TextPatternRangeEndpoint.TextPatternRangeEndpoint_End; if (Cursor is not { } c || B(c, 30019, true) || Pattern<IUIAutomationTextPattern>(c, 10014) is not { } p) return false; var doc = p.DocumentRange;
+        part = Text.Ends(part).Replace('⏎', '\n'); string all = flat(doc.GetText(-1)), want = part.Substring(skip, size), f = flat(want), whole = flat(part); int at = whole.Length == 0 || f.Length == 0 ? -1 : all.IndexOf(whole, StringComparison.Ordinal); if (at < 0 || all.IndexOf(whole, at + 1, StringComparison.Ordinal) >= 0) return false; at += flat(part[..skip]).Length;
+        if (Upto(doc, at) is not { } a || Upto(doc, at + f.Length) is not { } b) return false; cut = (at, f.Length); var q = a.Clone(); q.MoveEndpointByRange(start, a, end); q.MoveEndpointByRange(end, b, end); static int gap(string s, bool front) => front ? s.Length - s.TrimStart().Length : s.Length - s.TrimEnd().Length;
+        for (int i = 0; i < 8; i++) { int d = gap(q.GetText(-1) ?? "", true) - gap(want, true); if (d == 0 || q.MoveEndpointByUnit(start, TextUnit.TextUnit_Character, Math.Sign(d)) == 0) break; } for (int i = 0; i < 8; i++) { int d = gap(want, false) - gap(q.GetText(-1) ?? "", false); if (d == 0 || q.MoveEndpointByUnit(end, TextUnit.TextUnit_Character, Math.Sign(d)) == 0) break; }          // and the spaces on both sides
+        if (flat(q.GetText(-1)) != f) return false; q.Select(); for (int k = 0; k < 14; k++) { Thread.Sleep(20); if (p.GetSelection() is { Length: > 0 } g && flat(g.GetElement(0).GetText(-1)) == f) return true; } return false;
+    } catch { return false; } }
+    static string flat(string? s) => string.Concat((s ?? "").Where(x => !char.IsWhiteSpace(x) && x != '\ufffc'));
+    /// The range from the beginning to this letter, without counting spaces.
+    static IUIAutomationTextRange? Upto(IUIAutomationTextRange doc, int n) { const TextPatternRangeEndpoint start = TextPatternRangeEndpoint.TextPatternRangeEndpoint_Start, end = TextPatternRangeEndpoint.TextPatternRangeEndpoint_End; var r = doc.Clone(); r.MoveEndpointByRange(end, doc, start); for (int i = 0; i < 24; i++) { int d = n - flat(r.GetText(-1)).Length; if (d == 0) return r; if (r.MoveEndpointByUnit(end, TextUnit.TextUnit_Character, d) == 0) return null; } return null; }
+    (int at, int size) cut;
+    /// What stands before and after the cursor. Null: something is marked, or the field doesn't tell.
+    public (string before, string after)? Caret { get { try {
+        const TextPatternRangeEndpoint start = TextPatternRangeEndpoint.TextPatternRangeEndpoint_Start, end = TextPatternRangeEndpoint.TextPatternRangeEndpoint_End; if (Cursor is not { } c || B(c, 30019, true) || Pattern<IUIAutomationTextPattern>(c, 10014) is not { } p || p.GetSelection() is not { Length: > 0 } l) return null; var s = l.GetElement(0); if (s.CompareEndpoints(start, s, end) != 0) return null;
+        var a = p.DocumentRange; a.MoveEndpointByRange(end, s, start); var b = p.DocumentRange; b.MoveEndpointByRange(start, s, end); return (a.GetText(-1) ?? "", b.GetText(-1) ?? "");
+    } catch { return null; } } }
+    /// After some words were changed, see Choose: the cursor goes back to where it was, or to the end of the text when it wasn't in this field. Who writes or dictates on would otherwise land in the middle of a sentence.
+    public void Return((string before, string after)? was) { try {
+        const TextPatternRangeEndpoint start = TextPatternRangeEndpoint.TextPatternRangeEndpoint_Start, end = TextPatternRangeEndpoint.TextPatternRangeEndpoint_End; if (Cursor is not { } c || Pattern<IUIAutomationTextPattern>(c, 10014) is not { } p) return; var doc = p.DocumentRange; var r = doc.Clone(); r.MoveEndpointByRange(start, doc, end);
+        if (was is { } w && w.after.Trim().Length > 0) {          // before what was changed it counts from the beginning, and behind it from the end, because that part is still the same
+            int n = flat(w.before).Length, all = flat(doc.GetText(-1)).Length; bool front = n <= cut.at; if (!front && n < cut.at + cut.size || Upto(doc, front ? n : all - flat(w.after).Length) is not { } u) return; r = u.Clone(); r.MoveEndpointByRange(start, u, end);
+            for (int i = 0; i < 6; i++) { var x = doc.Clone(); if (front) x.MoveEndpointByRange(end, r, start); else x.MoveEndpointByRange(start, r, end); int d = front ? w.before.Length - (x.GetText(-1) ?? "").Length : (x.GetText(-1) ?? "").Length - w.after.Length; if (d <= 0 || r.MoveEndpointByUnit(end, TextUnit.TextUnit_Character, 1) == 0) break; r.MoveEndpointByRange(start, r, end); }          // and past the spaces
+        } r.Select();
+    } catch { } }
+    /// Has this field paragraphs, bold words or pictures in it? Typed anew as a whole it would lose them.
+    public bool Rich { get { try { return Cursor is { } c && ui.ControlViewWalker.GetFirstChildElement(c) != null; } catch { return true; } } }
     /// Types, then reads back whether the words are really there. Unsure: this app doesn't let me check.
     public Wrote Write(string text, bool chat, (nint h, string field, long since)? at = null) {
         var tail = Text.Clean(text).Suf(14); var old = Written is { } o ? Text.Clean(o) : null; var before = Mark(At.Window);
-        bool? There() { if (Written is not { } w) return null; var v = Text.Clean(w); return tail.Length == 0 || v.Contains(tail) && (v != old || old?.Contains(tail) == false); }
-        if (!Type(text, chat, at)) return Wrote.Moved; Thread.Sleep(140); var r = There(); if (r == false) { Thread.Sleep(260); r = There(); } if (r != false) return r == true ? Wrote.Yes : Wrote.Unsure;
+        bool? There() { if (Written is not { } w) return null; var v = Text.Clean(w); return tail.Length == 0 || v.Contains(tail) && (v != old || old?.Contains(tail) == false) || v == old && v == Text.Clean(text); }          // it says exactly that, as it did before: AM over AM
+        if (!Type(text, chat, at)) return Wrote.Moved; bool? r = null; for (int i = 0; i < 5 && r != true; i++) { Thread.Sleep(28); r = There(); if (r == null) { Thread.Sleep(112); r = There(); break; } } if (r == false) { Thread.Sleep(260); r = There(); } if (r != false) return r == true ? Wrote.Yes : Wrote.Unsure;
         if (Written is { } n && Text.Clean(n) != old || Differs(before, Mark(At.Window)) > 3 || Drawn(Url)) return Wrote.Unsure; return Wrote.No;          // something did arrive, only not exactly this. Typing it again would double it
     }
     /// The message that is waiting in its box, and where that box is.
     public (string text, Box at)? Draft {
         get {
-            try { if (Cursor is { } c && I(c, 30003, true) is 50004 or 50030 && !B(Cursor!, 30019, true) && Written is { } v && !v.Contains("://")) { var f = R(Cursor!, true); if (f.H > 24) return (v.Trim(), f); } } catch { }
+            try { if (Cursor is { } c && I(c, 30003, true) is var k && (k == 50030 || Typed(c, k, true)) && !B(Cursor!, 30019, true) && Written is { } v && !v.Contains("://")) { var f = R(Cursor!, true); if (f.H > 24) return (v.Trim(), f); } } catch { }
             var t = Field is { } n ? Things.FirstOrDefault(x => x.N == n) : null; if (t == null) return null; try { return ((Pattern<IUIAutomationValuePattern>(t.El, 10002)?.CurrentValue ?? Pattern<IUIAutomationTextPattern>(t.El, 10014)?.DocumentRange.GetText(20000) ?? "").Trim(), t.Frame); } catch { return null; }
         }
     }
@@ -378,7 +417,7 @@ public sealed class Hands {
     /// What Guard should know about the place around a click or a key. on: the control itself. Where it stood at the last look counts for the words around it, because those were read then.
     public Guard.Near Near(double? x = null, double? y = null, bool key = false, Thing? on = null) {
         var spot = on != null ? on.Frame : x is { } sx && y is { } sy ? new Box(sx, sy, 0, 0) : Cursor is { } cu ? R(cu, true) : default; var d = Draft; var w = At; bool b = x is { } a && y is { } c && d is { } q && q.text.Length > 0 && a > q.at.MidX && a < q.at.Right + 170 && c > q.at.Y - 30 && c < q.at.Bottom + 60;
-        return new() { Text = w.Dialog ? Asks : "", Close = spot == default ? "" : Close(spot.MidX, spot.MidY), Chosen = w.Bundle == "explorer" ? Real(w.H, Chosen.FirstOrDefault() ?? "").name : null, Type = w.Bundle == "explorer" ? Real(w.H, Chosen.FirstOrDefault() ?? "").type : "", Clip = Clip, Title = Titled(w), Draft = d?.text, To = To, Beside = b && Guard.Chat(w.App, w.Url), By = b, Button = key ? Default : "", Dialog = w.Dialog, Banner = w.Url.Length > 0 && Things.Any(t => t.Role is "button" or "link" && Rx.Hit(@"^((reject|decline|refuse|deny)( all)?( cookies)?|((accept|allow) )?(only |strictly )?(necessary|essential)( cookies)?( only)?|(i )?(disagree|do not agree|don.t agree))$", t.Name)) };
+        return new() { Text = w.Dialog ? Asks : "", Close = spot == default ? "" : Close(spot.MidX, spot.MidY), Chosen = w.Bundle == "explorer" ? Real(w.H, Chosen.FirstOrDefault() ?? "").name : null, Type = w.Bundle == "explorer" ? Real(w.H, Chosen.FirstOrDefault() ?? "").type : "", Clip = Clip, Title = Titled(w), Draft = d?.text, To = To, Field = d is { } df ? Things.Where(t => t.Role.StartsWith("text") && !t.Secure && t.Frame.Has(df.at.MidX, df.at.MidY)).Select(t => t.Name).FirstOrDefault() ?? "" : "", Beside = b && Guard.Chat(w.App, w.Url), By = b, Button = key ? Default : "", Dialog = w.Dialog, Banner = w.Url.Length > 0 && Things.Any(t => t.Role is "button" or "link" && Rx.Hit(@"^((reject|decline|refuse|deny)( all)?( cookies)?|((accept|allow) )?(only |strictly )?(necessary|essential)( cookies)?( only)?|(i )?(disagree|do not agree|don.t agree))$", t.Name)) };
     }
     /// The text on the clipboard, for Guard alone. Null: it can't be read now.
     static string? Clip { get { try { return On.Ui(() => System.Windows.Clipboard.ContainsText() ? System.Windows.Clipboard.GetText() : ""); } catch { return null; } } }
@@ -389,7 +428,8 @@ public sealed class Hands {
     /// The names of the files that are selected in File Explorer.
     /// File Explorer hides endings such as .exe. This asks it for the open folder and finds the file itself: its full name, and "File folder" for a folder.
     /// The folder that this window of File Explorer shows.
-    public static List<string> Shown(nint h) { List<string> dirs = []; try { dynamic shell = Activator.CreateInstance(System.Type.GetTypeFromProgID("Shell.Application")!)!; foreach (dynamic w in shell.Windows()) try { if ((long)w.HWND == h) dirs.Add((string)w.Document.Folder.Self.Path); } catch { } } catch { } return dirs; }
+    /// With tabs there are several for one window, see FileRules.Front.
+    public static string? Shown(nint h) { List<(string, string)> dirs = []; try { dynamic shell = Activator.CreateInstance(System.Type.GetTypeFromProgID("Shell.Application")!)!; foreach (dynamic w in shell.Windows()) try { if ((long)w.HWND == h) dirs.Add(((string)w.LocationName ?? "", (string)w.Document.Folder.Self.Path)); } catch { } } catch { } return FileRules.Front(Native.Title(h), dirs); }
     public static (string name, string type) Real(nint h, string name) {
         if (name.Length == 0 || name.IndexOfAny(Path.GetInvalidFileNameChars()) >= 0) return (name, ""); List<string> dirs = [];
         try { dynamic shell = Activator.CreateInstance(System.Type.GetTypeFromProgID("Shell.Application")!)!; foreach (dynamic w in shell.Windows()) try { if ((long)w.HWND == h) dirs.Add((string)w.Document.Folder.Self.Path); } catch { } } catch { }
@@ -398,11 +438,19 @@ public sealed class Hands {
         hits = [.. hits.Distinct()]; return hits.Count == 1 ? (hits[0], folders == 1 ? "File folder" : "") : hits.Count > 1 ? (hits.FirstOrDefault(x => Guard.Runs(x, "row", true, "File Explorer", "explorer", "File folder") != Guard.Say.Fine) ?? name, "") : (name, "");          // several fit: the most careful one counts
     }
     public List<string> Chosen => [.. Things.Where(t => t.Role == "row" && t.Selected).Select(t => t.Name)];
-    /// Chooses a command from the menu bar, one menu after the other, or an entry from a dropdown.
-    public string? Menu(IReadOnlyList<string> path) {
+    /// What is called so in the menus, or in the dropdown that is open. l: all there is. inner: a menu before it is open, so the entries of a list count too. whole: only what is called exactly so, not what begins so.
+    Thing? Entry(string name, bool inner, out List<Thing> l, bool whole = false) {
+        var q = Text.Clean(name); lock (gate) l = [.. latest.Values.Where(x => x.Role is "menu item" or "button" or "tab" or "menu button" || inner && x.Role is "row" or "option" && inner).OrderBy(x => x.Role == "menu item" ? 0 : x.Role is "row" or "option" ? 1 : 2).ThenBy(x => x.Away)];
+        if (q.Length == 0) return l.FirstOrDefault(x => x.Name.Trim() == name.Trim() && x.Name.Trim().Length > 0);          // "⋮" has no letters, and neither has an icon without a name
+        return l.FirstOrDefault(x => Text.Clean(x.Name) == q) ?? (whole ? null : l.FirstOrDefault(x => x.Role is "menu item" or "row" or "option" && Text.Clean(x.Name).StartsWith(q)));
+    }
+    public Thing? Entry(string name) => Entry(name, false, out _);
+    /// Chooses a command from the menu bar, one menu after the other, or an entry from a dropdown. may: is asked about each one that was found, except where a click only opens the next menu. It gives back why it must not be clicked.
+    public string? Menu(IReadOnlyList<string> path, Func<Thing, bool, string?> may) {
         for (int i = 0; i < path.Count; i++) {
-            var q = Text.Clean(path[i]); Thing? t = null; List<Thing> l = []; bool fits(Thing x) => x.Role is "menu item" or "button" or "tab" or "menu button" || i > 0 && x.Role is "row" or "option" && i > 0; for (int go = 0; go < 4 && t == null; go++) { if (i > 0 || go > 0) { Thread.Sleep(180); Look(); } lock (gate) l = [.. latest.Values.Where(fits).OrderBy(x => x.Role == "menu item" ? 0 : x.Role is "row" or "option" ? 1 : 2).ThenBy(x => x.Away)]; t = l.FirstOrDefault(x => Text.Clean(x.Name) == q) ?? l.FirstOrDefault(x => x.Role is "menu item" or "row" or "option" && Text.Clean(x.Name).StartsWith(q)); }
-            if (t == null) { var has = string.Join(", ", l.Where(x => x.Role is "row" or "option").Take(30).Select(x => $"“{x.Name.Pre(50)}”")); if (i > 0) Press("escape"); return $"There is no “{path[i]}” in the menus here." + (i > 0 && has.Length > 0 ? $" It offers: {has}." : " Look for a button, a ribbon tab or a shortcut instead."); } if (Click(new(t), quick: true) is { } bad) return bad;
+            Thing? t = null; List<Thing> l = []; for (int go = 0; go < 7 && t == null; go++) { if (i > 0 || go > 0) { Thread.Sleep(go == 0 ? 60 : 90); Look(); } t = Entry(path[i], i > 0, out l, i > 0 && go < 2); }          // a menu that is still opening: at first only an entry with exactly this name counts
+            if (t == null) { var has = string.Join(", ", l.Where(x => x.Role is "row" or "option").Take(30).Select(x => $"“{x.Name.Pre(50)}”")); if (i > 0) Press("escape"); return $"There is no “{path[i]}” in the menus here." + (i > 0 && has.Length > 0 ? $" It offers: {has}." : " Look for a button, a ribbon tab or a shortcut instead."); }
+            bool last = i == path.Count - 1; if ((last || t.Role is not ("menu item" or "menu button") || Pattern<IUIAutomationExpandCollapsePattern>(t.El, 10005) == null) && may(t, last) is { } no) { if (i > 0) Press("escape"); return no; } if (Click(new(t), quick: true) is { } bad) return bad;
         }
         return null;
     }
