@@ -120,6 +120,11 @@ public static class Desk {
     }
     /// Starts something the way a double click does. Only targets from the app list, web addresses and folders come here.
     public static string? Start(string target) { try { using var p = target.StartsWith("shell:") ? Process.Start(new ProcessStartInfo("explorer.exe", "\"" + target + "\"") { UseShellExecute = true }) : Process.Start(new ProcessStartInfo(target) { UseShellExecute = true }); return null; } catch (Exception e) { return e.Message; } }
+    /// Shows a page of Settings, see Reflex.Settings. When it is open already, Windows turns that same window to the page.
+    public static string? Page(string uri) {
+        static bool front() => Native.Program(Native.Pid(Native.GetForegroundWindow())) is "systemsettings" or "applicationframehost"; if (Start(uri) is { } bad) return bad; for (int i = 0; i < 40; i++) { Thread.Sleep(100); if (front()) return null; }
+        return All().FirstOrDefault(w => w.Program is "systemsettings" || w.Program == "applicationframehost" && w.App == "Settings") is { } o && Native.Front(o.H) ? null : "Settings did not come to the front.";
+    }
     /// Opens an app, or brings it back when it is running already. Nil when it worked.
     public static string? Open(string name, string target) {
         var q = Text.Clean(name); var w = All().FirstOrDefault(w => Text.Clean(w.App) == q || w.Program == q); if (w != null) return Native.Front(w.H) ? null : name + " is open but did not come to the front.";

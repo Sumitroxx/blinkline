@@ -43,4 +43,10 @@ public static class BrainText {
         try { return Read(Encoding.UTF8.GetBytes(t + "\"}")) is { } o && o["text"]?.GetValue<string>() is { Length: > 0 } x ? (s.Done.Count, o, x) : null; } catch (InvalidOperationException) { return null; }
     }
     public static (int At, JsonObject Step, string Text)? Typing(string s) => Typing(Encoding.UTF8.GetBytes(s));
+    /// The screen for a request, with the open windows and what just happened as they are now, and each of them once. The screen may have been read while somebody was still speaking, and a window that is off limits comes without the list.
+    /// A line of a page never begins like these, so only the app's own lines are taken out.
+    public static string Once(string see, string windows, string news) {
+        var l = see.Split('\n').ToList(); int i = l.FindLastIndex(x => x.StartsWith("Open windows")); if (i < 0) return see + windows + news; int n = 1; while (i + n < l.Count && Rx.HitCase(@"^w\d+ |^Just happened by itself: ", l[i + n])) n++;
+        l.RemoveRange(i, n); l.Insert(i, (windows + news).TrimStart('\n')); return string.Join("\n", l);
+    }
 }

@@ -69,7 +69,7 @@ public sealed class Brain(string rules, JsonArray tools, Func<string, JsonObject
             case "tools/list": Rpc(new() { ["tools"] = tools.DeepClone() }); break;
             case "tools/call":
                 if (skip > 0 || done == null) { Rpc(new() { ["content"] = Say("Stopped by the user."), ["isError"] = true }); break; } Timed(); var p = proc; Interlocked.Increment(ref mine); JsonArray a;
-                try { a = await tool((string?)m["params"]?["name"] ?? "", m["params"]?["arguments"] as JsonObject ?? []); } catch (Exception e) { note("a step broke: " + e.GetType().Name + " " + e.Message); a = Say("That step broke inside the app, so it may not have happened. Look before you go on."); }
+                try { a = await tool((string?)m["params"]?["name"] ?? "", m["params"]?["arguments"] as JsonObject ?? []); } catch (Exception e) { note("a step broke: " + e.GetType().Name + " " + e.Message); a = Say("That step broke inside the app, so it may not have happened. Look before you go on."); } Drive.Told((string?)m["params"]?["name"] ?? "", m["params"]?["arguments"]?.ToJsonString() ?? "", (string?)a.FirstOrDefault()?["text"] ?? "");
                 if (proc == p) { Interlocked.Decrement(ref mine); Interlocked.Exchange(ref sign, Environment.TickCount64); Rpc(new() { ["content"] = a }); } break;
             default: Rpc([]); break;
         }

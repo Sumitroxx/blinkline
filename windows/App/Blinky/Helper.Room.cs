@@ -20,7 +20,7 @@ public sealed partial class Helper {
         var before = weighed; bool key = talking || held || downAt > opened && downAt > before && Now - downAt < TimeSpan.FromSeconds(40); weighed = Now; held = talking;
         if (!live || !Filters || key) { doubt = false; return false; }          // with the talk key held, all of it is meant. The press that opened the microphone doesn't count
         // A task that waits by itself for hours is no reason to pass on all that is said meanwhile. One that works, or that asked you something, is.
-        bool open = Busy && !doubt || asked is { } a && Now - a < TimeSpan.FromSeconds(waits ? 300 : 40) || Goal?.Phase == Goal.Step.Working; var w = new Reflex.World { Apps = Desk.Apps, Strict = false, Playing = MediaNow.Playing, Music = MediaNow.Has };
+        bool open = Busy && !doubt || asked is { } a && Now - a < TimeSpan.FromSeconds(waits ? 300 : 40) || Goal?.Phase == Goal.Step.Working; var w = Around;
         bool known(string x) => Learn.Taught(x) != null || AgendaDesk.Shared.Knows(x) || Memory.Asks(x) || Leave.Only(x) || Goal != null && Goal.Word(x) != null || Quick.Find(x, new(Learn, w) { Items = H.Items, App = H.Bundle, Url = H.Url, Title = H.Title, Place = Venue, Steady = true }) != null;
         var v = Meant.For(t, new() { Since = (Now - near).TotalSeconds, Open = open, Noise = Risky, Names = [.. Desk.All().Select(x => x.App), .. H.Names], World = w, Known = known, Passed = Now - passedAt < TimeSpan.FromSeconds(Meant.Near) ? passed : "" });
         if (v != Meant.Say.No) { doubt = v == Meant.Say.Ask; return false; }

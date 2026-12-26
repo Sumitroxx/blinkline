@@ -130,7 +130,7 @@ public static class ClipHistory {
     }
     static void Front(string t) { items.Remove(t); items.Insert(0, t); if (items.Count > most) items.RemoveAt(most); Tell(); }
     static void Tell() { try { Changed?.Invoke(); } catch { } }
-    internal static bool Put(IDataObject d) { for (int i = 0; i < 4; i++) try { own = ear != null; Clipboard.SetDataObject(d, true); return true; } catch { own = false; Thread.Sleep(30); } return false; }
+    internal static bool Put(IDataObject d) { if (Drive.Leaves) return false; for (int i = 0; i < 4; i++) try { own = ear != null; Clipboard.SetDataObject(d, true); return true; } catch { own = false; Thread.Sleep(30); } return false; }
     public static bool Copy(string t) { if (t.Length == 0 || !Put(new DataObject(DataFormats.UnicodeText, t))) return false; if (items.Contains(t)) Front(t); return true; }
     public static string? Now { get { try { return Clipboard.ContainsText() ? Clipboard.GetText() : null; } catch { return null; } } }
     public static void Clear() { items.Clear(); Tell(); }

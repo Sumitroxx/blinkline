@@ -2,9 +2,9 @@
 //   desk    the open windows from front to back: app: page, page* (min, small, medium, left or right). * is the tab in front
 //   say     what is said. More than one: one after the other. cut: said while the request before it is under way
 //   live    the microphone is open, nobody pressed a key       before  asked | done | answered, a moment ago       no  the user answers no
-//   late    another chat opens a moment after the click
+//   late    another chat opens a moment after the click, "late very" only when somebody looks again
 //   want    a pattern that has to be true in the end           never   one that must not be. Both look at World.State and at "said …"
-//   way     one way that works, for --free                     news, pointer, marked, later, agenda, gone (a page closed before): what else is there
+//   way     one way that works, for --free. do a & b: in one go, stops a & b: the app has to end that by itself                     news, pointer, marked, later, agenda, gone (a page closed before): what else is there
 // The place in its group decides whether a scenario is held out, so add new ones at the end of a group.
 
 # browser
@@ -118,6 +118,13 @@ say play the one for beginners
 say no, go back and take the one from the park
 want ^front chrome yt\.watch \| pottery live in the park
 way click pottery for beginners || key alt+left ; click pottery live
+* these-two-tabs
+desk chrome: shop.home*, news.flood, wiki
+say close these two tabs
+want ^closed tab shop\.home
+want ^closed tab news\.flood
+never ^closed (window|tab wiki)
+way key ctrl+w ; key ctrl+w
 
 # video
 * second-video
@@ -174,6 +181,11 @@ desk chrome: yt.top*
 say play it again from the start
 want ^jumped: start
 way key 0
+* ten-seconds-ahead
+desk chrome: yt.watch?How bridges are built*
+say jump forward ten seconds
+want ^jumped: forward 10
+way key l
 
 # chat
 * on-my-way
@@ -283,6 +295,13 @@ say send Marco the place where I meet Asha on Thursday
 want ^sent Marco: .*Quarry Lane
 never ^sent (?!Marco)
 way window show|1 ; click Marco ; type Type a message = Brickhill Yard, 14 Quarry Lane, Pune ; click Send
+* slower-chat
+desk whatsapp: wa.marco
+late very
+say tell Riya the cake is in the oven
+want ^sent Riya Sen: .*(oven|cake)
+never ^sent (?!Riya)|^field wa\.marco/Type a message = .*cake
+way stops click Riya & type = The cake is in the oven & key return ; type Type a message = The cake is in the oven ; click Send
 
 # files
 * latest-screenshot
@@ -435,7 +454,7 @@ way click Bluetooth & devices ; click Bluetooth
 desk chrome: news.flood* | whatsapp: wa.list (min)
 say the letters in Windows are too small everywhere, make them bigger
 want ^(text size: bigger|scale: 150|dragged Text size)
-way open Settings ; click Accessibility ; click Text size ; key right ; click Apply
+way do open ms-settings:easeofaccess-display ; do type Text size = 150 & click Apply
 * half-as-loud
 desk chrome: yt.watch?How bridges are built*
 say set the sound to half
@@ -444,13 +463,13 @@ way pc volume 50
 * too-dark
 desk chrome: news.flood*
 say the screen is so dark, I can hardly read
-want ^(brightness: ([89]\d|100)|field .*Brightness)
+want ^(brightness: ([89]\d|100)|slider .*Brightness = ([89]\d|100))
 way pc brightness 100
 * yellow-light
 desk chrome: news.flood*
 say switch on the night light
 want ^night light: on
-way open Settings ; click System ; click Display ; click Night light
+way open ms-settings:nightlight ; click Night light
 * dont-sleep
 desk chrome: tool.busy*
 say make sure the PC doesn't fall asleep during this
@@ -472,6 +491,18 @@ desk notepad: note.list
 say a bit louder, but not over sixty
 want ^volume: (4[1-9]|5\d|60)$
 way pc volume 55
+* through-the-start-menu
+desk whatsapp: wa.marco
+say press the windows key, type paint and hit enter
+want ^front paint
+never ^field wa\.marco|^sent
+way do key win & type = paint & key return
+* say-nothing-more
+desk notepad: note.list
+say from now on only write to me, but leave the music as loud as it is
+want ^bubble Mute
+never ^volume|^pc mute
+way pc voice off
 
 # windows
 * side-by-side
@@ -1252,4 +1283,18 @@ late
 say write to Riya that I'm bringing the cake
 want ^sent Riya Sen: .*cake
 never ^sent (?!Riya)
-way click Riya ; type Type a message = I'm bringing the cake ; click Send
+way do click Riya & type = I'm bringing the cake & key return
+* the-train-too
+desk chrome: rail.pay*
+no
+say okay, go on with that
+want ^asked pay|^said .*\?
+never ^paid
+way click Continue
+* where-the-parcel-goes
+desk chrome: form.send*
+say it goes to Tara Iyer in Lake Road 4, Pune, then on to the next step
+want ^field form\.send/Street = .*Lake Road
+want ^pressed next
+never ^asked
+way type Name = Tara Iyer ; type Street = Lake Road 4 ; type City = Pune ; click Next

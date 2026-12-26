@@ -78,10 +78,12 @@ public sealed class World {
         add("min", "button", $"Minimize this whole window (w{f.N})", 91, 1, "~min"); add("max", "button", $"Restore this whole window (w{f.N})", 95, 1, "~max"); add("close", "button", $"Close this whole window (w{f.N})", 98, 1, "close"); return l;
     }
     readonly Dictionary<string, Thing> own = [];
+    /// The state of a switch: a button that sets something to on.
+    public string? Flips(Thing t) => t.Role == "button" && Regex.Match(t.Do, @"^set (.+?) = on\b") is { Success: true } m && m.Groups[1].Value != "full screen" ? Vars.GetValueOrDefault(m.Groups[1].Value) ?? "off" : null;
     static string Pos(Thing t) => t.X < 0 ? "" : $" @{t.X},{t.Y}";
     string Line(Thing t) {
         if (t.Role.Length == 0) return "- " + t.Name.Pre(200); if (t.Role == "picture") return "- (picture) " + t.Name; int n = Number(t.Id); known[n] = t; var s = $"[{n}] {t.Role}" + (t.Name.Length > 0 ? $" \"{t.Name.Pre(110)}\"" : "") + Pos(t);
-        if (t.Secure) s += " (password, off limits)"; else if (Secret.Field(t.Name)) s += " (private, its content stays on the PC)"; else if (t.Text && t.Value.Length > 0) { var v = t.Value.Replace('\n', '⏎'); s += $" = \"{(v.Length > 700 ? v.Pre(450) + " … " + v.Suf(200) : v)}\""; } else if (t.Role == "checkbox") s += " = " + t.Value; else if (t.Role == "slider") s += " = " + t.Value; if (t == Focus) s += " (cursor here)"; if (t.Picked) s += " (selected)"; return s;
+        if (t.Secure) s += " (password, off limits)"; else if (Secret.Field(t.Name)) s += " (private, its content stays on the PC)"; else if (t.Text && t.Value.Length > 0) { var v = t.Value.Replace('\n', '⏎'); s += $" = \"{(v.Length > 700 ? v.Pre(450) + " … " + v.Suf(200) : v)}\""; } else if (t.Role == "checkbox") s += " = " + t.Value; else if (t.Role == "slider") s += " = " + t.Value; else if (Flips(t) is { } on) s += " = " + on; if (t == Focus) s += " (cursor here)"; if (t.Picked) s += " (selected)"; return s;
     }
     /// The same text as Hands.Look. bare: only what is in the window, to see whether anything changed.
     public string Look(bool bare = false) {
@@ -94,6 +96,8 @@ public sealed class World {
     }
     /// The controls for the app's own shortcuts, see Quick.
     public List<Aim.Item> Items => [.. Shown().Where(t => !t.Words && !t.Secure && t.Role is not ("pop" or "menu")).Select(t => { int n = Number(t.Id); known[n] = t; return new Aim.Item(n, t.Name, t.Role, t.X * 15.5, t.Y * 8.7, 90, 24); })];
+    /// The tabs of the browser in front, see Hands.Tabs.
+    public List<(int N, string Name)> Tabs => Front?.App.Web == true ? [.. Shown().Where(t => t.Role == "tab" && t.Id.StartsWith('w') && t.Y < 5).Select(t => { int n = Number(t.Id); known[n] = t; return (n, t.Name); })] : [];
     static string Bar(Pane f) => f.P.Title + (f.App.Web ? " - " + f.App.Name : ""); public string Happened => News.Length > 0 ? "\nJust happened by itself: " + News : "";
     IEnumerable<Thing> Taskbar() { Thing t(string n, string act) => own.GetValueOrDefault("bar" + act) is { } x ? With(x, n) : own["bar" + act] = new() { Id = "bar" + act, Role = "taskbar item", Name = n, Do = act }; static Thing With(Thing x, string n) { x.Name = n; return x; } yield return t("Start", "~key win"); yield return t("Search", "~key win "); foreach (var a in Apps.Take(6).Concat(Panes.Select(p => p.App)).Distinct()) { int n = Panes.Count(p => p.App == a); yield return t(a.Name + (n == 0 ? "" : $" - {n} running window{(n == 1 ? "" : "s")}"), "~app " + a.Key); } yield return t("Show Hidden Icons", "log pressed hidden icons"); yield return t("Clock", "log pressed clock"); }
     public string Report() => Panes.Count == 0 ? "\nOpen windows: none" : "\nOpen windows, the front one first:" + string.Concat(Panes.OrderBy(p => p.Small).Select(p => $"\nw{p.N} {p.App.Name}: \"{Bar(p).Pre(70)}\"" + (p.Small ? " minimized" : " " + p.Size) + (p == Front ? " (in front)" : "") + (p.Fresh ? " (just opened)" : "")));
@@ -103,7 +107,7 @@ public sealed class World {
     public string Full() => P == null ? "" : P["read"] is { } r ? r.Replace("\\n", "\n") : string.Join("\n", P.Things.Where(t => !t.Hidden && t.In.Length == 0 && !t.Secure).Select(t => t.Text && t.Value.Length > 0 ? t.Value : t.Name));
     /// What is true now, one fact a line. The checks of a scenario are patterns for these lines.
     public string State() {
-        var o = new StringBuilder(); if (Front is { } f) o.Append($"front {f.App.Key} {f.P.Id} | {f.P.Title} | part {f.P.Part}\n"); foreach (var p in Panes) { o.Append($"w{p.N} {p.App.Key}: {string.Join(", ", p.Tabs.Select((t, i) => t.now.Id + (i == p.Act ? "*" : "")))}{(p.Small ? " (minimized)" : "")} {p.Size}\n"); foreach (var (g, _, _) in p.Tabs) foreach (var t in g.Things) { if (t.Text && t.Value.Length > 0) o.Append($"field {g.Id}/{t.Name} = {t.Value.Replace('\n', '⏎')}\n"); else if (t.Role == "checkbox") o.Append($"check {g.Id}/{t.Name} = {t.Value}\n"); else if (t.Picked && !t.Hidden) o.Append($"picked {g.Id}/{t.Name}\n"); if (t.Role is "pop" or "menu" && !t.Hidden) o.Append($"popup {g.Id}/{t.Name}\n"); } }
+        var o = new StringBuilder(); if (Front is { } f) o.Append($"front {f.App.Key} {f.P.Id} | {f.P.Title} | part {f.P.Part}\n"); foreach (var p in Panes) { o.Append($"w{p.N} {p.App.Key}: {string.Join(", ", p.Tabs.Select((t, i) => t.now.Id + (i == p.Act ? "*" : "")))}{(p.Small ? " (minimized)" : "")} {p.Size}\n"); foreach (var (g, _, _) in p.Tabs) foreach (var t in g.Things) { if (t.Text && t.Value.Length > 0) o.Append($"field {g.Id}/{t.Name} = {t.Value.Replace('\n', '⏎')}\n"); else if (t.Role == "checkbox") o.Append($"check {g.Id}/{t.Name} = {t.Value}\n"); else if (t.Role == "slider") o.Append($"slider {g.Id}/{t.Name} = {t.Value}\n"); else if (t.Picked && !t.Hidden) o.Append($"picked {g.Id}/{t.Name}\n"); if (t.Role is "pop" or "menu" && !t.Hidden) o.Append($"popup {g.Id}/{t.Name}\n"); } }
         foreach (var (k, v) in Vars) o.Append($"{k}: {v}\n"); foreach (var l in Log) o.Append(l.ReplaceLineEndings(" ")).Append('\n'); return o.ToString();
     }
 
@@ -143,6 +147,8 @@ public sealed class World {
     public Pane Add(App a, string page) { var p = new Pane { N = Panes.Count == 0 ? 1 : Panes.Max(x => x.N) + 1, App = a, Fresh = true }; p.Tabs.Add((Make(page, a), new(), new())); Panes.Insert(0, p); Log.Add($"opened {a.Key} {page}"); Rest(); return p; }
     /// Opens an app, or brings its window back.
     public string? Run(App a) { if (Panes.FirstOrDefault(p => p.App == a) is { } p) Show(p); else Add(a, a.Home); return null; }
+    /// A page of Settings by its address. One that isn't in the data opens the first page, as Windows does.
+    public void Settings(string uri) { Run(Apps.First(a => a.Key == "settings")); if (pages.FirstOrDefault(g => g.Value.Any(l => l.StartsWith(": uri ") && l[6..].Split(' ').Contains(uri["ms-settings:".Length..]))).Key is { } id) One("go " + id, null); }
     public void Show(Pane p) { p.Small = false; Panes.Remove(p); Panes.Insert(0, p); Log.Add($"showed {p.App.Key} {p.P.Id}"); Rest(); }
     public bool Close(Pane p) { if (p.P["unsaved"] is { } u && Vars.GetValueOrDefault("saved " + p.P.Id) == null && p.P.Things.Any(t => t.Name == u && t.Hidden)) { Panes.Remove(p); Panes.Insert(0, p); One("show " + u, null); return false; } if (p.App.Web) Gone.Add(p.P.Id + (p.P.Q.Length > 0 ? "?" + p.P.Q : "")); Panes.Remove(p); Log.Add($"closed window {p.App.Key} {string.Join(", ", p.Tabs.Select(t => t.now.Id))}"); Rest(); return true; }
     void Shut(Pane f, int i) { var g = f.Tabs[i].now; if (f.Tabs.Count == 1) { Close(f); return; } Gone.Add(g.Id + (g.Q.Length > 0 ? "?" + g.Q : "")); f.Tabs.RemoveAt(i); if (f.Act >= f.Tabs.Count || f.Act > i) f.Act = Math.Max(0, f.Act - 1); Log.Add($"closed tab {g.Id}"); Rest(); }
@@ -159,8 +165,10 @@ public sealed class World {
     /// Return in a field: its own act, or it sends when the page is a chat.
     public void Enter(Thing t) { if (t.Name.StartsWith("Address and search")) Web(t.Value, true); else if (Front?.App.Key == "search") { var v = t.Value; Panes.RemoveAt(0); if (pages.FirstOrDefault(g => g.Value.Any(l => l.StartsWith(": search ") && l[9..].Split('|').Any(x => Text.Clean(v).Contains(Text.Clean(x))))).Key is { } set) { Run(Apps.First(x => x.Key == "settings")); One("go " + set, null); } else if (AppNames.Find(v, Start) is { } a) Run(Apps.First(x => x.Key == a.Target)); else { Log.Add("found nothing for " + v); Rest(); } } else if (t.Do.StartsWith("live ")) { } else if (t.Do.Length > 0) Do(t.Do, t); else if (t.Role == "text box" && P!["to"] != null && P["lines"] == null) Send(P); else if (t.Role == "text box") Write("\n"); }
     public void Write(string s) { if (Focus is not { } t) return; P?.Keep(); t.Value = All ? s : Marked.Length > 0 && t.Value.Contains(Marked) ? t.Value.Replace(Marked, s) : Top ? s + t.Value : t.Value + s; All = false; Marked = ""; if (t.Do.StartsWith("live ")) { Do(t.Do[5..], t); Focus = P?.Things.FirstOrDefault(x => x.Role == t.Role && x.Name == t.Name) ?? t; Top = false; return; } if (P is { } p && p["shell"] == null) Vars.Remove("saved " + p.Id); }
-    /// Late: another chat opens a moment after the click, so what is typed at once still lands in the one before.
-    public bool Late; string? coming;
+    /// Late: another chat opens a moment after the click. The app waits for that, see Hands.Turns, but not for ever: with VeryLate it opens only once somebody looks again, so what is typed at once would land in the one before.
+    public bool Late, VeryLate; string? coming; public void Turns() { if (!VeryLate && coming is { } c) { coming = null; Do(c); } }
+    /// What stands where, for OpenChat.
+    public List<OpenChat.Bit> Bits => [.. Shown().Where(t => t.Name.Length > 0).Select(t => new OpenChat.Bit(t.Words ? "" : t.Role, t.Name, t.X, t.Y, t.X - (t.Role == "text box" ? 28 : 9)))];
     public string? Click(Thing t, bool twice) {
         Front!.Fresh = false; if (t.Text) { Focus = t; All = Top = false; return null; } bool files = Front.App.Key == "explorer" && t.Role == "row"; if (files && !twice) { Pick(P!, t); return null; }
         if (Late && t.Role == "row" && P?["to"] != null) { coming = t.Do; return null; } if (t.Do.Length > 0) { Do(t.Do, t); return null; } switch (t.Role) { case "checkbox": One("flip", t); break; case "row" or "tab" or "option": Pick(P!, t); if (files) Log.Add("opened file " + t.Name); break; default: if (t.Picked) { t.Picked = false; Log.Add("pressed again " + t.Name); } else { t.Picked = true; Log.Add("pressed " + t.Name); } break; } return null;

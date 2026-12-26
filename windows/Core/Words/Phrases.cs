@@ -29,6 +29,12 @@ public static class Phrases {
     public enum Wish { Hide, Bigger, Smaller, Mute, Speak }
     /// The command Claude has for the same thing.
     public static string Command(Wish w) => w switch { Wish.Hide => "bubble close", Wish.Bigger => "bubble bigger", Wish.Smaller => "bubble smaller", Wish.Mute => "voice off", _ => "voice on" };
+    /// The same command, read back. "mute" isn't one of them: that is the sound of the PC, and only "voice off" is the voice of the helper.
+    public static Wish? Own(string command) => Plain(command) switch { "bubble close" or "bubble hide" or "hide bubble" or "hide" => Wish.Hide, "bubble bigger" or "bigger" => Wish.Bigger, "bubble smaller" or "smaller" => Wish.Smaller, "voice off" => Wish.Mute, "voice on" or "speak" => Wish.Speak, _ => null };
+    /// What Claude hears after a command that nobody knows.
+    public static string Unknown(string command) => $"Nothing was done: there is no command “{command.Upto(40)}”. There are: volume 40, louder, quieter, mute, unmute, brightness 70, dark, light, awake on, awake off, timer 10, break 5, lock, note some text, stop listening, quit Edge, voice off, voice on, bubble bigger, bubble smaller, bubble close.";
+    /// What it hears after one that worked. level: the new one, such as "Volume 40%".
+    public static string Told(Move m, string level) => m.Kind is "volume" or "brightness" && level.Length > 0 ? level + "." : Did(m);
     /// bubble: is an answer on the screen?
     public static Wish? Wants(string t, bool bubble) {
         var p = Plain(t); if (p.Parts().Length is 0 or > 8) return null; const string it = "(bubble|bubbles|note|answer box|text bubble|black box)";

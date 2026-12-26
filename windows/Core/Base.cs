@@ -39,10 +39,18 @@ public record Combo(string Key, bool Ctrl, bool Shift, bool Alt, bool Win) {
         bool c = false, h = false, a = false, w = false; string? k = null;
         foreach (var p in s.ToLowerInvariant().Replace(" ", "").Split('+')) switch (p) {
             case "cmd": case "command": case "ctrl": case "control": c = true; break; case "shift": h = true; break; case "alt": case "option": case "opt": a = true; break; case "win": case "windows": case "super": w = true; break;
-            default: if (k != null || !(named.Contains(p) || p.Length == 1 && char.IsAsciiLetterOrDigit(p[0]))) return null; k = p switch { "enter" => "return", "esc" => "escape", "del" => "forwarddelete", _ => p }; break;
+            default: if (k != null || !(named.Contains(p) || p.Length == 1 && char.IsAsciiLetterOrDigit(p[0]))) return null; k = p switch { "enter" => "return", "esc" => "escape", "del" or "delete" => "forwarddelete", _ => p }; break;
         }
-        return k == null ? null : new(k, c, h, a, w);
+        return k != null ? new(k, c, h, a, w) : w && !c && !h && !a ? new("win", false, false, false, false) : null;          // the Windows key alone opens the Start menu
     }
+    /// The Start menu and its search.
+    public bool Starts => Key == "win" || Win && !Ctrl && !Alt && !Shift && Key is "s" or "q" || Ctrl && !Alt && !Shift && Key == "escape";
+    /// These always bring another window to the front, and what comes next is meant for that one.
+    public bool Opens => Starts || Win && !Ctrl && !Alt && !Shift && Key is "e" or "r" or "i" or "a" or "n" or "v" or "x" || Alt && Key == "tab";
+    /// These do so in some programs: a new window, or the box for choosing a file.
+    public bool May => Ctrl && !Alt && !Win && Key is "n" or "o" or "p" || Key == "f12" && !Win;
+    /// May it be pressed several times in a row? Only what moves, turns or steps, and can do no more the tenth time than the first. Return, Delete and Space press or take away something each time, so they come one by one.
+    public bool Repeats => !Win && !(Alt && Key is not ("left" or "right" or "up" or "down")) && (Key is "left" or "right" or "up" or "down" or "pageup" or "pagedown" or "tab" or "escape" or "f3" or "=" or "-" or "." or "," or "[" or "]" || Ctrl && Key is "z" or "y" || !Ctrl && Key.Length == 1 && char.IsAsciiLetterOrDigit(Key[0]));
 }
 public static class Secret {
     public const string Mark = "(hidden)";

@@ -56,6 +56,11 @@ public static class FileRules {
         var s = p.Replace('/', '\\'); if (s.StartsWith(@"\\?\") || s.StartsWith(@"\\.\")) return null; var l = s.Split('\\'); int first = s.StartsWith(@"\\") ? 2 : 1;
         return l.Skip(first).Any(x => x == "" || x.TrimEnd('.', ' ') != x || x.Contains(':') || x.Any(char.IsControl) || x.Has(@"~\d+(\.|$)")) ? null : l;
     }
+    /// A folder that you opened yourself in File Explorer, also on another disk. Never the ones of Windows and of programs, and not the whole system disk.
+    public static bool Opened(string path, string system) {
+        var p = path.Replace('/', '\\').TrimEnd('\\').ToLowerInvariant(); var d = system.TrimEnd('\\').ToLowerInvariant(); if (!p.Has(@"^[a-z]:(\\|$)") || p.Contains("..") || p == d) return false;
+        return !(p + "\\").Has(@"^[a-z]:\\(windows|program files( \(x86\))?|programdata|perflogs|recovery|boot|efi|msocache|\$[^\\]*|system volume information|users(\\(public|default|all users))?)\\($|.*)") || p.Has(@"^[a-z]:\\users\\(?!public|default|all users)[^\\]+\\.+");
+    }
     /// Your own files only. home: your user folder. clouds: folders of Google Drive, Dropbox and the like, when they are somewhere else.
     /// presentation: is a file that ends in .key really one? Keynote files and private keys both end like that. See Keynote.
     public static bool Mine(string path, string home, IEnumerable<string>? clouds = null, Func<string, bool>? presentation = null) {

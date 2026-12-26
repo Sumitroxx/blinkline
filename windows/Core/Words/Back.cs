@@ -117,9 +117,9 @@ public sealed class Back {
     /// An empty new tab. Browsers don't keep those, so ctrl+shift+t would bring back an older one instead.
     public static bool Blank(string url) => Rx.Hit(@"^(about:(blank|newtab|home|privatebrowsing)|\w+://(newtab|new-tab-page|startpage)\b|https://ntp\.msn\.com/)", url.Trim());
     /// Keys that only look, move the cursor or copy.
-    const string idle = @"^((shift\+)?tab|escape|((ctrl|shift)\+)*(left|right|home|end|pageup|pagedown)|(shift\+)?(up|down)|ctrl\+(shift\+)?tab|ctrl\+[acflyz=\-0-9]|ctrl\+shift\+[cz]|ctrl\+insert|alt\+(tab|left|right|d)|f5|f6|f11|(alt\+|win\+)?printscreen|shift\+win\+s|win\+tab)$";
+    const string idle = @"^((shift\+)?tab|escape|((ctrl|shift)\+)*(left|right|home|end|pageup|pagedown)|(shift\+)?(up|down)|ctrl\+(shift\+)?tab|ctrl\+[acflyz=\-0-9]|ctrl\+shift\+[cz]|ctrl\+insert|alt\+(tab|left|right|d)|f5|f6|f11|(alt\+|win\+)?printscreen|shift\+win\+s|win\+tab|win|win\+[sqeriax]|ctrl\+escape)$";
     static Step Stays(string s, bool quiet = false, bool small = false) => new(Kind.Stays, s) { Quiet = quiet, Small = small };
-    static string Nice(Combo c) => (c.Ctrl ? "Ctrl+" : "") + (c.Alt ? "Alt+" : "") + (c.Shift ? "Shift+" : "") + (c.Win ? "Win+" : "") + Letters.Capital(c.Key);
+    static string Nice(Combo c) => (c.Ctrl ? "Ctrl+" : "") + (c.Alt ? "Alt+" : "") + (c.Shift ? "Shift+" : "") + (c.Win ? "Win+" : "") + Letters.Capital(c.Key == "forwarddelete" ? "delete" : c.Key);
     /// Judged by what is known before the step. Null: it leaves nothing. what: the keys, the name of the control, or what is opened, with :// for a page. yes: what Guard asked about. sends: it goes to another assistant.
     /// hidden: a private window, whose tabs nobody can bring back. blank: an empty tab. strip: the control is up where a browser has its tabs.
     public static Step? Left(string name, string what, string role, string app, string program, Guard.Kind? yes = null, bool sends = false, bool hidden = false, bool blank = false, bool strip = false) {

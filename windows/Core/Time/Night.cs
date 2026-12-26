@@ -162,7 +162,7 @@ public sealed record Night {
     /// A click that may reach others or can't be undone. Without a name nobody knows, so it counts as one.
     public static bool Crossing(string step, string label) {
         var l = label.ToLowerInvariant(); if (step == "drag") return true;
-        if (step == "key") { var k = l.Replace(" ", "").Parts('+'); var z = k.LastOrDefault(""); return z is "return" or "enter" or "space" or "del" or "forwarddelete" || k.Length > 1 && z is ("v" or "s" or "delete"); }          // on a PC the Del key alone deletes a file
+        if (step == "key") { var k = l.Replace(" ", "").Parts('+'); var z = k.LastOrDefault(""); return z is "return" or "enter" or "space" or "del" or "delete" or "forwarddelete" || k.Length > 1 && z is ("v" or "s" or "delete"); }          // on a PC the Del key alone deletes a file
         if (step is not ("click" or "menu")) return false;
         return l == "" || Like.Case("\\b(send|reply|respond|comment|tweet|retweet|repost|forward|invite|create|release|transfer|merge|push|deploy|commit|run|apply|finish|export|sign|join|call|book|subscribe|unsubscribe|follow|public|go|post|publish|submit|upload|share|schedule|save|confirm|continue|next|done|ok|okay|yes|pay|buy|order|delete|remove|discard|replace|empty|trash|open|choose|attach|add|import|go live|make public|start|accept|allow|approve)\\b|भेज|पोस्ट|अपलोड|पब्लिश|हटा", l);
     }

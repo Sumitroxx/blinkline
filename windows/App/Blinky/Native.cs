@@ -92,7 +92,7 @@ public static unsafe class Native {
     public static void Wheel(int d, bool side) => Send(Mouse(side ? 0x1000u : 0x800u, d: d));
     static INPUT Key(ushort vk, ushort scan, uint f) => new() { type = 1, u = new() { k = new() { vk = vk, scan = scan, flags = f, extra = Mark } } };
     public static void Unicode(char c) => Send(Key(0, c, 4), Key(0, c, 4 | 2));
-    static readonly Dictionary<string, ushort> codes = new() { ["return"] = 13, ["tab"] = 9, ["space"] = 32, ["delete"] = 8, ["backspace"] = 8, ["escape"] = 27, ["left"] = 37, ["up"] = 38, ["right"] = 39, ["down"] = 40, ["home"] = 36, ["end"] = 35, ["pageup"] = 33, ["pagedown"] = 34, ["forwarddelete"] = 46, ["insert"] = 45, ["printscreen"] = 44, ["menu"] = 93 };
+    static readonly Dictionary<string, ushort> codes = new() { ["return"] = 13, ["tab"] = 9, ["space"] = 32, ["delete"] = 8, ["backspace"] = 8, ["escape"] = 27, ["left"] = 37, ["up"] = 38, ["right"] = 39, ["down"] = 40, ["home"] = 36, ["end"] = 35, ["pageup"] = 33, ["pagedown"] = 34, ["forwarddelete"] = 46, ["insert"] = 45, ["printscreen"] = 44, ["menu"] = 93, ["win"] = 91 };
     static ushort Code(string k) { if (codes.TryGetValue(k, out var c)) return c; if (k.Length > 1 && k[0] == 'f') return (ushort)(111 + int.Parse(k[1..])); var v = VkKeyScanW(k[0]); return v == -1 ? (ushort)0 : (ushort)(v & 0xFF); }
     static readonly HashSet<ushort> wide = [33, 34, 35, 36, 37, 38, 39, 40, 45, 46, 91, 93, 44];
     public static void Down(ushort v, bool down) => Send(Key(v, 0, (down ? 0u : 2u) | (wide.Contains(v) ? 1u : 0)));

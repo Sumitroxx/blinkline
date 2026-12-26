@@ -69,7 +69,7 @@ public sealed partial class Helper {
     static (List<Aim.Item>, Box) Within(Where at) {
         bool reaches(Aim.Item i) {
             int x = (int)(i.X + i.W / 2), y = (int)(i.Y + i.H / 2); var w = Native.GetAncestor(Native.WindowFromPoint(new() { X = x, Y = y }), 2); if (w == at.H) return true; if (w == 0) return false; var pid = Native.Pid(w); if (pid == self) return at.Window.Has(x, y); if (pid != at.Pid) return false;
-            var u = H.Under(x, y); return u.name.Length > 0 ? Fits(i.Name, u.name) : Alike(i.Role, u.role);          // a menu of the same app lies there: only what is really in it counts, not what it covers
+            var u = H.Under(x, y, true); return u.name.Length > 0 ? Fits(i.Name, u.name) : Alike(i.Role, u.role);          // a menu of the same app lies there: only what is really in it counts, not what it covers
         }
         var l = H.Items.Where(reaches).ToList(); double a = at.Window.X, b = at.Window.Y, c = at.Window.Right, d = at.Window.Bottom; foreach (var i in l) if (!at.Window.Has(i.X + i.W / 2, i.Y + i.H / 2)) { a = Math.Min(a, i.X); b = Math.Min(b, i.Y); c = Math.Max(c, i.X + i.W); d = Math.Max(d, i.Y + i.H); }
         var s = Native.Desktop; a = Math.Max(a, s.X); b = Math.Max(b, s.Y); return (l, new(a, b, Math.Max(1, Math.Min(c, s.Right) - a), Math.Max(1, Math.Min(d, s.Bottom) - b)));

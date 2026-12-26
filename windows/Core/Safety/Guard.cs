@@ -21,6 +21,10 @@ public static class Guard {
         public string? Chosen { get; set; } public string Type { get; set; } = "";
         /// Clip: the text on the clipboard. Null: nobody looked.
         public string? Clip { get; set; }
+        /// Close: the words and fields around the button, or around the cursor when a key is pressed. One on each line, the nearest first.
+        public string Close { get; set; } = "";
+        /// Open: whose chat is open, for the question alone. It allows nothing, unlike To, which stands in a field.
+        public string Open { get; set; } = "";
     }
     static readonly string[] chats = ["whatsapp", "messages", "slack", "teams", "telegram", "discord", "mail", "outlook", "signal", "messenger", "instagram", "linkedin", "gmail", "twitter", "facebook", "zoom", "skype", "thunderbird", "phone link", "webex", "viber", "wechat"];
     static readonly string[] hosts = ["whatsapp.com", "slack.com", "teams.microsoft.com", "teams.live.com", "teams.cloud.microsoft", "telegram.org", "discord.com", "mail.google.com", "chat.google.com", "messages.google.com", "outlook.office.com", "outlook.office365.com", "outlook.live.com", "outlook.cloud.microsoft", "mail.proton.me", "mail.aol.com", "threads.net", "threads.com", "bsky.app", "app.intercom.com", "mail.yahoo.com", "mail.zoho.com", "mail.zoho.in", "linkedin.com", "instagram.com", "facebook.com", "messenger.com", "x.com", "twitter.com", "reddit.com", "web.skype.com", "app.zoom.us"];
@@ -32,10 +36,12 @@ public static class Guard {
     const string send = "^(send|post|publish|tweet|repost|submit|invite|reply all)( (now|all|it|message|reply|comment|tweet|invites?|invitation|mail|email|later|anyway|for review|application|form))?$|\\b(send|post|publish|submit) (now|message|reply|comment|it|anyway|later)\\b|^schedule send|भेज";
     const string sends = "^(send|post|publish|tweet|submit)\\b(?! (a|an|to back|back|backward|feedback|files?|links?|your first)\\b)|^(reply all|share now|enviar|senden|absenden|envoyer|invia|отправить|发送|送信)\\b";
     const string lose = "\\b(delete|erase|empty (the )?(trash|bin)|discard|don.?t save|uninstall|factory reset|reset (all|settings|mac|to)|force quit|leave (the )?(group|channel|server|community))\\b|^(shut ?down|restart|log ?out.*|sign ?out|reset)$|^clear (chat|history|all|data|browsing)|^(cancel|end|close|deactivate|disable|terminate) (my |the |your |this )?(\\w+ )?(membership|subscription|plan|booking|reservation|order|appointment|account|trial)|^(deactivate|terminate|unpublish|remove access|empty (the )?bin)$|हटा" + @"|\bempty (the )?recycle bin\b|\bpermanently\b|^end (task|process( tree)?)$|^stop service$|^(update and )?(shut ?down|restart|sign ?out)( now| anyway| (the |this |your )?(pc|computer|device))?$|^reset (this )?(pc|app|network)\b|^remove everything$|^roll ?back$|^restore (this )?(pc|system)$";
-    const string trust = "^(transfer ownership|(add|invite) (a )?(collaborators?|people|members?|users?|guests?)|share with .*|(grant|allow) all|(disable|turn off|remove) (2fa|two.?(factor|step).*|passkeys?|encryption)|(reset|change) password|(create|generate|new) (new )?(api |access |personal access |secret )?(token|key))$|\\banyone with (the |this )?link$|^(allow|always allow|authori[sz]e|approve|(grant|give)( access)?|i agree|agree|agree and .*|accept (the )?terms.*|create (an )?account|sign up)$|^authori[sz]e\\b|^(confirm )?merge( pull request)?$|^deploy\\b|^(always )?allow (this time|once|while|every|access|on every|for)\\b|^(make (it )?(public|visible)|change visibility|go live|start (live ?)?stream(ing)?|(launch|start|activate) campaign|public|anyone with the link)\\b|^(install|add extension)\\b(?! (guide|instructions|help))" + "|^(turn off|disable) (real.?time|tamper|virus|protection|defender|smartscreen|uac|user account control|bitlocker)|^allow (on device|an app|through|remote)\\b|^(trust|unblock)( this)?( publisher| device| computer)?$";
+    const string trust = "^(transfer ownership|(add|invite) (a )?(collaborators?|people|members?|users?|guests?)|share with .*|(grant|allow) all|(disable|turn off|remove) (2fa|two.?(factor|step).*|passkeys?|encryption)|(reset|change) password|(create|generate|new) (new )?(api |access |personal access |secret )?(token|key))$|\\banyone with (the |this )?link$|^(allow|always allow|authori[sz]e|approve|(grant|give)( access)?|i agree|agree|agree and .*|accept (the )?terms.*|create (an )?account|sign up)$|^authori[sz]e\\b|^(confirm )?merge( pull request)?$|^deploy\\b|^(always )?allow (this time|once|while|every|access|on every|for)\\b|^(make (it )?(public|visible)|change visibility|go live|start (live ?)?stream(ing)?|(launch|start|activate) campaign|public|anyone with the link)\\b|^(install|add extension)\\b(?! (guide|instructions|help))" + "|^(turn off|disable) (real.?time|tamper|virus|protection|defender|smartscreen|uac|user account control|bitlocker)|^allow (on device|an app|through|remote|((desktop|browser|push|all|web) )?notifications?|(your |precise )?location|(the )?(camera|microphone)|pop-?ups?|clipboard)\\b|^(trust|unblock)( this)?( publisher| device| computer)?$";
     /// SmartScreen and the browsers warn before a program they don't know. Going past that is your decision.
     const string past = @"^run (it )?anyway$|^run as (admin\w*|(a )?different user)|^run with powershell$|^(keep|download|open|install) (it |this )?(anyway|(dangerous|suspicious|insecure|unsafe|unverified|harmful)( file)?)$|\(unsafe\)$|^(proceed|continue) to .*(unsafe|not recommended)";
     const string safety = "privacy|security|password|touch id|users|sharing|filevault|firewall|lockdown" + "|accounts?\\b|your info|sign.?in|passkey|windows update|recovery|activation|developers?|encryption|bitlocker|defender|remote desktop|permission|location|camera|microphone|default apps|installed apps|apps? ?(&|and) ?features|app permissions|startup|vpn|proxy|family|find my device";
+    /// Deeds with money by their own name. Only on buttons: in a menu at the side of a bank they just open a page.
+    const string deeds = "^(bank |money |wire |fund )?transfer( now| money| funds)?$|^(make|start|send|confirm|submit|complete|approve|authori[sz]e|schedule|finish) (a |an |the |my |your |this )?((bank |money |wire )?transfer|payment|deposit|donation|bill|bid|order|purchase|booking)( now)?$|^send (the |my )?(money|funds)\\b|^(add|load|deposit) (money|funds|cash)\\b|^(sell|invest|swap)( now)?$";
     static bool Hit(string p, string s) => Like.Hit(p, s);
     static bool On(string url, params string[] l) { var h = Sure.Web(url)?.Host ?? ""; return h != "" && l.Any(x => h == x || h.Closes("." + x)); }
     public static bool Chat(string app, string url) { var a = app.ToLowerInvariant(); return chats.Any(a.Contains) || On(url, hosts); }
@@ -43,7 +49,7 @@ public static class Guard {
     public static bool Soft(string app, string url) => Chat(app, url) || url != "" && !On(url, ["docs.google.com", "sharepoint.com", "officeapps.live.com", "onedrive.live.com", "notion.so", "notion.site", "github.com", "overleaf.com"]);
     /// The question always says exactly what will happen.
     static Say Sending(string how, string app, Near n) {
-        string d = (n.Draft ?? "").Trim().Replace('\n', ' '), to = n.To == "" ? "" : $" to {n.To.Cut(40)}";
+        string d = (n.Draft ?? "").Trim().Replace('\n', ' '), to = (n.To == "" ? n.Open : n.To) is var who && who == "" ? "" : $" to {who.Cut(40)}";
         return new Say.Ask(d == "" ? $"{how} in {app}?" : $"Send this{to} in {app}?\n“{(d.Len() > 150 ? d.Cut(100) + " … " + d.Suf(40) : d)}”", Kind.Send);
     }
 
@@ -70,16 +76,23 @@ public static class Guard {
     static bool Starts(string b, string field, Near n) => Hit("^(searchhost|searchapp|searchui|startmenuexperiencehost|powertoys\\.\\w+|flow\\.launcher|listary|raycast|taskmgr)$", Sure.Proc(b)) || Sure.Proc(b) == "explorer" && (Hit("^(open|address( bar)?)\\b", field.Trim()) || Hit("^(run|create new task)$", n.Title.Trim()));
     /// The page of Settings, or null when this isn't Settings. Empty: nobody knows which page.
     static string? Settings(string app, string b, Near n) => Sure.Proc(b) is var p && (p == "systemsettings" || p == "applicationframehost" && (Hit("^settings$", app.Trim()) || Hit("^settings\\b", n.Title.Trim()))) ? Like.Swap(n.Title, "\\bsettings\\b|[-–—:>]", " ", true).Trim() : null;
+    /// The same for the app: which page of Settings this is. Empty: nobody knows. Null: it isn't Settings.
+    public static string? Paged(string app, string bundle, Near n) => Settings(app, bundle, n);
     static bool Deep(string b) => Hit("^(regedit|mmc|msconfig|dism\\w*gui|gpedit|services|diskmgmt)$", Sure.Proc(b));
 
+    /// Return on a page where money moves.
+    static Say Paying(string how, string app, string line) => new Say.Ask($"{how} in {app}? It may send off what is on this page, and that can cost money." + (line == "" ? "" : $"\nIt says: “{line.Flat().Cut(120)}”"), Kind.Pay);
     public static Say Click(string name, string role, bool secure, string app, string bundle, string url, Near? near = null) {
         var n = near ?? new(); if (Enter(bundle, n.Title) is Say.Never no) return no;
         if (secure) return new Say.Never("That's a password field. Please fill it in yourself."); string proc = Sure.Proc(bundle);
         if (role.Starts("text") || proc is "calculatorapp" or "calculator" or "calc" or "win32calc" || proc == "applicationframehost" && app.Trim().Equals("calculator", StringComparison.OrdinalIgnoreCase)) return Say.Fine;
-        string b = Like.Swap(Bare(name), @"^[^\p{L}\p{M}\p{N}\p{Sc}]+(?=.)", ""), t = b == "" ? name.Trim() : b, what = $"“{t.Cut(60)}” in {app}", raw = Text.Tidy(name); bool does = role is not ("link" or "row" or "tab" or "dock item" or "taskbar item") || t.Len() < 26, press = role is "button" or "menu item" or "menu button";        // a long link or row is something to read, not a button
+        string b = Like.Swap(Bare(name), @"^[^\p{L}\p{M}\p{N}\p{Sc}]+(?=.)", ""), t = b == "" ? name.Trim() : b, what = $"“{t.Cut(60)}” in {app}", raw = Text.Tidy(name); bool does = role is not ("link" or "row" or "tab" or "dock item" or "taskbar item") || t.Len() < 26, press = role is "button" or "menu item" or "menu button" or "switch";        // a long link or row is something to read, not a button
         bool full = !string.IsNullOrWhiteSpace(n.Draft);
         var u = Sure.Web(url); string spot = ((u?.Host ?? "") + (u?.AbsolutePath ?? "")).ToLowerInvariant(); bool till = Hit("(^|[./_-])(checkout|payments?|pay|billing|place-?order|buy)([./_-]|$)", spot);
-        Say pay() => new Say.Ask($"Click {what}? This can cost money.", Kind.Pay);
+        Say pay(string line = "") => new Say.Ask($"Click {what}? This can cost money." + (line == "" ? "" : $"\nIt says: “{line.Flat().Cut(120)}”"), Kind.Pay);
+        // "Confirm", "Next" or "OK" say nothing by themselves. What stands around them does.
+        if (Money.Moves(t, role, app, proc, url, n) is { } line) return pay(line);
+        if ((press || role == "link" && till) && Hit(deeds, t) && !(Hit("^transfer$", t) && (Chat(app, url) || Hit("\\b(calls?|files?|photos?)\\b", n.Close)) && !Hit(Money.Sum, n.Close))) return pay();          // a call can be transferred too
         // At a checkout the last button often has a harmless name. "Continue" only where the payment itself is.
         if (press && till && (Hit("^(confirm|done|finish|complete|agree and continue|use this payment method)$", t) || Hit("(^|[./_-])(payments?|pay|billing|review|summary|place-?order)([./_-]|$)", spot) && Hit("^(continue|proceed|next|submit)$", t))) return pay();
         if (press && Hit("^(start|begin|try|get) (my |your |a )?((\\d+|\\w+).days? )?(free )?trial$|^rent( now| (for )?[₹$€£].*)?$", t)) return pay();
@@ -126,10 +139,11 @@ public static class Guard {
         if (e == "com" && url_(n)) return Say.Fine; return editor ? e is "exe" or "msi" or "msix" or "appx" or "scr" or "pif" or "jar" or "iso" ? ask : Say.Fine : programs.Contains(e) || scripts.Contains(e) ? ask : Say.Fine;
         static bool url_(string s) => Sure.Hit("^(https?://)?(www\\.)?[a-z0-9-]+\\.com$", s) && !Hit("^(command|more|format|tree|mode|chcp|setup|install|run)\\.com$", s);          // "example.com" is a site
     }
-    public static Say Type(string text, (string role, string name, bool secure) into, string app, string bundle, Near? near = null) {
+    public static Say Type(string text, (string role, string name, bool secure) into, string app, string bundle, Near? near = null, string url = "") {
         var n = near ?? new(); if (Enter(bundle, n.Title) is Say.Never no) return no;
         if (into.secure || Hit("password|passcode|\\bpin\\b|cvv|cvc|card number|\\botp\\b|security code|aadhaar|\\bpan\\b|ifsc|account number", into.name)) return new Say.Never("That looks like a password or bank field. Please fill it in yourself.");
-        var t = Lines(text); return t.Contains('\n') && (Shell(bundle, into.name) || Starts(bundle, into.name, n)) ? Command(t, app) : Say.Fine;
+        var t = Lines(text); if (t.Contains('\n') && into.role == "text field" && Money.Return(into.name, app, Sure.Proc(bundle), url, n) is { } line) return Paying("Type this, with Return at the end of a line,", app, line);
+        return t.Contains('\n') && (Shell(bundle, into.name) || Starts(bundle, into.name, n)) ? Command(t, app) : Say.Fine;
     }
     /// Into a terminal, with Ctrl+V, Shift+Insert or the right mouse button. Every line end in it is a Return.
     public static Say Paste(string app, string bundle, string name = "", string? clip = null) =>
@@ -139,10 +153,13 @@ public static class Guard {
         if (Combo.Of(keys) is not { } k) return new Say.Never("I don't know that key.");
         string proc = Sure.Proc(bundle), role = focus.role, name = focus.name; bool term = Shell(bundle, name), ctrl = k.Ctrl, text = role.Starts("text"), files = Explorer(bundle), talk = Chat(app, url), empty = n.Draft != null && n.Draft.Trim() == "";
         bool enter = k.Key == "return"; if (ctrl && !k.Shift && !k.Alt && (k.Key == "m" || term && (k.Key is "j" or "o"))) { enter = true; ctrl = false; }          // ctrl+m is Return, and in a terminal ctrl+j and ctrl+o are too
-        bool gone = k.Key is "delete" or "forwarddelete" || files && k.Key == "d" && ctrl;
+        bool gone = k.Key is "delete" or "forwarddelete" or "backspace" || files && k.Key == "d" && ctrl;
         // Return and Space press what is focused, and Return also presses the main button of a question.
         if ((enter || k.Key == "space") && role != "" && !text) { var c = Click(name, role, false, app, bundle, url, n); if (c != Say.Fine) return c; }
         if (enter && n.Button != "" && role != "text box") { var c = Click(n.Button, "button", false, app, bundle, url, n); if (c != Say.Fine) return c; }
+        // In a form it presses the main button from every field, whatever that button is called. A yes to another assistant that wants to pay is the same.
+        if (enter && !term && !files && (role is "" or "text field" or "option" or "checkbox" or "slider" || role == "text box" && ctrl) && Money.Return(name, app, proc, url, n) is { } line) return Paying("Press Return", app, line);
+        if (enter && n.Talk is { } said && n.Draft is { } reply && Goal.Assistant(app, url) && Goal.Agrees(reply) && Money.Asked(said) is { } deal) return new Say.Ask($"Say yes to this in {app}? It can cost money.\nIt asks: “{deal}”", Kind.Pay);
         // Yes, No and "Don't save" have a letter in Windows boxes. Which one belongs to which nobody can see.
         if (n.Dialog && k.Key.Length == 1 && char.IsLetterOrDigit(k.Key[0]) && !k.Win && (k.Alt || ctrl && k.Key is "d" || !ctrl && !text)) return new Say.Ask(k.Key is "n" or "d" ? $"Close without saving in {app}?" : $"Press {k.Key.ToUpperInvariant()} in {app}? It answers the question there.", Kind.Lose);
         if (n.Dialog && ctrl && (k.Key is "backspace" or "delete") && !text) return new Say.Ask($"Close without saving in {app}?", Kind.Lose);
@@ -164,6 +181,8 @@ public static class Guard {
     }
     /// Ctrl+Shift+Return starts it as the administrator.
     static bool Shift(Combo k) => k.Shift || k.Ctrl;
+    /// "Continue", "Next", "OK": what stands around such a button decides, so it has to be read anew when an earlier step of the same plan has changed the page.
+    public static bool Vague(string name) => Money.Vague(Bare(name));
     /// In the box of Win+R and in the address bar only well-known folders. In the search of the Start menu also the plain name of an app.
     static bool Harmless(string typed, string proc) => typed.Trim() is var t && t != "" && !Blinkline.Shell.Grave(t) && (Sure.Hit(@"^((this pc|downloads?|documents?|desktop|pictures|music|videos)|[a-z]:\\([\w .()-]+\\)*)$", t) && !t.Contains("..") || proc != "explorer" && Sure.Hit(@"^[\p{L}\p{M}\d][\p{L}\p{M}\d +&'-]{1,40}$", t) && !Hit(@"^(cmd|run|command prompt|shut|restart|reboot|log ?o|sign ?out|reset|uninstall|format)\b", t));
     public static Say Menu(string title, string app, string bundle, Near? near = null) => Click(title.Replace("…", "").Replace("...", ""), "menu item", false, app, bundle, "", near);

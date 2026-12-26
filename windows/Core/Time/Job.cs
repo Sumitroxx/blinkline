@@ -43,11 +43,22 @@ public sealed class Job {
     bool Shown(string sign, HashSet<string> old, bool end) {
         if (end && !Here) return false; var name = string.Join(" ", Plain(Thing).Parts(' ').Take(6));
         for (int i = 0; i < now.Count; i++) {
-            var l = now[i]; if (!Has(l, sign) || old.Contains(l) || end && Offers(l) || !Hit(Not, sign) && Hit(Not, Thing == "" ? l : l.Replace(Thing, "", StringComparison.OrdinalIgnoreCase))) continue; if (!end || Thing == "") return true;
-            for (int k = Math.Max(0, i - 6); k < Math.Min(now.Count, i + 7); k++) if (!Offers(now[k]) && Has(now[k], name) && !now[Math.Min(i, k)..(Math.Max(i, k) + 1)].Any(x => Hit(Not, x) && !Has(x, name))) return true;
+            var l = now[i]; if (!Has(l, sign) || old.Contains(l) || end && Offers(l) && !Written(l) || !Hit(Not, sign) && Hit(Not, Thing == "" ? l : l.Replace(Thing, "", StringComparison.OrdinalIgnoreCase))) continue; if (!end || Thing == "") return true;
+            if (Kin(l) || Written(l) && Has(l, name)) return true; for (int k = Math.Max(0, i - 6); k < Math.Min(now.Count, i + 7); k++) if (!Offers(now[k]) && Has(now[k], name) && !now[Math.Min(i, k)..(Math.Max(i, k) + 1)].Any(x => Hit(Not, x) && !Has(x, name))) return true;
         }
         return false;
     }
+    static readonly HashSet<string> dull = ["the", "and", "for", "from", "with", "new", "your", "file", "copy", "final", "latest", "pdf", "docx", "xlsx", "png", "mp4", "zip"];
+    /// A file often has another name than Claude expects: "Report May.pdf, 18 MB, Done" is the Lumo report. In a line that names a file, half of the words are enough.
+    /// Not where something goes out to others: there a similar name may be another post.
+    bool Kin(string line) {
+        if (Outward || !Hit("[\\w)]\\.(pdf|docx?|xlsx?|pptx?|csv|txt|zip|png|jpe?g|gif|mp4|mov|mp3|wav|srt|exe|msi|dmg|json|html?)\\b", line)) return false;
+        var w = Plain(Thing).Parts(' ').Where(x => x.Len() > 2 && !dull.Contains(x)).Distinct().ToList(); int n = w.Count(x => Has(line, x)); return n > 0 && n * 2 >= w.Count;
+    }
+    /// When the job is to write something down, the text in the document is the result. A form that is sent off shows nothing by its fields.
+    bool Written(string line) => !Outward && Hit("^text (box|field)\\b.* = \"", line);
+    /// Does it end with something that others get to see, or that costs money?
+    bool Outward => marks.Count == 0 || Hit("\\b(publish|post|send|sent|submit|upload|tweet|share|pay|paid|order|book|live)", marks[^1].What + " " + string.Join(" ", marks[^1].Signs));
     /// The site or the app, from the first lines of the screen.
     static string Place(List<string> l) {
         var p = l.Find(x => x.Starts("Page: ")); if (p == null) return l.Find(x => x.Starts("App in front: ")) ?? "";
@@ -80,7 +91,7 @@ public sealed class Job {
     /// Claude says that one is reached, and with which words. They have to be there. Returns why it isn't believed, or null.
     public string? Claim(int n, string words) {
         int i = n - 1; if (i < 0 || i >= marks.Count) return $"There is no milestone {n}."; bool end = i == marks.Count - 1; if (Plain(words).Len() < 2) return "seen has to be words that are on the screen now.";
-        if (!Shown(words, end ? start : [], end)) return end ? $"“{words.Cut(60)}” doesn't show it: it has to be new on the screen, not a button or a field, and close to “{(Thing == "" ? "the result" : Thing)}”. Look at the place that lists the result." : $"“{words.Cut(60)}” isn't on the screen. Look again, or do the step first.";
+        if (!Shown(words, end ? start : [], end)) return end ? $"“{words.Cut(60)}” doesn't show it: it has to be new on the screen, not a button or a field, and close to “{(Thing == "" ? "the result" : Thing)}”. Look at the place that lists the result. If it is called something else there, call goal with action plan again, with that name as thing." : $"“{words.Cut(60)}” isn't on the screen. Look again, or do the step first.";
         Reach(i); return null;
     }
     /// The page or the window was lost, and what was there has to be done again from here. What has gone out stays out, so it never goes back before that.
@@ -138,13 +149,17 @@ public sealed class Job {
     // MARK: when a request is such a job
 
     static readonly HashSet<string> verbs = ["open", "go", "find", "search", "download", "upload", "copy", "paste", "attach", "write", "create", "make", "add", "rename", "move", "fill", "select", "choose", "pick", "send", "save", "export", "convert", "edit", "change", "put", "publish", "post", "submit", "book", "compare", "collect"], names = ["the", "a", "an", "my", "this", "that", "your", "its"];
+    /// What they want to know is one thing, however many verbs stand in it: "find out how many days I have to send something back". It ends where the next thing to do begins.
+    static readonly string Asked = $"\\b(find out|find|look up|look|see|check|figure out|work out|know|tell|ask|say|read|search|google|learn|remember)\\b((?: \\w+){{0,3}}?) (how|what|when|where|whether|if|which|who|whose|why)\\b.*?(?=,? \\b(?:and|then|aur|phir) (?:then |also |please )*(?:{string.Join('|', verbs)}|tell|write|give|read|show)\\b|[.;!?]|$)";
+    /// They only want an answer, so the first one ends it.
+    public static bool Wonders(string ask) => Like.Hit(Asked, ask.Replace("’", "'")) && !Long(ask);
     /// Told by the words alone: publishing something, several things to do, or all of many. One click or a question isn't one.
     public static bool Long(string ask) {
         var s = ask.ToLowerInvariant().Replace("’", "'"); var w = Plain(s).Parts(' ');
         if (w.Length < 3 || Hit("^\\W*(how|what|why|where|when|who|which|is|are|was|do you|does|did|click|press|scroll|type|kya|kaise|explain|tell me|show me|remind|stop|don't)\\b|^\\W*(क्या|कैसे)|\\b(don't|do not|without) (upload|publish|post|send)", s)) return false;
         if (Hit("\\b(upload|publish)\\b.{0,60}\\b(video|reel|short|film|clip|episode|podcast|app|photos?|pictures?|files?|folder|article|blog|post|page|site|slides|presentation)\\b|\\b(video|reel|photos?|files?|वीडियो|विडियो|फ़ाइल|फाइल)\\b.{0,30}(upload|publish|अपलोड|पब्लिश)|\\b(upload|publish|post)\\b.{0,60}\\b(on|to) (youtube|vimeo|instagram|linkedin|tiktok|facebook|the app store|the microsoft store|github|drive|onedrive|dropbox|wordpress|medium)\\b", s)) return true;
         if (!Hit("\\b(every|each|all (of )?(the|my|this|these)) (text|words?|lines?|windows?|tabs?|paragraphs?)\\b", s) && Hit("\\b(until|till) (it|that|this|they|everything|all)\\b.{0,40}\\b(done|finished|ready|works?|complete)\\b|\\bone by one\\b|\\b(each|every|all (of )?(the|my|these|those)) \\w+.{0,60}\\b(rename|move|add|fill|put|copy|convert|export|answer|reply|sort|update)\\w*\\b|\\b(rename|move|add|fill|put|copy|convert|export|answer|sort|update)\\b.{0,40}\\b(each|every|all (of )?(the|my|these|those))\\b", s)) return true;
-        return w.Where((x, i) => verbs.Contains(x) && (i == 0 || !names.Contains(w[i - 1]))).Distinct().Count() >= 3;
+        w = Plain(Like.Swap(s, Asked, "$1$2")).Parts(' '); return w.Where((x, i) => verbs.Contains(x) && (i == 0 || !names.Contains(w[i - 1]))).Distinct().Count() >= 3;
     }
     /// They gave the whole thing away: "take the lead", "finish the whole process", "keep going until it's done".
     public static bool Leads(string ask) {

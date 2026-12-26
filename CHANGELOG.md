@@ -2,6 +2,19 @@
 
 What changed for people who use Blinkline, newest first. Each version's section is also the text of its [GitHub release](https://github.com/Sumitroxx/blinkline/releases).
 
+## 0.6.2 (27 December 2026)
+
+Files work, money asks, and more is done at once.
+
+- **Files on Windows work.** Finding, opening, moving, renaming and attaching files failed for every file, because Windows answers a question about the disk itself with an error. Now the folder on the screen counts too, also on another disk, and "take it back" brings moved files back. In File Explorer a file is one line with its date and size.
+- **Where money moves, it asks.** Buttons such as "Continue", "Confirm" or "Transfer" on a payment, order or transfer page wait for your yes, and so does Return. A harmless "Next" in a video, a setup or an article still doesn't.
+- **The right chat.** After a click on another chat Blinky waits until that one is open, and the question before sending names it.
+- **More without Claude:** "mute the PC", "sound to half", "how much battery", "what time is it", "close these three tabs", "go to the Notes tab", captions and jumping back in a video.
+- **Settings pages, sliders and switches:** Blinky opens a page of Windows Settings directly, sets a slider to a value and sees whether a switch is on.
+- **Clicks hit what they mean.** A link in a list, a link over two lines and a button that was half scrolled away could be missed, and Blinky still said "done". Fields out of sight are filled in without scrolling, and a dropdown is one step: a booking form takes 20 instead of 43 seconds.
+- **Delete is Delete.** Blinky used the Mac's meaning, where that key is Backspace. In File Explorer it went up a folder instead.
+- **Less text, faster answers:** the list of windows was sent twice with every request. On the training ground requests about Windows Settings now take 1.9 instead of 4.2 seconds.
+
 ## 0.6.1 (26 December 2026)
 
 Trained, reviewed and repaired.
