@@ -2,6 +2,15 @@
 
 What changed for people who use Blinkline, newest first. Each version's section is also the text of its [GitHub release](https://github.com/Sumitroxx/blinkline/releases).
 
+## 0.6.3 (27 December 2026)
+
+A night of tests on a real screen.
+
+- **Longer texts in Notepad** arrive as they should. Before, they could come out garbled, and Blinky saw no line breaks there.
+- **Windows Terminal** can be read and written in, also by dictation. A line end still never runs anything without a question.
+- **Finding a file takes about 0.2 seconds** instead of 20, and Blinky can make folders. Sorting nine files into folders takes 8 seconds instead of 65.
+- **Closing a browser tab with its x** works again. The check for hidden controls in 0.6.2 took the browser's own buttons for hidden.
+
 ## 0.6.2 (27 December 2026)
 
 Files work, money asks, and more is done at once.

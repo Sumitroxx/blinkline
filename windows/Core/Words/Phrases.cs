@@ -10,6 +10,8 @@ public static class Phrases {
     public static bool Filler(string t) => Plain(t).Parts().All(small.Contains);
     static readonly HashSet<string> goodbyes = ["goodbye", "good bye", "bye", "bye bye", "thats all", "that s all", "that is all", "end session", "end the session", "go to sleep", "sleep now", "band ho jao", "बंद हो जाओ"];
     /// "Stop listening", "don't listen to me", "mic off", "sunna band karo": however it is said, as long as it is a short sentence about listening.
+    /// Only "stop". When nothing is going on, that needs no thinking: it was just over when you said it. "Cancel" may be a button on the screen.
+    public static bool Halts(string t) => Plain(t) is "stop" or "stop it" or "stop that" or "never mind" or "nevermind" or "ruko" or "ruk jao" or "bas" or "bas karo" or "रुको" or "बस";
     public static bool Bye(string t) {
         var p = Plain(t); if (p.Parts().Length is 0 or > 9) return false;
         if (goodbyes.Contains(p)) return true;          // "band karo" alone means closing what is open

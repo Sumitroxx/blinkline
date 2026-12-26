@@ -91,6 +91,14 @@ public static unsafe class Native {
     public static void Button(bool down, bool right = false) { if (GetSystemMetrics(23) != 0) right = !right; Send(Mouse(right ? down ? 8u : 16u : down ? 2u : 4u)); }          // also when left and right are swapped
     public static void Wheel(int d, bool side) => Send(Mouse(side ? 0x1000u : 0x800u, d: d));
     static INPUT Key(ushort vk, ushort scan, uint f) => new() { type = 1, u = new() { k = new() { vk = vk, scan = scan, flags = f, extra = Mark } } };
+    [StructLayout(LayoutKind.Sequential)] struct GUI { public int size, flags; public nint active, focus, capture, menu, move, caret; public RECT at; }
+    [DllImport("user32")] static extern bool GetGUIThreadInfo(uint thread, ref GUI g); [DllImport("user32", CharSet = CharSet.Unicode)] static extern nint SendMessageTimeoutW(nint h, uint m, nint w, string? l, uint how, uint most, out nint r); [DllImport("user32", EntryPoint = "SendMessageTimeoutW")] static extern nint Tell(nint h, uint m, nint w, nint l, uint how, uint most, out nint r);
+    /// The text field of Windows itself that has the cursor, such as the one in Notepad. Only fields for more than one line, not for passwords, and only where writing is allowed.
+    static nint Paper(nint front) { var g = new GUI { size = sizeof(GUI) }; if (!GetGUIThreadInfo(GetWindowThreadProcessId(front, out _), ref g) || g.focus == 0 || !Rx.Hit(@"^(edit|richedit\w*)$", Class(g.focus))) return 0; long s = GetLong(g.focus, -16); return (s & 4) != 0 && (s & 0x820) == 0 ? g.focus : 0; }
+    /// Puts a text where the cursor is, in one piece that ctrl+z takes back. Letters that come one by one get mixed up there when the app is slow: "the" becomes "ttt". False: this is no such field.
+    public static bool Put(nint front, string text) { var h = Paper(front); if (h == 0) return false; Tell(h, 0xE, 0, 0, 2, 2000, out var was); if (SendMessageTimeoutW(h, 0xC2, 1, text.Replace("\n", "\r\n"), 2, 5000, out _) == 0) return false; Tell(h, 0xB7, 0, 0, 2, 1000, out _); Tell(h, 0xE, 0, 0, 2, 2000, out var now); return now != was; }
+    /// Marks everything in such a field.
+    public static bool All(nint front) { var h = Paper(front); return h != 0 && Tell(h, 0xB1, 0, -1, 2, 2000, out _) != 0; }
     public static void Unicode(char c) => Send(Key(0, c, 4), Key(0, c, 4 | 2));
     static readonly Dictionary<string, ushort> codes = new() { ["return"] = 13, ["tab"] = 9, ["space"] = 32, ["delete"] = 8, ["backspace"] = 8, ["escape"] = 27, ["left"] = 37, ["up"] = 38, ["right"] = 39, ["down"] = 40, ["home"] = 36, ["end"] = 35, ["pageup"] = 33, ["pagedown"] = 34, ["forwarddelete"] = 46, ["insert"] = 45, ["printscreen"] = 44, ["menu"] = 93, ["win"] = 91 };
     static ushort Code(string k) { if (codes.TryGetValue(k, out var c)) return c; if (k.Length > 1 && k[0] == 'f') return (ushort)(111 + int.Parse(k[1..])); var v = VkKeyScanW(k[0]); return v == -1 ? (ushort)0 : (ushort)(v & 0xFF); }
@@ -138,6 +146,8 @@ public sealed unsafe class Senses {
     /// As if you had used the mouse, or pressed Escape, for a test.
     internal void Test(bool escape) { if (escape) Escape?.Invoke(); else Touched(); }
 #endif
+    /// What made it think that you used the PC. For tests, never which key.
+    internal string Seen = "";
     void Touched() => Interlocked.Exchange(ref userAt, Environment.TickCount64);
     static bool Up(int k) => (Native.GetAsyncKeyState(k) & 0x8000) == 0;
     /// Windows doesn't show it when a key is let go over the lock screen or in front of a program that runs as administrator. It would count as held for ever, and the microphone would stay open.
@@ -151,11 +161,11 @@ public sealed unsafe class Senses {
                     if (!own && (k.flags & 0x10) == 0) {
                         if (k.vk == TalkKey) { if (down && !talk) { talk = clean = true; Later(TalkDown); } else if (!down && talk) { talk = false; if (TalkKey == 165) { Native.Down(0xE8, true); Native.Down(0xE8, false); } var ok = clean; Later(() => TalkUp?.Invoke(ok)); } }          // the silent key in between keeps Alt alone from opening the menu bar
                         else if (k.vk == FlowKey && FlowKey != 0) { if (down && !flow) { flow = pure = true; clean = false; Later(FlowDown); } else if (!down && flow) { flow = false; var ok = pure; Later(() => FlowUp?.Invoke(ok)); } }
-                        else { if (down) { clean = pure = false; if (k.vk == 27 && OwnEscape && Up(16)) { Later(Escape); return 1; } } Touched(); } } }
+                        else { if (down) { clean = pure = false; if (k.vk == 27 && OwnEscape && Up(16)) { Later(Escape); return 1; } } Seen = $"a key, flags {k.flags}"; Touched(); } } }
                 return CallNextHookEx(0, c, w, l);
             };
             mouse = (c, w, l) => {
-                if (c >= 0) { ref var m = ref *(MS*)l; if (m.extra != Native.Mark && (m.flags & 1) == 0) { if (w == 0x201) Holding = true; if (w == 0x202) Holding = false; if (w != 0x200 || Math.Abs(m.p.X - last.X) + Math.Abs(m.p.Y - last.Y) > 2) Touched(); last = m.p; if (w is 0x200 or 0x201) { int x = m.p.X, y = m.p.Y; var b = w == 0x201; Pointer?.Invoke(x, y, b); } } }
+                if (c >= 0) { ref var m = ref *(MS*)l; if (m.extra != Native.Mark && (m.flags & 1) == 0) { if (w == 0x201) Holding = true; if (w == 0x202) Holding = false; if (w != 0x200 || Math.Abs(m.p.X - last.X) + Math.Abs(m.p.Y - last.Y) > 2) { Seen = $"mouse {w:x} from {last.X},{last.Y} to {m.p.X},{m.p.Y} flags {m.flags} extra {m.extra}"; Touched(); } last = m.p; if (w is 0x200 or 0x201) { int x = m.p.X, y = m.p.Y; var b = w == 0x201; Pointer?.Invoke(x, y, b); } } }
                 return CallNextHookEx(0, c, w, l);
             };
             var mod = GetModuleHandleW(null); SetWindowsHookExW(13, keys, mod, 0); SetWindowsHookExW(14, mouse, mod, 0); while (GetMessageW(out _, 0, 0, 0) > 0) { }

@@ -21,6 +21,8 @@ public static class Text {
     public static string[] Lines(this string s) => s.Split('\n');
     /// Small letters and digits with single spaces between them.
     public static string Plain(string t) { var b = new StringBuilder(); foreach (var c in t.ToLowerInvariant()) { var k = char.GetUnicodeCategory(c); if (char.IsLetterOrDigit(c) || k is UnicodeCategory.NonSpacingMark or UnicodeCategory.SpacingCombiningMark) b.Append(c); else if (b.Length > 0 && b[^1] != ' ') b.Append(' '); } return b.ToString().TrimEnd(); }
+    /// Every line ends the same way. Notepad and other apps of Windows end one with \r alone, and without this its lines would run into each other.
+    public static string Ends(string s) => s.Replace("\r\n", "\n").Replace('\r', '\n');
     /// Without marks that nobody sees.
     public static string Tidy(string s) => string.Concat(s.Where(c => char.GetUnicodeCategory(c) != UnicodeCategory.Format)).Trim();
     /// Letters and digits only, without accents: "What's App" and "whatsapp" are the same.
@@ -37,7 +39,8 @@ public record Combo(string Key, bool Ctrl, bool Shift, bool Alt, bool Win) {
     static readonly HashSet<string> named = [.. "return enter del tab space delete backspace escape esc left right down up home end pageup pagedown forwarddelete insert printscreen menu ; ' \\ ` = - [ ] , / .".Split(' '), .. Enumerable.Range(1, 12).Select(i => "f" + i)];
     public static Combo? Of(string s) {
         bool c = false, h = false, a = false, w = false; string? k = null;
-        foreach (var p in s.ToLowerInvariant().Replace(" ", "").Split('+')) switch (p) {
+        s = Rx.Swap(s.ToLowerInvariant().Replace(" ", ""), @"\+(\+|plus)$", "+="); if (s.EndsWith("+minus")) s = s[..^5] + "-";          // zooming in is ctrl and the key with the plus on it
+        foreach (var p in s.Split('+')) switch (p) {
             case "cmd": case "command": case "ctrl": case "control": c = true; break; case "shift": h = true; break; case "alt": case "option": case "opt": a = true; break; case "win": case "windows": case "super": w = true; break;
             default: if (k != null || !(named.Contains(p) || p.Length == 1 && char.IsAsciiLetterOrDigit(p[0]))) return null; k = p switch { "enter" => "return", "esc" => "escape", "del" or "delete" => "forwarddelete", _ => p }; break;
         }

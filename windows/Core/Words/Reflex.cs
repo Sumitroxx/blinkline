@@ -102,8 +102,9 @@ public static class Reflex {
         if ((m = Full("(.+?) (?:kholo|khol do|khol de|open karo|open kar do|(?:pe|par) (?:jao|chalo|chale|le chalo))", s)) != null && Open(m[1], w) is { } go) return go;
         if (s.Has("^google (it|this|that|karo|kar do|isko|ise)$|^(search|find|look up|play) (for )?(it|this|that|isko|ise)( \\w+)? (on|in) |^note (this|that|it)( down)?$|^google (pe|par) (search karo|dekho)$")) return null;
         // searching: "search YouTube for lo-fi", "search lo-fi on YouTube", "google weather in Delhi"
-        if ((m = Full($"(?:search|find|look up)(?: on| in)? ({names}) (?:for )?(.+)", s) ?? Full($"({names}) (?:pe|par|search) (.+?)(?: search karo| dhundo| chalao)?", s)) != null) return Steps(m[2]) ? null : Search(m[1], m[2]) with { More = s.EndsWith(" chalao") && plays.Contains(m[1]) };
-        if ((m = Full($"(?:search|find|look up|play)(?: for)? (.+) (?:on|in) ({names})", s)) != null) return Steps(m[1]) ? null : Search(m[2], m[1]) with { More = s.StartsWith("play ") && plays.Contains(m[2]) };
+        // "Find out who built it" is a question, not a search for "out who built it".
+        if (!s.Has(@"\bfind out\b") && (m = Full($"(?:search|find|look up)(?: on| in)? ({names}) (?:for )?(.+)", s) ?? Full($"({names}) (?:pe|par|search) (.+?)(?: search karo| dhundo| chalao)?", s)) != null) return Steps(m[2]) ? null : Search(m[1], m[2]) with { More = s.EndsWith(" chalao") && plays.Contains(m[1]) };
+        if (!s.Has(@"\bfind out\b") && (m = Full($"(?:search|find|look up|play)(?: for)? (.+) (?:on|in) ({names})", s)) != null) return Steps(m[1]) ? null : Search(m[2], m[1]) with { More = s.StartsWith("play ") && plays.Contains(m[2]) };
         if ((m = Full("google (?:for )?(.+)", s)) != null && !Sites.ContainsKey("google " + m[1])) return Steps(m[1]) ? null : Search("google", m[1]);
         foreach (var (p, key, say) in system) if (Full(p, s) != null) return new(say, "key", key) { Shows = true };
         if (Lay(s, w) is { } lay) return lay; if (Here(s, w) is { } here) return here;
@@ -200,7 +201,7 @@ public static class Reflex {
     /// A whole sentence: "open YouTube and search lo-fi", "volume 40 and dark mode". Nil unless every part is known.
     public static List<Move>? All(string raw, World? w = null) {
         if (One(raw, w) is { } a) return a is { Kind: "key", N: > 1 } ? [.. Enumerable.Repeat(a with { N = 0 }, (int)a.N)] : [a]; var s = Tidy(raw);
-        if (Full($"(?:open(?: up)?|go to|launch) ({names}) (?:and|then|and then|aur|phir) (search|find|play|look)(?: for| up)? (.+)", s) is { } m && Full(".* (?:and|then|aur|phir) .*", m[3]) == null) return [Search(m[1], m[3]) with { More = m[2] == "play" && plays.Contains(m[1]) }];
+        if (Full($"(?:open(?: up)?|go to|launch) ({names}) (?:and|then|and then|aur|phir) (search|find|play|look)(?: for| up)? (.+)", s) is { } m && !m[3].StartsWith("out ") && Full(".* (?:and|then|aur|phir) .*", m[3]) == null) return [Search(m[1], m[3]) with { More = m[2] == "play" && plays.Contains(m[1]) }];
         var parts = s.Put(@"\s+(and then|then|and|aur|phir)\s+", "\u0001").Parts('\u0001');
         if (parts.Length is < 2 or > 4 || parts[0].StartsWith("type ")) return null;          // the words to type belong together, with their capitals
         var l = new List<Move>(); foreach (var p in parts) if (One(p, w) is { } x && !(x is { Kind: "key", N: > 1 })) l.Add(x); else return null;

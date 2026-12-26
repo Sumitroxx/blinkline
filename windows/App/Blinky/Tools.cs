@@ -6,7 +6,7 @@ namespace Blinkline;
 public static class FileDesk {
     static readonly Lock gate = new(); static Dictionary<int, string> hits = []; static int count; static string Store => Path.Combine(Paths.Share, "undo.json"); static Undo? log; static Undo Log => log ??= Undo.Load(Store, DateTimeOffset.Now);
     /// The request that changes belong to, and the file that is about to be given to somebody: copied last, or typed into a file chooser.
-    public static string Job = ""; public static (string path, uint copy)? Given;
+    public static string? Made; public static string Job = ""; public static (string path, uint copy)? Given;
     static readonly Dictionary<string, string> kinds = new() { ["image"] = "png jpg jpeg gif webp heic bmp tif tiff svg", ["screenshot"] = "png jpg jpeg", ["pdf"] = "pdf", ["video"] = "mp4 mov mkv webm avi wmv m4v", ["audio"] = "mp3 wav m4a flac ogg aac wma", ["document"] = "doc docx odt rtf txt md pages html tex pdf", ["spreadsheet"] = "xls xlsx csv ods tsv", ["presentation"] = "ppt pptx odp key" };
     static readonly Dictionary<string, int> times = new() { ["today"] = 0, ["yesterday"] = 1, ["week"] = 7, ["month"] = 31, ["year"] = 366 };
     static readonly (string name, Environment.SpecialFolder at)[] places = [("Desktop", Environment.SpecialFolder.DesktopDirectory), ("Documents", Environment.SpecialFolder.MyDocuments), ("Pictures", Environment.SpecialFolder.MyPictures), ("Videos", Environment.SpecialFolder.MyVideos), ("Music", Environment.SpecialFolder.MyMusic)];
@@ -28,22 +28,27 @@ public static class FileDesk {
     static string Real(string f) {
         for (int i = 0; i < 12; i++) { var rest = ""; string? d = f, next = null; while (d != null && Path.GetDirectoryName(d) != null) { FileSystemInfo x = Directory.Exists(d) ? new DirectoryInfo(d) : new FileInfo(d); if (x.Exists && x.ResolveLinkTarget(true) is { } t) { next = rest.Length == 0 ? t.FullName : Path.Combine(t.FullName, rest); break; } rest = rest.Length == 0 ? Path.GetFileName(d) : Path.Combine(Path.GetFileName(d), rest); d = Path.GetDirectoryName(d); } if (next == null) return f; f = next; } throw new IOException("links");
     }
-    static IEnumerable<string> Search(string root, bool folders) {
-        var o = new EnumerationOptions { IgnoreInaccessible = true, AttributesToSkip = FileAttributes.Hidden | FileAttributes.System | FileAttributes.ReparsePoint }; var todo = new Queue<(string, int)>(); todo.Enqueue((root, 0)); var t = Stopwatch.StartNew();
-        while (todo.Count > 0 && t.Elapsed.TotalSeconds < 5) {          // near folders first, so what lies on the desktop is found before what lies deep
-            var (d, deep) = todo.Dequeue(); List<string> dirs, files; try { dirs = [.. Directory.EnumerateDirectories(d, "*", o).Where(Mine)]; files = folders ? [] : [.. Directory.EnumerateFiles(d, "*", o)]; } catch { continue; }
+    /// Links are left out, so below a folder of yours everything is really yours, and only the names have to be looked at. All places at once, near folders first: what lies in Downloads is found before what lies deep on the desktop.
+    static IEnumerable<string> Search(IEnumerable<string> roots, bool folders, double most = 5) {
+        long until = Environment.TickCount64 + (long)(most * 1000); var o = new EnumerationOptions { IgnoreInaccessible = true, AttributesToSkip = FileAttributes.Hidden | FileAttributes.System | FileAttributes.ReparsePoint }; var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase); var todo = new Queue<(string, int)>(roots.Where(r => Mine(Path.Combine(r, "x"))).Select(r => (r, 0)));
+        while (todo.Count > 0 && Environment.TickCount64 < until) {
+            var (d, deep) = todo.Dequeue(); if (!seen.Add(d)) continue; List<string> dirs, files; try { dirs = [.. Directory.EnumerateDirectories(d, "*", o).Where(x => Inside(x) && !stores.Contains(Path.GetFileName(x)))]; files = folders ? [] : [.. Directory.EnumerateFiles(d, "*", o)]; } catch { continue; }
             foreach (var x in folders ? dirs : files) yield return x; if (deep < 7) foreach (var x in dirs) todo.Enqueue((x, deep + 1));
         }
     }
+    /// Folders that programs fill with thousands of files, none of which anybody looks for.
+    static readonly HashSet<string> stores = new(StringComparer.OrdinalIgnoreCase) { "node_modules", "__pycache__", "site-packages", "venv", "cache", "caches", "obj" };
     static DateTime Date(string p) { try { var a = File.GetLastWriteTime(p); var b = File.GetCreationTime(p); return a > b ? a : b; } catch { return DateTime.MinValue; } }
     static bool Fits(string p, string kind) => !kinds.TryGetValue(kind, out var e) || e.Split(' ').Contains(Path.GetExtension(p).TrimStart('.').ToLowerInvariant()) && (kind != "screenshot" || Path.GetFileName(p).Contains("screen", StringComparison.OrdinalIgnoreCase) || p.Contains("\\Screenshots\\", StringComparison.OrdinalIgnoreCase));
     /// In the background. The newest first, with a number for each.
     public static string Find(string words, string kind, string since, string at) {
         var here = Here; if (at == "here" && here == null) return "No folder of the user's is open in File Explorer now."; var w = words.Split([' ', ','], StringSplitOptions.RemoveEmptyEntries).Take(6).ToArray(); var f = at.Length == 0 || at == "any" ? null : at == "here" ? here : Folder(at); bool any = w.Length == 0 && (kind.Length == 0 || kind == "any") && !times.ContainsKey(since);
         DateTime? from = any && at == "here" ? null : any ? DateTime.Today.AddDays(-7) : times.TryGetValue(since, out var d) ? DateTime.Today.AddDays(-d) : null; var roots = f != null ? [f] : places.Select(x => Environment.GetFolderPath(x.at)).Append(Path.Combine(Paths.Home, "Downloads")).Append(Paths.Home).Prepend(here ?? "").Where(x => x.Length > 1 && Directory.Exists(x)).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
-        var all = new HashSet<string>(StringComparer.OrdinalIgnoreCase); foreach (var r in roots) foreach (var p in Search(r, kind == "folder")) { if (Mine(p) && Fits(p, kind)) all.Add(p); if (all.Count > 60000) break; }
-        List<string> pick(string[] ws) => [.. all.Where(p => ws.All(x => Path.GetFileName(p).Contains(x, StringComparison.CurrentCultureIgnoreCase)) && (from == null || Date(p) >= from))]; var l = pick(w); if (l.Count == 0 && w.Length > 1) l = pick([w.MaxBy(x => x.Length)!]); if (l.Count == 0) return "No file fits. Try fewer or other words, another kind, or a longer time.";
-        var s = l.Select(p => (p, Date(p))).OrderByDescending(x => x.Item2).Take(12).ToList(); lock (gate) { if (count > 900) { count = 0; hits = []; } return (l.Count > 12 ? $"The newest 12 of {l.Count}:\n" : "") + string.Join("\n", s.Select(x => { hits[++count] = x.p; return $"f{count} {Line(x.p, x.Item2)}"; })); }
+        var all = new HashSet<string>(StringComparer.OrdinalIgnoreCase); bool named(string p, string x) => Path.GetFileName(p).Contains(x, StringComparison.CurrentCultureIgnoreCase);
+        void go(IEnumerable<string> from) { foreach (var p in Search(from, kind == "folder")) { if ((w.Length == 0 || w.Any(x => named(p, x))) && Fits(p, kind)) all.Add(p); if (all.Count > 60000) break; } }
+        if (here != null && w.Length > 0 && roots.Contains(here)) go([here]); if (!all.Any(p => w.All(x => named(p, x)))) go(roots);          // it lies in the folder on the screen
+        List<string> pick(string[] ws) => [.. all.Where(p => ws.All(x => named(p, x)) && (from == null || Date(p) >= from))]; var l = pick(w); if (l.Count == 0 && w.Length > 1) l = pick([w.MaxBy(x => x.Length)!]); if (l.Count == 0) return "No file fits. Try fewer or other words, another kind, or a longer time.";
+        var s = l.Select(p => (p, Date(p))).OrderByDescending(x => x.Item2).Where(x => Mine(x.p)).Take(12).ToList(); if (s.Count == 0) return "No file fits. Try fewer or other words, another kind, or a longer time."; lock (gate) { if (count > 900) { count = 0; hits = []; } return (l.Count > 12 ? $"The newest 12 of {l.Count}:\n" : "") + string.Join("\n", s.Select(x => { hits[++count] = x.p; return $"f{count} {Line(x.p, x.Item2)}"; })); }
     }
     /// A folder with that name right next to the file. That is nearly always the one that is meant.
     static string? Beside(string p, string name) { if (name.Length == 0 || name.IndexOfAny(Path.GetInvalidFileNameChars()) >= 0) return null; var d = Path.Combine(Path.GetDirectoryName(p) ?? "", name); return Directory.Exists(d) ? d : null; }
@@ -54,7 +59,7 @@ public static class FileDesk {
     /// "My latest video": the app's own search, with nothing of the model in it.
     public static List<string> Newest(IReadOnlyCollection<string> ends, string said) {
         var k = ends.Contains("mp4") ? "video" : ends.Contains("png") ? "image" : ends.Count == 1 && ends.Contains("pdf") ? "pdf" : null; if (k == null) return []; var s = said.ToLowerInvariant(); var f = new[] { "desktop", "downloads", "documents", "videos", "pictures" }.FirstOrDefault(s.Contains) is { } n ? Folder(n) : null;
-        return [.. (f != null ? [f] : places.Take(4).Select(x => Environment.GetFolderPath(x.at)).Append(Path.Combine(Paths.Home, "Downloads"))).Where(Directory.Exists).SelectMany(r => Search(r, false)).Where(p => Fits(p, k) && Mine(p) && Date(p) > DateTime.Today.AddDays(-31)).Distinct().OrderByDescending(Date).Take(3)];
+        return [.. Search((f != null ? [f] : places.Take(4).Select(x => Environment.GetFolderPath(x.at)).Append(Path.Combine(Paths.Home, "Downloads"))).Where(Directory.Exists), false).Where(p => Fits(p, k) && Date(p) > DateTime.Today.AddDays(-31)).Distinct().OrderByDescending(Date).Where(Mine).Take(3)];
     }
     public static string? At(int n) { lock (gate) return hits.TryGetValue(n, out var p) && (File.Exists(p) || Directory.Exists(p)) ? p : null; }
     /// Files that run or install something.
@@ -67,6 +72,11 @@ public static class FileDesk {
     /// In the background. Returns what is true now, or what went wrong.
     public static (bool ok, string say) Act(string what, string? p, string to) {
         if (what == "undo") lock (gate) { var r = Log.Back(Job); Log.Save(Store); return r; }
+        if (what == "folder") {
+            var place = p != null ? Path.GetDirectoryName(p) : Here; if (place == null) return (false, "In which folder? Open it in File Explorer first, or give a file that lies there."); var name = string.Concat(to.Trim().Select(c => Path.GetInvalidFileNameChars().Contains(c) ? '-' : c)).TrimEnd('.', ' '); if (name.Length == 0 || name[0] == '.') return (false, "to has to be the name of the new folder."); var t = Path.Combine(place, name);
+            if (File.Exists(t)) return (false, $"There is already a file called “{name}” there."); if (!Mine(t)) return (false, "That place is outside the user's own folders."); Made = null; if (!Directory.Exists(t)) try { Directory.CreateDirectory(t); Made = t; } catch (Exception e) when (e is IOException or UnauthorizedAccessException) { return (false, "Windows doesn't allow a new folder there."); }
+            lock (gate) { hits[++count] = t; return (true, (Made == null ? $"The folder “{name}” was there already" : $"Made the folder “{name}”") + $", f{count}."); }
+        }
         if (p == null || !Mine(p)) return (false, "That file isn't there any more. Search again."); var n = Path.GetFileName(p);
         (bool, string) put(string t, string say) {
             if (!Mine(t)) return (false, "That place is outside the user's own folders."); if (File.Exists(t) || Directory.Exists(t)) return (false, $"There is already something called “{Path.GetFileName(t)}” there. Nothing was changed.");
@@ -77,10 +87,10 @@ public static class FileDesk {
             case "open": try { Process.Start(new ProcessStartInfo(p) { UseShellExecute = true }); return (true, $"Opened “{n}”."); } catch { return (false, $"No app here opens “{n}”."); }
             case "show": try { Process.Start("explorer.exe", $"/select,\"{p}\""); return (true, $"“{n}” is selected in File Explorer."); } catch { return (false, "File Explorer didn't open."); }
             case "copy": if (!On.Ui(() => ShelfStore.Copy(new(p, null, DateTime.Now)))) return (false, "The clipboard is in use. Try again."); Given = (p, Native.GetClipboardSequenceNumber()); return (true, $"“{n}” is copied. Ctrl+V puts it in a folder, a chat or a mail. In an open file chooser: type {p} into File name, then return.");
-            case "move": var d = (to.Contains('\\') && Directory.Exists(to.Trim()) && Mine(to.Trim()) ? to.Trim() : null) ?? Folder(to) ?? (int.TryParse(new string([.. to.Where(char.IsAsciiDigit)]), out var k) ? At(k) : null) ?? Beside(p, to.Trim()) ?? Search(Paths.Home, true).FirstOrDefault(x => Path.GetFileName(x).Equals(to.Trim(), StringComparison.OrdinalIgnoreCase)); return d == null || !Directory.Exists(d) ? (false, $"I don't know the folder “{to}”. Find it first, then give its number.") : put(Path.Combine(d, n), $"Moved “{n}” to {Path.GetFileName(d)}.");
+            case "move": var d = (to.Contains('\\') && Directory.Exists(to.Trim()) && Mine(Path.Combine(to.Trim(), "x")) ? to.Trim() : null) ?? Beside(p, to.Trim()) ?? Folder(to) ?? (int.TryParse(new string([.. to.Where(char.IsAsciiDigit)]), out var k) ? At(k) : null) ?? Search([Paths.Home], true).FirstOrDefault(x => Path.GetFileName(x).Equals(to.Trim(), StringComparison.OrdinalIgnoreCase)); return d == null || !Directory.Exists(d) ? (false, $"I don't know the folder “{to}”. Find it first, then give its number.") : put(Path.Combine(d, n), $"Moved “{n}” to {Path.GetFileName(d)}.");
             case "rename": var t = string.Concat(to.Trim().Select(c => Path.GetInvalidFileNameChars().Contains(c) ? '-' : c)).TrimEnd('.', ' '); if (t.Length == 0 || t[0] == '.') return (false, "It needs a new name."); var e = Path.GetExtension(p); if (e.Length > 0 && !Path.GetExtension(t).Equals(e, StringComparison.OrdinalIgnoreCase)) t += e; return put(Path.Combine(Path.GetDirectoryName(p)!, t), $"It is called “{t}” now.");
             case "trash": var o = new FILEOP { f = 3, from = p + "\0", flags = 0x40 | 0x10 | 0x4 | 0x400 | 0x4000 }; return SHFileOperationW(ref o) == 0 && !o.aborted && !File.Exists(p) && !Directory.Exists(p) ? (true, $"“{n}” is in the Recycle Bin. It can be restored there.") : (false, "It couldn't be put in the Recycle Bin, so it is still there.");          // 0x4000: asks before it would be gone for good, as on a USB stick
-            default: return (false, "I can open, show, copy, move, rename, trash or undo.");
+            default: return (false, "I can open, show, copy, move, rename, trash, undo or make a folder.");
         }
     }
 }

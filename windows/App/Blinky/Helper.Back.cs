@@ -33,7 +33,7 @@ public sealed partial class Helper {
         if (e.Name == "file") {
             var n = Path.GetFileName(e.File); switch (e.What) {
                 case "move" or "rename": put(FileDesk.Last is { } l && l.From == e.File ? new(Back.Kind.File, n) { Did = $"{(e.What == "move" ? "moved" : "renamed")} “{n.Upto(40)}”", Was = new Filed(l.From, l.To, l.Job) } : new(Back.Kind.Stays, $"“{n.Upto(40)}” stays where it is now")); break; case "trash": put(new(Back.Kind.File, n) { Did = $"put “{n.Upto(40)}” in the Recycle Bin", Was = new Filed(e.File, "", "") }); break;
-                case "undo": back.Drop(s => s.Was is Filed { To.Length: > 0 } m && !Exists(m.To)); break; case "open": put(new(Back.Kind.Stays, $"“{n.Upto(40)}” stays open") { Quiet = true }); break; } return;
+                case "folder": if (FileDesk.Made is { } d) put(new(Back.Kind.File, Path.GetFileName(d)) { Did = $"made the folder “{Path.GetFileName(d).Upto(40)}”", Was = new Filed("", d, "") }); break; case "undo": back.Drop(s => s.Was is Filed { To.Length: > 0 } m && !Exists(m.To)); break; case "open": put(new(Back.Kind.Stays, $"“{n.Upto(40)}” stays open") { Quiet = true }); break; } return;
         }
         if (e.Name == "type") {          // in a terminal ctrl+z ends a program, and in File Explorer it takes back the last file
             var (id, now) = H.Held; bool can = e.Yes == null && !Guard.Shell(at.Bundle, H.Focused.name) && at.Bundle != "explorer" && id.Length > 0 && id == e.Field.Id && e.Field.Text != null && now != null && Back.Has(now, e.What) && Back.Flat(now) != Back.Flat(e.Field.Text);
@@ -138,6 +138,7 @@ public sealed partial class Helper {
         for (; n > 0 && at != t.After && go() && Native.GetForegroundWindow() == s.Window && H.Held.Id == t.Field && Key("ctrl+y"); n--) at = read(at); return new(s, at == t.After ? $"{s.Name} can't take back only my text, so it stays" : "Only a part of my text could be taken back");
     }
     static Back.Result Unfile(Back.Step s, Filed m) {
+        if (m.From.Length == 0) { try { Directory.Delete(m.To, false); return new(s); } catch { return new(s, $"The folder “{s.Name}” isn’t empty, so it stays"); } }          // only one that Blinky made itself, and only while nothing is in it
         if (m.To.Length == 0) return new(s, Unbin(m.From) ? null : $"“{s.Name}” didn't come back. Look in the Recycle Bin"); if (FileDesk.Last is not { } l || l.From != m.From || l.To != m.To) return new(s, $"Something else was moved after “{s.Name}”, so it stays");          // undo only knows the last one
         FileDesk.Job = m.Job; var (ok, say) = FileDesk.Act("undo", null, ""); return new(s, ok && Exists(m.From) ? null : say);
     }

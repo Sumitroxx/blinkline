@@ -4,7 +4,7 @@ namespace Blinkline;
 public sealed class Watch {
     public static readonly Watch Shared = new();
     /// Reply: another assistant is at work there, and it is over when that has answered. Otherwise some words have to appear or to go away.
-    public sealed class Wait(nint h, string app, string say, DateTimeOffset until) { public nint H = h; public string App = app, Say = say, Then = ""; public DateTimeOffset Until = until; public readonly DateTimeOffset Begun = DateTimeOffset.Now; public Guid? Task; public Answered? Reply; public Stay? Words; public Where? Place; }
+    public sealed class Wait(nint h, string app, string say, DateTimeOffset until) { public nint H = h; public string App = app, Say = say, Then = ""; public DateTimeOffset Until = until; public readonly DateTimeOffset Begun = DateTimeOffset.Now; public Guid? Task; public Answered? Reply; public Stay? Words; public Where? Place; public string? Tab; }
     readonly List<Wait> waits = []; readonly Lock gate = new(); bool on; readonly List<(DateTime at, string what)> events = []; HashSet<nint> known = []; DateTime mine;
     /// The wait is over, and why. A few words from the window go along.
     public Action<Wait, Why>? Over; public Action<string>? Note;
@@ -27,6 +27,7 @@ public sealed class Watch {
     void Look(Wait w) {
         var now = DateTimeOffset.Now; if (!Native.IsWindow(w.H) || Hands.Enter(w.H) != Guard.Say.Fine) { End(w, Why.Closed); return; }
         if (now > w.Until) { if (w.Words is { } s && s.Moving(now, w.Until)) { } else { End(w, w.Words?.Ends(now) ?? Why.Late); return; } }
-        var t = Native.IsIconic(w.H) ? null : Hands.Shared.Words(w.H, 24000); if (t is { Length: < 3 }) t = null; Why? y = w.Reply != null ? w.Reply.Look(t?.Split('\n', StringSplitOptions.RemoveEmptyEntries).Reverse().ToList(), now) : w.Words?.Look(t, now); if (y is { } r && (w.Task != null || r != Why.Peek)) End(w, r);
+        var t = Native.IsIconic(w.H) ? null : Hands.Shared.Words(w.H, 24000); if (t is { Length: < 3 }) t = null; var tab = t == null ? "" : Hands.Shared.Tab(w.H); w.Tab ??= tab; if (tab != w.Tab && tab.Length > 0 && w.Tab.Length > 0) t = null;          // another tab is in front, so its words are not there, and that says nothing
+        Why? y = w.Reply != null ? w.Reply.Look(t?.Split('\n', StringSplitOptions.RemoveEmptyEntries).Reverse().ToList(), now) : w.Words?.Look(t, now); if (y is { } r && (w.Task != null || r != Why.Peek)) End(w, r);
     }
 }
