@@ -69,6 +69,8 @@ public sealed class Back {
     public Request? Take(DateTimeOffset now) { lock (gate) { var r = Newest(now); if (r == null) return null; all.RemoveAt(all.Count - 1); shut = true; return r; } }
     /// It was stopped in the middle: the rest can still be taken back.
     public void Return(Request r, IEnumerable<Step> left, DateTimeOffset now) { var l = left.ToList(); if (l.Any(s => s.Turns)) lock (gate) { all.Add(new(r.Asked, now) { Steps = l }); shut = true; } }
+    /// The words of the request that would be taken back. Empty: there is none.
+    public string Asked(DateTimeOffset now) { lock (gate) return Can(now) ? Newest(now)!.Asked : ""; }
     /// What would be taken back, such as "closed 5 tabs in Edge". Empty: nothing.
     public string Last(DateTimeOffset now) { lock (gate) return Newest(now) is { } r ? Words(r) : ""; }
     public static string Words(Request r) {

@@ -17,7 +17,9 @@ public sealed class Listener : IDisposable {
     /// Only numbers about the last sentence, for the log.
     public Action<string>? OnMeasured;
     public readonly bool Lean; public Func<string>? Hint;
-    public Action<string>? OnText; public Action<string>? OnDone; public Action? OnVoice; public Action<Exception>? OnError; public float Level => level;
+    public Action<string>? OnText; public Action<string, object?>? OnDone; public Action? OnVoice; public Action<Exception>? OnError; public float Level => level;
+    /// Whose sentence it is. Asked at the moment it ends, and handed over with its words, because those come later.
+    public Func<object?> Whose = () => null;
     public bool Talking => talking; public double Took { get; private set; }
     /// The real graphics card, by the number the engine gives it. The graphics inside the processor often come first in its list, and there the big model takes eight seconds for a sentence instead of half of one.
     static readonly Lazy<int?> card = new(() => { var l = new List<string>(); using var log = Whisper.net.Logger.LogProvider.AddLogger((_, m) => { if (m != null) lock (l) l.Add(m); }); WhisperFactory.GetRuntimeInfo(); lock (l) return Hearing.Card(l); });
@@ -28,8 +30,8 @@ public sealed class Listener : IDisposable {
     public void Open() { lock (gate) { Clear(); open = true; } }
     public void Shut() { lock (gate) { open = false; Clear(); } }
     void Clear() { sound.Clear(); voiced = quiet = sinceRead = early = 0; talking = false; text = ""; id++; cut?.Cancel(); cut = null; settled = false; reads = changes = 0; kept = false; speech = silence = default; }
-    /// Ends the sentence now, for a key that is let go.
-    public void Finish() { lock (gate) { if (!open) return; if (talking || kept && sound.Count > Rate * 4 / 10) Over(!talking); else if (OnDone is { } f) Task.Run(() => f("")); } }
+    /// Ends the sentence now, for a key that is let go. It is always answered, also when nothing was said.
+    public void Finish(object? whose = null) { lock (gate) { if (open && (talking || kept && sound.Count > Rate * 4 / 10)) Over(whose, !talking); else if (OnDone is { } f) Task.Run(() => f("", whose)); } }
     /// Takes sound at 16 kHz, one channel, in small pieces.
     public void Feed(ReadOnlySpan<float> s) {
         double e = 0; foreach (var x in s) e += x * x; var r = Math.Sqrt(e / Math.Max(1, s.Length)); level = (float)(level * .6 + Math.Min(1, r * 9) * .4);
@@ -41,23 +43,23 @@ public sealed class Listener : IDisposable {
                 if (voiced > Rate * 12 / 100) { talking = true; quiet = 0; sinceRead = 0; var v = OnVoice; if (v != null) Task.Run(v); } else if (!held && sound.Count > Rate * 2) sound.RemoveRange(0, sound.Count - Rate / 2); return;
             }
             quiet = loud ? 0 : quiet + s.Length; sinceRead += s.Length; var pause = (double)quiet / Rate;
-            if (sound.Count > Rate * 28) { Over(); return; }          // it hears thirty seconds at most in one go
+            if (sound.Count > Rate * 28) { Over(Whose()); return; }          // it hears thirty seconds at most in one go
             if (pause > .32 && early != sound.Count - quiet) { early = sound.Count - quiet; Read(false); }          // the words are read at the start of a pause, so they are there when it is over
             else if (sinceRead > Rate * Math.Clamp(Took * 1.4, .5, .9) && busy.CurrentCount > 0 && pause < .32) Read(false);
-            if (!held && pause > Math.Max(.45, Patience(text))) Over();
+            if (!held && pause > Math.Max(.45, Patience(text))) Over(Whose());
         }
     }
     /// faint: no voice was noticed, but the key was held. Then a polite nothing such as "Thank you" is not believed.
-    void Over(bool faint = false) { Read(true, faint); sound.Clear(); talking = false; voiced = quiet = sinceRead = early = 0; id++; text = ""; reads = changes = 0; kept = false; speech = silence = default; }
+    void Over(object? whose, bool faint = false) { Read(true, faint, whose); sound.Clear(); talking = false; voiced = quiet = sinceRead = early = 0; id++; text = ""; reads = changes = 0; kept = false; speech = silence = default; }
     static int Count(string t) => t.Split(' ', StringSplitOptions.RemoveEmptyEntries).Length;
-    void Read(bool final, bool faint = false) {
+    void Read(bool final, bool faint = false, object? whose = null) {
         sinceRead = 0; var a = sound.ToArray(); int me = id, n = reads, m = changes; bool still = quiet > Rate * 32 / 100; static string db((double sum, long n) x) => x.n == 0 ? "?" : $"{10 * Math.Log10(x.sum / x.n + 1e-12):0} dB"; var heard = final ? $"{db(speech)} over {db(silence)}" : ""; if (final) { cut?.Cancel(); cut = null; } var c = new CancellationTokenSource(); if (!final) cut = c;
         Task.Run(async () => {
             if (final) await busy.WaitAsync(); else if (!await busy.WaitAsync(0)) return;
             try {
                 var t0 = Environment.TickCount64; await Tell(a, final); var t = await Words(a, c.Token); if (faint && Ghost(t, 1)) t = ""; Took = (Environment.TickCount64 - t0) / 1000.0;
-                if (final) { OnMeasured?.Invoke($"heard {a.Length / (double)Rate:0.0} s, {Count(t)} words, language {(Tongue == "auto" ? $"{spoken} {sure:0.00}" : Tongue)}, voice {heard}, read {n} times along the way, {m} with other words, the last in {Took:0.0} s"); OnDone?.Invoke(t); } else { string view; lock (gate) { if (me != id) return; reads++; view = still ? t : Hearing.Steady(text, t); if (Count(Hearing.Steady(text, t)) < Count(text) - 1) changes++; text = t; } if (view.Length > 0) OnText?.Invoke(view); }
-            } catch (OperationCanceledException) { if (final) OnDone?.Invoke(""); } catch (Exception e) { OnError?.Invoke(e); } finally { busy.Release(); }
+                if (final) { OnMeasured?.Invoke($"heard {a.Length / (double)Rate:0.0} s, {Count(t)} words, language {(Tongue == "auto" ? $"{spoken} {sure:0.00}" : Tongue)}, voice {heard}, read {n} times along the way, {m} with other words, the last in {Took:0.0} s"); OnDone?.Invoke(t, whose); } else { string view; lock (gate) { if (me != id) return; reads++; view = still ? t : Hearing.Steady(text, t); if (Count(Hearing.Steady(text, t)) < Count(text) - 1) changes++; text = t; } if (view.Length > 0) OnText?.Invoke(view); }
+            } catch (OperationCanceledException) { if (final) OnDone?.Invoke("", whose); } catch (Exception e) { OnError?.Invoke(e); if (final) OnDone?.Invoke("", whose); } finally { busy.Release(); }
         });
     }
     /// What Whisper writes when nobody said anything.

@@ -73,10 +73,10 @@ public sealed class BlinkyPage : Page {
     /// What you asked for, and what came of it.
     static string Came(Helper.Turn t) { var said = string.Join(", ", t.Said.Split('\n').Select(x => x.Trim().TrimEnd('.', ',')).Where(x => x.Length > 0)); return said is "" or "Done" && t.Did.Length > 0 ? char.ToUpper(t.Did[0]) + t.Did[1..] : said; }
     void Just() {
-        var l = B.Trail.Where(t => t.Asked.Length > 0 && B.Goal?.Ask.StartsWith(t.Asked) != true).TakeLast(3).Reverse().ToList(); if (!New(ref done, $"{B.Busy}{string.Join("|", l.Select(t => t.At.Ticks))}")) return; just.Children.Clear();
+        var l = B.Trail.Where(t => t.Asked.Length > 0 && B.Goal?.Ask.StartsWith(t.Asked) != true).TakeLast(3).Reverse().ToList(); var last = B.LastAsked; int back = B.Busy || last.Length == 0 ? -1 : l.FindIndex(t => t.Asked == last); if (!New(ref done, $"{B.Busy}{back}{B.LastDone}{string.Join("|", l.Select(t => t.At.Ticks))}")) return; just.Children.Clear();          // it stands next to the request it takes back, which needn't be the last one
         for (int i = 0; i < l.Count; i++) {
             var t = l[i]; List<UIElement> chips = [];
-            if (i == 0 && !B.Busy && B.CanTakeBack) chips.Add(new Chip("Take back", () => B.TakeBack(), null, false, "Take back: " + B.LastDone));
+            if (i == back) chips.Add(new Chip("Take back", () => B.TakeBack(), null, false, "Take back: " + B.LastDone));
             if (!B.Busy && t.Asked.Length < 300 && !Meant.Follows(t.Asked)) chips.Add(new Chip("Again", () => Go(() => B.Again(t.Asked)), null, false, "Again: " + t.Asked));          // "the second one" means nothing any more, and a longer request was kept only in part
             Put(just, Row(t.Asked, Came(t), [.. chips]), 10);
         }

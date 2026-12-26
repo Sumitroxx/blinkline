@@ -1,62 +1,76 @@
 // Dictation anywhere: hold its key, speak, let go, and the words stand where the cursor is. It never asks Claude, so nothing leaves the PC and nothing waits.
-// A double tap keeps it open for longer texts: every sentence is typed when it is finished, until the next tap or Escape.
+// A double tap keeps it open for longer texts: every sentence is typed when it is finished, until the next tap or Escape. What a press means is decided in Takes.
 using System.Windows;
 namespace Blinkline;
 
 public sealed partial class Helper {
-    bool flowing, flowOpen; int flowDue; DateTime flowAt, flowTap; nint flowTo; (nint h, string t, DateTime at) flowed;
+    readonly Takes flows = new(); string? flowLack; double flowAt; (nint h, string t, DateTime at) flowed; static double Clock => Environment.TickCount64 / 1000.0;
     /// Words typed by dictation since the start, for the page.
     public int Dictated { get; private set; }
     void Flows() { var s = Senses.Shared; s.FlowKey = FlowKey; s.FlowDown += () => Kit.Ui(FlowDown); s.FlowUp += ok => Kit.Ui(() => FlowUp(ok)); }
-    bool Dictates => flowing || flowOpen || flowDue > 0;
+    bool Dictates => flows.Any;
+    /// The window in front, 0 when it is one of ours. The microphone asks this, so it must not wait for the thread of the windows, which may be waiting for the microphone.
+    static nint Ahead { get { var h = Native.GetForegroundWindow(); return Native.Pid(h) == self ? 0 : h; } }
     async void FlowDown() {
-        if (flowOpen || !Enabled || talking || Busy) { flowAt = default; return; }          // two hands on one keyboard would only get in each other's way
-        flowAt = DateTime.Now; flowing = true; flowTo = Hands.Front; Voice.Hush(); if (!Ear.Ready) { flowing = false; Notch.Shared?.Open("Blinky", true); return; }
-        if (Ear.Shared.Open) Ear.Shared.Anew(); else if (await Ear.Shared.Start() is { } bad) { flowing = false; var n = Blinkline.Note.Parts(bad); Bubble.Shared.Say(n.Line, n.Facts); return; }
-        Senses.Shared.OwnEscape = true; if (flowing && (DateTime.Now - flowAt).TotalMilliseconds > 250 || flowOpen) Writes(""); else On.After(.25, () => { if (flowing) Writes(""); });
+        if (!Enabled || talking || Busy) return;          // two hands on one keyboard would only get in each other's way
+        flowLack = null; flowAt = Clock; if (flows.Press(Hands.Front, flowAt) is not { } t) return; Voice.Hush(); On.After(.25, () => { if (flows.Settles(t)) { Escapes(); Writes(""); } });
+        string? bad = ""; if (Ear.Ready) { bad = null; if (Ear.Shared.Open) Ear.Shared.Anew(); else bad = await Ear.Shared.Start(); }
+        if (bad == null) MicOff();          // it was let go or called off while the microphone was still opening
+        else if (flows.Now == t) { flowLack = bad; FlowOff(t); } else if (!t.Off) Lacks(bad);
     }
     void FlowUp(bool ok) {
-        bool tap = (DateTime.Now - flowAt).TotalMilliseconds < 300; if (flowOpen) { flowOpen = false; Last(); return; } if (!flowing) return; flowing = false;
-        if (!ok) { FlowOff(); return; }          // it was part of a shortcut such as Ctrl+C
-        if (tap) { if ((DateTime.Now - flowTap).TotalMilliseconds < 600) { flowOpen = true; flowTap = default; Ear.Shared.Anew(); Writes(""); } else { flowTap = DateTime.Now; On.After(.7, () => { if (!flowing && !flowOpen && flowDue == 0) FlowOff(); }); } return; }
-        Last();
+        var how = flows.Release(Clock, ok); if (flowLack is { } bad) { flowLack = null; if (ok && Clock - flowAt >= Takes.Short) Lacks(bad); return; }          // a shortcut such as Ctrl+C needs no microphone, so it isn't told about one
+        switch (how) {
+            case Takes.Let.Off: FlowBack(); break; case Takes.Let.Finish: Last(); break; case Takes.Let.Open: Ear.Shared.Anew(); Escapes(); Writes(""); break;
+            case Takes.Let.Wait: var t = flows.Now; On.After(.7, () => { if (t is { Open: false } && flows.Now == t) FlowOff(t); }); break;
+        }
     }
+    static void Lacks(string bad) { if (bad.Length == 0) { Notch.Shared?.Open("Blinky", true); return; } var n = Blinkline.Note.Parts(bad); Bubble.Shared.Say(n.Line, n.Facts); }
     /// What was being said until now still counts.
-    void Last() { flowDue++; Ear.Shared.Finish(); int due = flowDue; On.After(40, () => { if (flowDue >= due && !flowing && !flowOpen) FlowOff(); }); }          // the first time a graphics card needs a while, and no word may get lost over that
-    /// Ends it. What was already typed stays.
-    void FlowOff() { if (!Dictates && flowTap == default) return; flowing = flowOpen = false; flowDue = 0; flowTap = default; if (!live && !talking) Ear.Shared.Stop(); else Ear.Shared.Anew(); Senses.Shared.OwnEscape = Busy || live || talking; Notch.Shared?.Status(live ? "Listening" : "", live ? Mood.Curious : Mood.Idle); Changed?.Invoke(); }
+    void Last() { if (flows.Ends(Hands.Front, true) is not { } s) return; if (talking) { Flowed("", s); return; } Ear.Shared.Finish(s); MicOff(); On.After(40, () => { if (!flows.Waits(s.Take)) return; FlowOff(s.Take); FlowSays("I couldn’t read that in time", "Please say it again"); }); }          // the first time a graphics card needs a while, and no word may get lost over that
+    /// Ends it, this one or all. What was already typed stays, and what still comes is thrown away.
+    void FlowOff(Takes.Take? one = null) { if (flows.Stop(one)) FlowBack(); else { MicOff(); FlowRests(); } }
+    /// The microphone goes back to whoever had it before.
+    void FlowBack() { if (live || talking) Ear.Shared.Anew(); else MicOff(); FlowRests(); }
+    void FlowRests() { if (!Dictates && State is Stage.Off or Stage.Listening) Set(State); else Escapes(); }
     static void Writes(string t) => Notch.Shared?.Status(t.Length == 0 ? "Dictating" : t.Suf(60), Mood.Focused);
-    bool Flows(string t) { if (!Dictates) return false; if (t.Length > 0) Writes(t); return true; }
+    bool Flows(string t) { if (talking || flows.Now == null) return false; if (t.Length > 0) Writes(t); return true; }
     /// A finished sentence. True: it was dictation, so nobody else gets it.
-    bool Flowed(string t) {
-        if (!Dictates) return false; if (flowDue > 0) flowDue--; t = Learn.Right(t).Trim(); _ = FlowTypes(t); if (!Dictates) { if (!live && !talking) Ear.Shared.Stop(); Senses.Shared.OwnEscape = Busy || live || talking; } return true;
-    }
+    bool Flowed(string t, object? whose) { if (whose is not Takes.Said s) return false; bool wanted = flows.Came(s); MicOff(); if (wanted) { if (t.Length > 0) flowAt = Clock; _ = FlowTypes(t, s); } return true; }
     readonly SemaphoreSlim flowLane = new(1, 1);
+    /// Never over a question that is open: its buttons have to stay.
+    void FlowSays(string l, string f = "") { if (answer == null) Bubble.Shared.Say(l, f); }
     static void Copies(string t) {
 #if DEBUG
         if (Ear.Closed) return;          // a test leaves your clipboard alone
 #endif
         Clipboard.SetText(t);
     }
-    async Task FlowTypes(string said) {
-        void rest() { if (!Dictates) Notch.Shared?.Status(live ? "Listening" : "", live ? Mood.Curious : Mood.Idle); }
-        if (said.Length == 0) { rest(); return; } await flowLane.WaitAsync(); try {
-            if (Dictation.Scraps(said)) { var back = flowed; bool gone = DateTime.Now - back.at < TimeSpan.FromMinutes(3) && await On.Back(() => Unwrite(back.h, back.t)); if (gone) { flowed = default; Note("dictation taken back"); } else Bubble.Shared.Say("Nothing to take back", ""); rest(); return; }
-            string typed = ""; var bad = await On.Back(() => {
-                var h = Hands.Front; if (h == 0 || flowTo != 0 && !flowOpen && h != flowTo) return "The window changed"; var prog = Native.Behind(h); var title = Native.Title(h); if (Guard.Enter(prog, title) is Guard.Say.Never) return "Not in this window";
-                var f = H.Focused; if (f.secure) return "Not in a password field"; if (H.Editable == false) return "No text field is active"; bool shell = Guard.Shell(prog, f.name); var where = Dictation.For(f.role, f.name, shell, false); var app = Desk.AppName(Native.Pid(h), h);
-                if (Dictation.Text(said, H.Before, where, Learn.Names) is not { } w) return ""; if (Guard.Type(w, f, app, prog) != Guard.Say.Fine) return "That field needs your own hands";
-                Watch.Shared.Mine(); var r = H.Write(w, true);          // a new line is Shift Enter everywhere, so dictation can never send anything
+    async Task FlowTypes(string said, Takes.Said? s = null) {
+        said = Learn.Right(said).Trim(); await flowLane.WaitAsync(); try {
+            if (said.Length == 0) return;
+            if (Dictation.Scraps(said)) { var back = flowed; bool gone = DateTime.Now - back.at < TimeSpan.FromMinutes(3) && await On.Back(() => Hands.LetGo(() => s?.Take.Off != true) && !Busy && Unwrite(back)); if (gone) { flowed = default; Note("dictation taken back"); } else FlowSays("Nothing to take back"); return; }
+            string typed = ""; nint at = 0; bool secret = false; string no(string why) { secret = true; return why; } var bad = await On.Back(() => {
+                // First your keys and your mouse have to be at rest. Only then is it looked where the words go, or they would land where you click next.
+                bool off() => s?.Take.Off == true; if (!Hands.LetGo(() => !off())) return off() ? "" : "A key was held down"; Hands.GiveWay(); if (off()) return ""; if (Busy) return "I was still at work"; long since = Environment.TickCount64;
+                var h = at = Hands.Front; if (h == 0 || s is { To: not 0 } && h != s.To) return "The window changed"; var prog = Native.Behind(h); var title = Native.Title(h); if (Guard.Enter(prog, title) is Guard.Say.Never) return no("Not in this window");
+                var f = H.Focused; if (f.secure) return no("Not in a password field"); if (H.Editable == false) return "No text field is active"; var field = H.HeldId; bool shell = Guard.Shell(prog, f.name); var where = Dictation.For(f.role, f.name, shell, H.OneLine); var app = Desk.AppName(Native.Pid(h), h);
+                if (Dictation.Text(said, H.Before, where, Learn.Names) is not { } w) return ""; if (Guard.Type(w, f, app, prog) is var g && g != Guard.Say.Fine) return g is Guard.Say.Never ? no("That field needs your own hands") : "A new line could start something there";
+                Watch.Shared.Mine(); var r = H.Write(w, true, (h, field, since));          // a new line is Shift Enter, and in a field with one line there is none, so dictation can never send anything
                 if (r == Wrote.Moved) return "You went somewhere else"; if (r == Wrote.No) return "The text did not arrive"; typed = w; return null;
             });
-            if (bad == null) { Dictated += Dictation.Count(typed); flowed = (Hands.Front, typed, DateTime.Now); Note($"dictated {Dictation.Count(typed)} words"); }
-            else if (bad.Length > 0) { Note("dictation: " + bad); try { Copies(Dictation.Text(said, "", Dictation.Place.Text, Learn.Names) ?? said); Bubble.Shared.Say(bad, "Your words are copied. Paste them where you want them"); } catch { Bubble.Shared.Say(bad, ""); } }
-            rest();
-        } finally { flowLane.Release(); }
+            if (bad == null) { Dictated += Dictation.Count(typed); flowed = (at, typed, DateTime.Now); Note($"dictated {Dictation.Count(typed)} words"); }
+            else if (bad.Length > 0) { Note("dictation: " + bad); var f = ""; if (!secret) try { Copies(Dictation.Text(said, "", Dictation.Place.Text, Learn.Names) ?? said); f = "Your words are copied. Paste them where you want them"; } catch { } FlowSays(bad, f); }          // what was said for a password field may be one, and the clipboard is open to every app
+        } finally { flowLane.Release(); if (s != null) flows.Typed(s); FlowRests(); }
     }
 #if DEBUG
     internal void Test(bool down, bool ok) { if (down) FlowDown(); else FlowUp(ok); } internal bool Typing => Dictates || flowLane.CurrentCount == 0;
 #endif
-    /// Takes the last dictated words out again, only when they still stand right before the cursor.
-    static bool Unwrite(nint h, string t) { if (h == 0 || Hands.Front != h || t.Length is 0 or > 3000 || !H.Ends(t)) return false; Watch.Shared.Mine(); for (int i = 0, n = new System.Globalization.StringInfo(t.Replace("\r", "")).LengthInTextElements; i < n; i++) { if (Hands.Front != h) return false; Native.Press(new("delete", false, false, false, false)); if (i % 8 == 0) Thread.Sleep(4); } return true; }
+    /// Takes the last dictated words out again, only when all of them still stand right before the cursor.
+    static bool Unwrite((nint h, string t, DateTime at) was) {
+        var (h, t, at) = was; Hands.GiveWay(); if (h == 0 || Hands.Front != h || t.Length is 0 or > 3000) return false; var rest = TimeSpan.FromMilliseconds(Environment.TickCount64 - Senses.Shared.UserAt) > DateTime.Now - at;          // some apps only give the whole text. When you touched nothing since, the cursor is still at its end
+        var left = H.Left(t.Length + 8); int n = Dictation.Taken(left ?? (rest ? H.Held.Text : null) ?? "", t); if (n == 0) return false; Watch.Shared.Mine();
+        bool back(int n) { for (int i = 0; i < n; i++) { if (Hands.Front != h) return false; Native.Press(new("delete", false, false, false, false)); if (i % 8 == 0) Thread.Sleep(4); } return true; }
+        if (!back(n) || left == null) return true; string? a = null, b = H.Left(t.Length + 8); for (int i = 0; i < 20 && a != b; i++) { Thread.Sleep(60); a = b; b = H.Left(t.Length + 8); } if (b != null) back(Dictation.Rest(left, b, t)); return true;          // first until it stands still, or it would press too often in a slow app
+    }
 }

@@ -127,14 +127,22 @@ public sealed unsafe class Senses {
     public volatile int TalkKey = 165;
     /// The dictation key, 0 for none. It is watched the same way. Held together with another key it is an ordinary shortcut, and nothing is typed.
     public volatile int FlowKey; public event Action? FlowDown; public event Action<bool>? FlowUp; bool flow, pure;
-    /// While this is true, Escape belongs to the helper and stops it.
+    /// While this is true, Escape belongs to the helper and stops it. With Shift it is a shortcut, and Ctrl+Shift+Escape has to open the Task Manager at any time.
     public volatile bool OwnEscape;
     public event Action? Escape; public event Action? TalkDown; public event Action<bool>? TalkUp;          // TalkUp(true): it was held alone, false: it was part of a shortcut
     public event Action<int, int, bool>? Pointer;
     bool talk, clean;
     public bool Yours { get { if (Holding && (Native.GetAsyncKeyState(1) & 0x8000) != 0) return true; return Environment.TickCount64 - Interlocked.Read(ref userAt) < 850; } }
     public long UserAt => Interlocked.Read(ref userAt);
+#if DEBUG
+    /// As if you had used the mouse, or pressed Escape, for a test.
+    internal void Test(bool escape) { if (escape) Escape?.Invoke(); else Touched(); }
+#endif
     void Touched() => Interlocked.Exchange(ref userAt, Environment.TickCount64);
+    static bool Up(int k) => (Native.GetAsyncKeyState(k) & 0x8000) == 0;
+    /// Windows doesn't show it when a key is let go over the lock screen or in front of a program that runs as administrator. It would count as held for ever, and the microphone would stay open.
+    public bool Lost => talk && Up(TalkKey) || flow && Up(FlowKey);
+    public void Free() { if (talk && Up(TalkKey)) { talk = false; Later(() => TalkUp?.Invoke(false)); } if (flow && Up(FlowKey)) { flow = false; Later(() => FlowUp?.Invoke(false)); } }
     static void Later(Action? a) { if (a != null) ThreadPool.QueueUserWorkItem(_ => a()); }          // a hook that takes long is switched off by Windows, so nothing is done inside it
     public void Start() {
         if (On) return; On = true; var t = new Thread(() => {
@@ -143,7 +151,7 @@ public sealed unsafe class Senses {
                     if (!own && (k.flags & 0x10) == 0) {
                         if (k.vk == TalkKey) { if (down && !talk) { talk = clean = true; Later(TalkDown); } else if (!down && talk) { talk = false; if (TalkKey == 165) { Native.Down(0xE8, true); Native.Down(0xE8, false); } var ok = clean; Later(() => TalkUp?.Invoke(ok)); } }          // the silent key in between keeps Alt alone from opening the menu bar
                         else if (k.vk == FlowKey && FlowKey != 0) { if (down && !flow) { flow = pure = true; clean = false; Later(FlowDown); } else if (!down && flow) { flow = false; var ok = pure; Later(() => FlowUp?.Invoke(ok)); } }
-                        else { if (down) { clean = pure = false; if (k.vk == 27 && OwnEscape) { Later(Escape); return 1; } } Touched(); } } }
+                        else { if (down) { clean = pure = false; if (k.vk == 27 && OwnEscape && Up(16)) { Later(Escape); return 1; } } Touched(); } } }
                 return CallNextHookEx(0, c, w, l);
             };
             mouse = (c, w, l) => {

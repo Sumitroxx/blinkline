@@ -2,6 +2,18 @@
 
 What changed for people who use Blinkline, newest first. Each version's section is also the text of its [GitHub release](https://github.com/Sumitroxx/blinkline/releases).
 
+## 0.6.1 (26 December 2026)
+
+Trained, reviewed and repaired.
+
+- **Quicker with the same care.** Blinky's instructions were tried out on 198 everyday requests with the real Claude on a pretend PC: 198 instead of 195 end right, the average goes from 4.2 to 3.0 seconds, and the round trips from 2.7 to 1.9. The training ground is in `windows/Judge`, its numbers in `windows/Judge/RESULTS.md`.
+- **Small things on the side.** "Volume 30", "remind me at five" or a sum while Blinky works on something else are done at once, and the task goes on.
+- **Dictation repaired** after an independent review: a shortcut with the dictation key no longer leaves the microphone open, words can't end up in another window or as a request, "scratch that" takes back exactly what was dictated, and "new line" can't press a button in one-line fields.
+- **The first request after the start** no longer fails when it begins with a click.
+- **The log names only the kind of step,** no longer the button or window.
+
+Tested on one Windows 11 laptop: twelve kinds of interruption, such as taking the mouse, "stop", Escape, a new request, a closed window and a crash of Claude; dictation again; and seven requests with the real Claude in test windows.
+
 ## 0.6.0 (26 December 2026)
 
 Instant and private: five things on Windows that need no Claude at all.

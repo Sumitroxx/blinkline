@@ -103,5 +103,5 @@ public sealed partial class Helper {
         if (!numbered || pressing == turn) return; if (State is Stage.Acting or Stage.Asking) { if (softly) numbersUsed = Now; laying++; returning = false; BadgeLayer.Shared.Away(); } else if (!Busy && !returning && !BadgeLayer.Shared.Up) _ = NumbersBack(false);
     }
     /// They go and don't come back. False: there were none.
-    bool NoNumbers() { if (!numbered) return false; numbered = returning = false; laying++; numbersEnd = Now; badges = badgesWas = []; BadgeLayer.Shared.Away(); Senses.Shared.OwnEscape = Busy || live || talking; return true; }
+    bool NoNumbers() { if (!numbered) return false; numbered = returning = false; laying++; numbersEnd = Now; badges = badgesWas = []; BadgeLayer.Shared.Away(); Escapes(); return true; }
 }

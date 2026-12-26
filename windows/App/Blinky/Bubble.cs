@@ -4,7 +4,7 @@ using System.Windows; using System.Windows.Controls; using System.Windows.Input;
 namespace Blinkline;
 
 public sealed class Bubble : Window {
-    static Bubble? one; public static Bubble Shared => one ??= new(); readonly Border box = new(); readonly StackPanel all = new(); readonly TextBlock line = Kit.Bold("", 15.5), facts = Kit.Label("", 14.5, FontWeights.Medium, .88), face = Kit.Label("", 14.5); readonly StackPanel buttons = new() { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, Margin = new(0, 10, 0, 0) }, dots = new() { Orientation = Orientation.Horizontal, Margin = new(7, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center }; readonly Border cross;
+    static Bubble? one; public static Bubble Shared => one ??= On.Ui(() => one ?? new()); readonly Border box = new(); readonly StackPanel all = new(); readonly TextBlock line = Kit.Bold("", 15.5), facts = Kit.Label("", 14.5, FontWeights.Medium, .88), face = Kit.Label("", 14.5); readonly StackPanel buttons = new() { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, Margin = new(0, 10, 0, 0) }, dots = new() { Orientation = Orientation.Horizontal, Margin = new(7, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center }; readonly Border cross;
     readonly DispatcherTimer bye = new(); nint h; bool asking, working, through; double k = Math.Clamp(Prefs.Num("bubble", 1), .85, 2.3); string text = "";
     /// Your answer: 0 no, 1 yes, 2 yes to all.
     public Action<int>? Answer; public Action<bool>? Ring; public bool Asking => asking;
@@ -45,7 +45,7 @@ public sealed class Bubble : Window {
 }
 /// Finger: a soft ring that shows where the helper points and clicks. Marks: thin arrows with a note.
 public sealed class Finger : Window {
-    static Finger? one; public static Finger Shared => one ??= new(); readonly Ellipse ring = new() { Width = 34, Height = 34, StrokeThickness = 2.5 }; nint h; readonly DispatcherTimer bye = new() { Interval = TimeSpan.FromSeconds(1.1) };
+    static Finger? one; public static Finger Shared => one ??= On.Ui(() => one ?? new()); readonly Ellipse ring = new() { Width = 34, Height = 34, StrokeThickness = 2.5 }; nint h; readonly DispatcherTimer bye = new() { Interval = TimeSpan.FromSeconds(1.1) };
     Finger() { WindowStyle = WindowStyle.None; AllowsTransparency = true; Background = null; Topmost = true; ShowInTaskbar = false; ShowActivated = false; IsHitTestVisible = false; Width = Height = 60; Opacity = 0; ring.Stroke = Kit.AccentLight; ring.Fill = Kit.AccentSoft; ring.RenderTransformOrigin = new(.5, .5); ring.RenderTransform = new ScaleTransform(1, 1); Content = new Grid { Children = { ring } }; SourceInitialized += (_, _) => { h = new WindowInteropHelper(this).Handle; Native.SetLong(h, -20, Native.GetLong(h, -20) | 0x08000000 | 0x80 | 0x20); lock (Hands.Mine) Hands.Mine.Add(h); }; bye.Tick += (_, _) => { bye.Stop(); Kit.To(this, OpacityProperty, 0, 250); }; }
     public void Move(double x, double y) { if (!IsVisible) Show(); var s = Native.GetDpiForWindow(h) / 96.0; Native.SetWindowPos(h, -1, (int)(x - 30 * s), (int)(y - 30 * s), 0, 0, 0x11); if (Opacity < .9) Kit.To(this, OpacityProperty, 1, 90); bye.Stop(); bye.Start(); }
     public void Tap() { if (Kit.Calm) return; var a = new DoubleAnimation(1, .62, TimeSpan.FromMilliseconds(90)) { AutoReverse = true }; ring.RenderTransform.BeginAnimation(ScaleTransform.ScaleXProperty, a); ring.RenderTransform.BeginAnimation(ScaleTransform.ScaleYProperty, a); }

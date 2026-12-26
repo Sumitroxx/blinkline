@@ -152,6 +152,8 @@ public static class Reflex {
         var l = new List<Move>(); foreach (var p in parts) if (One(p, w) is { } x) l.Add(x); else return null;
         return l.FindIndex(x => x.More) switch { < 0 => l, 0 => [l[0]], _ => null };
     }
+    /// Small things on the side, such as the volume, that touch no window. They can be done while something else is under way, and that goes on.
+    public static bool Beside(IReadOnlyList<Move>? l) => l is { Count: > 0 } && l.All(m => m.Kind is "volume" or "brightness" or "mute" or "media" or "timer" or "break" or "note" or "awake" or "dark" or "answer");
     /// Said so far, still talking: the app or site can open already. Returns its name so it isn't opened twice.
     /// Whole: something like "and" follows, so the name is complete.
     public static (string Name, Move Move, bool Whole)? Early(string soFar, World? w = null) {

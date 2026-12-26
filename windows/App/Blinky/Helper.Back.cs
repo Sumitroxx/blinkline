@@ -6,7 +6,7 @@ namespace Blinkline;
 public sealed partial class Helper {
     readonly Back back = new(); readonly Lock pace = new(); bool taking; volatile bool sweeps;
     /// For the page: is there something to take back, what is it, and do it.
-    public bool CanTakeBack => !taking && back.Can(Now); public string LastDone => back.Last(Now); public void TakeBack() => Taking("Take it back");
+    public bool CanTakeBack => !taking && back.Can(Now); public string LastDone => back.Last(Now); public string LastAsked => taking ? "" : back.Asked(Now).Pre(300); public void TakeBack() => Taking("Take it back");
 
     // MARK: noting what was done
 
@@ -86,7 +86,7 @@ public sealed partial class Helper {
     /// Is this "take it back"? Then it is under way. Something else may be playing in the room, or you taught it another meaning: then it isn't.
     bool Backs(string t) {
         if (taking || Dry != null || Risky || !Ready || Back.Asks(t) is var k && k == Back.Ask.No || Learn.Taught(t) is { } l && Learn.Plainly(l.Said).SequenceEqual(Learn.Plainly(t))) return false;
-        if (flowed.t is { Length: > 0 } && DateTime.Now - flowed.at < TimeSpan.FromMinutes(3) && !Busy && !(trail.LastOrDefault()?.At > flowed.at)) { _ = FlowTypes("scratch that"); return true; }          // dictated words were the last thing that happened
+        if (flowed.t is { Length: > 0 } && DateTime.Now - flowed.at < TimeSpan.FromMinutes(3) && !Busy && !(trail.LastOrDefault()?.At > flowed.at)) { _ = FlowTypes("scratch that"); Rested(); return true; }          // dictated words were the last thing that happened
         if (k == Back.Ask.Plain && !back.Can(Now)) { if (Busy || Phrases.Plain(Reflex.Tidy(t)) == "undo") return false; _ = Run("undo"); return true; }          // nothing of its own: the app in front takes back its last change, as before
         Taking(t); return true;
     }

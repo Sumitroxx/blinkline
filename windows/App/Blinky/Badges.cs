@@ -4,7 +4,7 @@ using System.Windows; using System.Windows.Interop; using System.Windows.Media;
 namespace Blinkline;
 
 public sealed class BadgeLayer : Window {
-    static BadgeLayer? one; public static BadgeLayer Shared => one ??= new(); readonly Plates plates = new(); nint h; Box area; public nint Handle => h;
+    static BadgeLayer? one; public static BadgeLayer Shared => one ??= On.Ui(() => one ?? new()); readonly Plates plates = new(); nint h; Box area; public nint Handle => h;
     /// Can they be seen now?
     public bool Up { get; private set; }
     BadgeLayer() {

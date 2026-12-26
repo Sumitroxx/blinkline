@@ -29,9 +29,11 @@ public sealed partial class Helper {
     /// The same as after a dash of Claude, see End: an order in these words is forgotten, a no in them stays. While another sentence is still being thought about, its own yes must not get lost, so there only a no counts.
     void Unmeant(string t) { if (!Busy) { mandates.Hear(t, null, false, !Risky, Goal != null); mandates.Unheard(); } else if (Leave.Withdrawn(t)) mandates.Hear(t, null, false, false, Goal != null, true); }
 
-    /// Ten minutes without a request, and the microphone closes. In openMinutes you choose another time, and 0 leaves it open.
+    /// Ten minutes without a request, and the microphone closes. The same for hands-free dictation without a word. In openMinutes you choose another time, and 0 leaves it open.
     void Unused() {
-        double m = Prefs.Num("openMinutes", 10); if (!live || m <= 0 || Busy || talking || Bubble.Shared.IsVisible) return; var idle = Now - (near > opened ? near : opened);
+        if (Senses.Shared.Lost) On.After(.2, Senses.Shared.Free); double m = Prefs.Num("openMinutes", 10); if (m <= 0 || Busy || talking || Bubble.Shared.IsVisible) return;
+        if (flows.Open && Clock - flowAt > m * 60 && !(Ear.Shared.Talking && Clock - flowAt < m * 60 + 60)) { Note("dictation closes by itself"); FlowOff(); Bubble.Shared.Say("Dictation off", "Tap its key twice when you need it"); return; }
+        if (!live || Dictates) return; var idle = Now - (near > opened ? near : opened);
         if (idle < TimeSpan.FromMinutes(m) || Ear.Shared.Talking && idle < TimeSpan.FromMinutes(m + 1)) return;          // you may be in the middle of a sentence
         Note("the microphone closes by itself"); Listen(false); Bubble.Shared.Say("Microphone off", "Tap the talk key when you need me");
     }

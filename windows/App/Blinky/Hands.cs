@@ -215,6 +215,8 @@ public sealed class Hands {
     public Action<double, double>? OnMove; public Action? OnPress; public double Slow = 1;
     /// Waits while you are using the mouse or the keyboard yourself.
     public static void GiveWay() { for (int n = 0; Senses.Shared.Yours && n < 500; n++) Thread.Sleep(60); }
+    /// Waits until Shift, Ctrl, Alt and the Windows key are up, because they change everything that is typed: Shift Enter would become Ctrl Shift Enter, and Backspace would take whole words. False: go said no, or it took two minutes.
+    public static bool LetGo(Func<bool> go) { for (int n = 0; n < 4000 && go(); n++) { if (!new[] { 16, 17, 18, 91, 92 }.Any(k => (Native.GetAsyncKeyState(k) & 0x8000) != 0)) return true; Thread.Sleep(30); } return false; }
     /// Moves your real pointer there, quickly but visibly, the way a hand does.
     void Glide(double x, double y, bool quick = false) {
         for (int again = 0; again < 6; again++) {
@@ -240,10 +242,12 @@ public sealed class Hands {
     public bool? Editable { get { if (Cursor is not { } c) return null; int t = I(c, 30003, true); if (t is 50004 or 50016) return true; if (Pattern<IUIAutomationValuePattern>(c, 10002) is { } v) try { if (v.CurrentIsReadOnly == 0) return true; } catch { } return t is 50030 or 50033 or 50026 or 50025 or 50032 ? null : false; } }
     string? Written { get { try { if (Cursor is not { } c || B(c, 30019, true)) return null; if (Pattern<IUIAutomationValuePattern>(c, 10002) is { } v && v.CurrentValue is { } s) return s; return Pattern<IUIAutomationTextPattern>(c, 10014)?.DocumentRange.GetText(100000); } catch { return null; } } }
     /// The field that has the cursor, and what stands in it. Null for a password, and when the app doesn't tell.
-    public (string Id, string? Text) Held => Cursor is { } c ? (Id(c), Written) : ("", null);
-    /// Types like a keyboard. chat: a new line is Shift Enter, so nothing is sent by accident. False when you went somewhere else.
-    bool Type(string text, bool chat) {
-        GiveWay(); var h = Front; var id = Cursor is { } c ? Id(c) : ""; long since = Environment.TickCount64; int k = 0;
+    public (string Id, string? Text) Held => Cursor is { } c ? (Id(c), Written) : ("", null); public string HeldId => Cursor is { } c ? Id(c) : "";
+    /// Is there room for only one line? Then Enter, also with Shift, submits the form around it, or presses the main button of a Windows box. Browsers say it about their fields.
+    public bool OneLine => Native.Class(Front) == "#32770" || Cursor is { } c && S(c, 30102, true).Contains("multiline=false", StringComparison.OrdinalIgnoreCase);
+    /// Types like a keyboard. chat: a new line is Shift Enter, so nothing is sent by accident. at: the window and the field that were judged, and when. False when you went somewhere else.
+    bool Type(string text, bool chat, (nint h, string field, long since)? at = null) {
+        GiveWay(); var h = Front; var id = Cursor is { } c ? Id(c) : ""; if (at is { } a && (h != a.h || Senses.Shared.UserAt >= a.since && a.field.Length > 0 && id != a.field)) return false; long since = Environment.TickCount64; int k = 0;
         bool Mine() { if (Senses.Shared.Yours) GiveWay(); if (Front != h) return false; return Senses.Shared.UserAt < since || id.Length == 0 || Cursor is not { } n || Id(n) == id; }
         foreach (var ch in Guard.Lines(text)) { if (k++ % 18 == 0 && !Mine()) return false; if (ch == '\n') { Native.Press(new("return", false, chat, false, false)); Thread.Sleep(20); } else if (ch == '\t') Native.Press(new("tab", false, false, false, false)); else Native.Unicode(ch); if (k % 6 == 0) Thread.Sleep(5); } return true;
     }
@@ -252,13 +256,16 @@ public sealed class Hands {
         if (Cursor is not { } c || B(c, 30019, true)) return ""; if (Pattern<IUIAutomationTextPattern>(c, 10014) is { } p && p.GetSelection() is { Length: > 0 } l) { var s = l.GetElement(0); var r = s.Clone(); r.MoveEndpointByUnit(TextPatternRangeEndpoint.TextPatternRangeEndpoint_Start, TextUnit.TextUnit_Character, -24); r.MoveEndpointByRange(TextPatternRangeEndpoint.TextPatternRangeEndpoint_End, s, TextPatternRangeEndpoint.TextPatternRangeEndpoint_Start); return r.GetText(40) ?? ""; }
         return Written ?? "";
     } catch { return ""; } } }
-    /// Does the field still end with exactly this? Then it can be taken out again without touching anything else.
-    public bool Ends(string t) => Before.Replace("\r", "").EndsWith(t.Replace("\r", "").Suf(20), StringComparison.Ordinal);
+    /// The last n letters left of the cursor, or fewer. Null: the app doesn't tell where the cursor is, or something is marked, which the next key would replace.
+    public string? Left(int n) { try {
+        if (Cursor is not { } c || B(c, 30019, true) || Pattern<IUIAutomationTextPattern>(c, 10014) is not { } p || p.GetSelection() is not { Length: > 0 } l) return null; var s = l.GetElement(0); if (s.CompareEndpoints(TextPatternRangeEndpoint.TextPatternRangeEndpoint_Start, s, TextPatternRangeEndpoint.TextPatternRangeEndpoint_End) != 0) return null;
+        var r = s.Clone(); r.MoveEndpointByUnit(TextPatternRangeEndpoint.TextPatternRangeEndpoint_Start, TextUnit.TextUnit_Character, -n); return r.GetText(n * 2 + 40) ?? "";
+    } catch { return null; } }
     /// Types, then reads back whether the words are really there. Unsure: this app doesn't let me check.
-    public Wrote Write(string text, bool chat) {
+    public Wrote Write(string text, bool chat, (nint h, string field, long since)? at = null) {
         var tail = Text.Clean(text).Suf(14); var old = Written is { } o ? Text.Clean(o) : null; var before = Mark(At.Window);
         bool? There() { if (Written is not { } w) return null; var v = Text.Clean(w); return tail.Length == 0 || v.Contains(tail) && (v != old || old?.Contains(tail) == false); }
-        if (!Type(text, chat)) return Wrote.Moved; Thread.Sleep(140); var r = There(); if (r == false) { Thread.Sleep(260); r = There(); } if (r != false) return r == true ? Wrote.Yes : Wrote.Unsure;
+        if (!Type(text, chat, at)) return Wrote.Moved; Thread.Sleep(140); var r = There(); if (r == false) { Thread.Sleep(260); r = There(); } if (r != false) return r == true ? Wrote.Yes : Wrote.Unsure;
         if (Written is { } n && Text.Clean(n) != old || Differs(before, Mark(At.Window)) > 3 || Drawn(Url)) return Wrote.Unsure; return Wrote.No;          // something did arrive, only not exactly this. Typing it again would double it
     }
     /// The message that is waiting in its box, and where that box is.
