@@ -2,6 +2,15 @@
 
 What changed for people who use Blinkline, newest first. Each version's section is also the text of its [GitHub release](https://github.com/Sumitroxx/blinkline/releases).
 
+## 0.7.1 (27 December 2026)
+
+What still went wrong on a real screen.
+
+- **A page that takes the cursor away** while Blinky types, such as a newsletter box, no longer gets the rest of the text unnoticed. Blinky stops within about ten letters and says that the text isn't complete.
+- **Slow pages are waited for** as long as the browser shows that it is loading, 12 seconds at most. Before, the next step could go to the old page.
+- **Dictation while Blinky works** keeps your words instead of losing them.
+- Tried without a fault: a window that is moved, resized, minimised or closed in the middle, a page that reloads by itself, twelve requests in quick succession, and 95,000 letters in Notepad.
+
 ## 0.7.0 (27 December 2026)
 
 Trained on harder jobs, reviewed again, and tried through a whole night.

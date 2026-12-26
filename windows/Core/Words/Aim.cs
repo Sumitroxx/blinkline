@@ -12,6 +12,8 @@ public static class Aim {
     public static string Grey(string name) => $"- The button “{name.Trim()}” is grey, it can't be pressed yet";
     /// A link that leads to another page, so that page is worth waiting for. One that only moves within this page isn't.
     public static bool Leaves(string role, string target, string here) => role == "link" && Uri.TryCreate(target, UriKind.Absolute, out var t) && t.Scheme is "http" or "https" && target.Split('#')[0].TrimEnd('/') != here.Split('#')[0].TrimEnd('/');
+    /// The button of a browser that loads the page anew, in the languages it is seen in most.
+    public static bool Reloads(string name) => Rx.Hit(@"^(refresh|reload( this page)?|aktualisieren|neu laden|(diese )?seite neu laden|actualiser( la page)?|recharger( cette page)?|actualizar|volver a cargar( esta página)?|रीफ़्रेश करें|रीफ्रेश करें|फिर से लोड करें)\b", name.Trim());
     /// Is the name of an entry so much its own that the same name on the page a moment later is the same entry? "Tomas Berg, Key for the shed" is. "Delete" and "Add to cart" may belong to something else by then.
     public static bool Tells(string role, string name) => name.Split(' ', StringSplitOptions.RemoveEmptyEntries).Length is var n && (role is "row" or "link" or "option" ? n > 2 && name.Length > 13 : role is "button" && n > 4 && name.Length > 24) && !Finishes(name);
     /// Words in the code of a page that say nothing about what an icon does.

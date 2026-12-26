@@ -87,9 +87,9 @@ public sealed partial class Helper {
             case Blinkline.Reply.Means.Change or Blinkline.Reply.Means.Other: Reply(false); CutIn(t); break; default: tip = $"I heard “{t.Pre(60)}”"; Set(Stage.Asking); Voice.Chime(); break;
         }
     }
-    /// Asks you, and waits for the answer. Nobody there for a while means no.
+    /// Asks you, and waits for the answer. Nobody there for a while means no. The reason stands under the question, but a command stands there alone, because Always looks at it.
     async Task<bool> Question(string q, Guard.Kind k) {
-        var l = q.Split('\n', StringSplitOptions.RemoveEmptyEntries); Line = l.Length > 0 ? l[0] : q; var rest = string.Join("\n", l.Skip(1).Take(6)); Facts = rest.Pre(700) + (l.Length > 7 || rest.Length > 700 ? "\n… (more follows)" : ""); kind = k; askedAt = Now; tip = why; why = ""; away = false;
+        var l = q.Split('\n', StringSplitOptions.RemoveEmptyEntries); Line = l.Length > 0 ? l[0] : q; var rest = string.Join("\n", l.Skip(1).Take(6)); if (k != Guard.Kind.Run && Blinkline.Note.Split(Line) is { Why.Length: > 0 } two) { Line = two.Ask; rest = two.Why + (rest.Length > 0 ? "\n" + rest : ""); } Facts = rest.Pre(700) + (l.Length > 7 || rest.Length > 700 ? "\n… (more follows)" : ""); kind = k; askedAt = Now; tip = why; why = ""; away = false;
         yes = k switch { Guard.Kind.Send => "Send", Guard.Kind.Pay => "Pay", Guard.Kind.Lose => "Go ahead", Guard.Kind.Run => "Run it", _ => "Yes" }; var a = new TaskCompletionSource<bool>(); answer = a; Set(Stage.Asking); Voice.Chime(true); if (Speaks) Voice.Say(k switch { Guard.Kind.Send => "Send it?", Guard.Kind.Pay => "Shall I pay?", Guard.Kind.Lose => "Really?", _ => "Shall I?" });
         if (await Task.WhenAny(a.Task, Task.Delay(TimeSpan.FromSeconds(90))) != a.Task && answer == a) { Note("no answer to the question"); away = true; Reply(false); } return await a.Task;
     }
@@ -227,7 +227,7 @@ public sealed partial class Helper {
     void Set(Stage s) {
         if (s != State) Note($"{s} step {steps}"); State = s; if (s != Stage.Thinking) hushed = false; bool busy = Busy; if (busy && flows.Open) Last(); Escapes(); if (s is Stage.Off or Stage.Listening or Stage.Done or Stage.Failed) Finger.Shared.Hide(); var b = Bubble.Shared;
         if (s is Stage.Thinking or Stage.Acting) { int me = turn; var l = Line; if (s == Stage.Acting) b.Through(true); On.After(b.IsVisible ? 0 : .5, () => { if (turn == me && State is Stage.Thinking or Stage.Acting && answer == null && !hushed) b.Work(Line); }); }
-        else if (s == Stage.Asking) { var say = live && !Risky ? $"Say “{(kind == Guard.Kind.Pay ? "yes, pay" : "yes")}”{(Always ? "" : ", “yes to all”")} or “no”" : ""; b.Ask(Line, string.Join("\n", new[] { Facts, tip, say }.Where(x => x.Length > 0)), yes, !Always && !mandates.Freed(alone)); } else if (s is Stage.Done or Stage.Failed) b.Say(Line, Facts); else if (!b.Asking) { }
+        else if (s == Stage.Asking) { var say = live && !Risky ? $"Say “{(kind == Guard.Kind.Pay ? "yes, pay" : "yes")}”{(Always ? "" : ", “yes to all”")} or “no”" : ""; b.Ask(Line, string.Join("\n", new[] { Facts, tip, say }.Where(x => x.Length > 0)), yes, !Always && !mandates.Freed(alone)); } else if (s is Stage.Done or Stage.Failed) b.Say(Line, Facts, fails: s == Stage.Failed); else if (!b.Asking) { }
         if (!busy && flows.Now is { Sure: true }) Writes(""); else Notch.Shared?.Status(s switch { Stage.Off => Goal == null ? "" : Goal.Label.Upto(48), Stage.Listening => Heard.Length > 0 ? Heard.Suf(60) : "Listening", _ => hushed && Heard.Length > 0 ? Heard.Suf(60) : Line.Upto(48) }, s switch { Stage.Listening => Mood.Curious, Stage.Thinking or Stage.Acting => Mood.Focused, Stage.Asking => Mood.Alert, Stage.Done => Mood.Happy, Stage.Failed => Mood.Sleepy, _ => Mood.Idle }); Changed?.Invoke();
     }
     bool Explains => Rx.Hit(@"^(how|where|why|kaise)\b|^(show|teach|tell) me how\b|\bkaise\b|कैसे", Reflex.Tidy(Heard)); bool Was => Rx.Hit(@"^(did|has|have|is|are|was|were|does|what|which|who|when)\b|\b(gaya|gayi|hua|hui)( hai)?( kya)?$", Reflex.Tidy(Heard));

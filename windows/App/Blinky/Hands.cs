@@ -75,6 +75,7 @@ public sealed class Hands {
             var o = new StringBuilder(); bool near = false; foreach (var (l, f) in lines) { var s = Secret.Hide(l); if (s != l) hidden.Add(f); o.Append(o.Length > 0 ? "\n" : "").Append(s); _ = near; } body = Secret.Hide(o.ToString());
             lock (gate) { here = new(h, pid, app, prog, url, title, frame, dialog); latest = found; if (place) foreach (var (k, v) in found) all[k] = v; else all = new(found); veil = hidden; words = [.. lines.Where(l => l.f.W > 0 && l.l.StartsWith("- ")).Select(l => (l.l[2..], l.f))]; pop = !dialog ? default : lines.LastOrDefault(l => l.f.W > 0 && l.l.StartsWith("Pop-up “")).f is { W: > 0 } q ? q : frame; }
             Body = body; if (found.Values.FirstOrDefault(t => t.Role.StartsWith("text") && !t.Secure && B(t.El, 30008)) is { } w) home = (h, w.El);
+            if (url.Length > 0 && Browser(prog) && found.Values.FirstOrDefault(t => t.Role == "button" && t.Frame.Y < frame.Y + frame.H * .2 && Aim.Reloads(t.Name)) is { } again && Lopsided(again.Frame) >= .5) fresh = (h, again.Frame);
             Screen = (app + Calm.Of(body)).GetHashCode(); Bare = (app + Calm.Bare(body)).GetHashCode(); Round++; LookedAt = begun; Kept(url.Length > 0 ? Host(url) : prog, body);
             if (Selected() is { } t) body += $"\nSelected text: “{Secret.Hide(t)}”"; body += Desk.Report() + Watch.Shared.News; body += Bar();
             if (Native.GetCursorPos(out var p)) { var u = Under(p.X, p.Y, true); if (u.name.Length > 0) body += $"\nThe user's pointer is on: {u.role} \"{Secret.Hide(u.name).Pre(60)}\""; }
@@ -207,9 +208,15 @@ public sealed class Hands {
         } catch { paper = null; }          // the page it was reading is gone, so another one is there or coming
         return new(h, t, "", true);
     }
+    /// A slow page: the browser waits for the first word of it, and the old one still stands there. It doesn't say so to a screen reader, but its round arrow is a cross for so long. So it is waited for, but no longer than this, in seconds.
+    const double Late = 12; (nint h, Box at)? fresh; bool Coming => fresh is { } f && f.h == Front && (!Native.GetCursorPos(out var p) || !f.at.Has(p.X, p.Y)) && Lopsided(f.at) < .5;
+    /// How different the left and the right half of a small picture are, for each dot of ink in it: about 0.7 for a round arrow, 0.3 for a cross. 1: nothing can be told.
+    static double Lopsided(Box r) { try {
+        if (r.W is < 12 or > 160 || r.H is < 12 or > 160) return 1; using var b = Grab(r, (int)r.W, (int)r.H); int w = b.Width, h = b.Height, ink = 0, off = 0; var d = b.LockBits(new(0, 0, w, h), ImageLockMode.ReadOnly, PixelFormat.Format24bppRgb); unsafe { int at(int x, int y) { var p = (byte*)d.Scan0 + y * d.Stride + x * 3; return (p[0] + p[1] * 2 + p[2]) / 4; } int bg = at(3, h / 2); for (int y = 0; y < h; y++) for (int x = 0; x < w; x++) { int v = at(x, y); if (Math.Abs(v - bg) > 38) ink++; if (Math.Abs(v - at(w - 1 - x, y)) > 38) off++; } } b.UnlockBits(d); return ink < 20 ? 1 : (double)off / ink;
+    } catch { return 1; } }
     /// After a step: notices within a moment whether something opens, and then waits until it is there. When nothing opens it costs only that moment.
     public void Arrive(Stand was, bool page, double notice, double most) {
-        var t = Environment.TickCount64; double gone() => (Environment.TickCount64 - t) / 1000.0; Stand now; while (true) { now = Stands(page); if (now.H != was.H || now.Title != was.Title || now.Url != was.Url || now.Loading) break; Gaze(); if (gone() > notice) return; Thread.Sleep(30); }
+        var t = Environment.TickCount64; double gone() => (Environment.TickCount64 - t) / 1000.0; Stand now; while (true) { now = Stands(page); if (now.H != was.H || now.Title != was.Title || now.Url != was.Url || now.Loading) break; Gaze(); if (gone() > notice && !(page && gone() < Late && Coming)) return; Thread.Sleep(30); } most = Math.Max(most, gone() + 1.5);
         // A page that changes its address by itself, without loading, gets its new title a little later.
         double still = 0; while (gone() < most) { Thread.Sleep(45); Gaze(); var n = Stands(page); bool rest = !n.Loading && n == now && !(n.Url != was.Url && n.Title == was.Title && was.H == n.H && gone() < 1.6); if (!rest) still = gone(); now = n; if (gone() - still > .22) break; } Settle(.03, Math.Clamp(most - gone(), .2, .7), .12);
     }
@@ -340,13 +347,16 @@ public sealed class Hands {
     public bool Holds(Thing t) { try { return Cursor is { } c && ui.CompareElements(c, t.El) != 0; } catch { return false; } }
     /// Is there room for only one line? Then Enter, also with Shift, submits the form around it, or presses the main button of a Windows box. Browsers say it about their fields.
     public bool OneLine => Native.Class(Front) == "#32770" || Cursor is { } c && S(c, 30102, true).Contains("multiline=false", StringComparison.OrdinalIgnoreCase);
+    /// What took the cursor while it was typing, although nobody touched anything. Empty: nothing did.
+    public string Stolen { get; private set; } = "";
     /// Types like a keyboard. chat: a new line is Shift Enter, so nothing is sent by accident. at: the window and the field that were judged, and when. False when you went somewhere else.
     bool Type(string text, bool chat, (nint h, string field, long since)? at = null) {
-        GiveWay(); var h = Front; var id = Cursor is { } c ? Id(c) : ""; if (at is { } a && (h != a.h || Senses.Shared.UserAt >= a.since && a.field.Length > 0 && id != a.field)) return false; long since = Environment.TickCount64; int k = 0;
-        bool Mine() { if (Senses.Shared.Yours) GiveWay(); if (Front is var f && f != h) { if (!Start(h) || !Start(f)) return false; h = f; id = ""; } return Senses.Shared.UserAt < since || id.Length == 0 || Cursor is not { } n || Id(n) == id; }
+        GiveWay(); var h = Front; var id = Cursor is { } c ? Id(c) : ""; if (at is { } a && (h != a.h || Senses.Shared.UserAt >= a.since && a.field.Length > 0 && id != a.field)) return false; long since = Environment.TickCount64; int k = 0; var box = Cursor is { } c0 ? R(c0, true) : default; Stolen = "";
+        bool Mine() { if (Senses.Shared.Yours) GiveWay(); if (Front is var f && f != h) { if (!Start(h) || !Start(f)) return false; h = f; id = ""; } if (id.Length == 0 || Cursor is not { } n || Id(n) == id) return true; if (Senses.Shared.UserAt >= since) return false;
+            var g = R(n, true); if (box.W < 2 || g.W < 2 || g.Meets(box)) { id = Id(n); box = g; return true; } Stolen = One(S(n, 30005, true)) is { Length: > 0 } s ? s : "something else"; return false; }          // a page often makes its field anew while you type, at the same place. Somewhere else it is another one, such as a pop-up that asks for an address
         var all = Guard.Lines(text); if (Native.Put(h, all)) return true; bool web = Native.Class(h).StartsWith("Chrome_");
         foreach (var ch in all) { if (!web && k > 0 && k % 12 == 0) { var end = Text.Clean(all[Math.Max(0, k - 5)..k]); int i = 0; for (; i < 12 && Left(5) is { } l && !Text.Clean(l).EndsWith(end); i++) Thread.Sleep(15); if (i == 12) web = true; }          // some apps are slower than this, and mix up letters that wait
-            if (k++ % 18 == 0 && !Mine()) return false; if (ch == '\n') { Native.Press(new("return", false, chat, false, false)); Thread.Sleep(20); } else if (ch == '\t') Native.Press(new("tab", false, false, false, false)); else Native.Unicode(ch); if (k % 6 == 0) Thread.Sleep(5); } return true;
+            if (k++ % 12 == 0 && !Mine()) return false; if (ch == '\n') { Native.Press(new("return", false, chat, false, false)); Thread.Sleep(20); } else if (ch == '\t') { Native.Press(new("tab", false, false, false, false)); Thread.Sleep(25); id = Cursor is { } t ? Id(t) : ""; box = Cursor is { } u ? R(u, true) : default; } else Native.Unicode(ch); if (k % (web ? 14 : 6) == 0) Thread.Sleep(5); } return Mine();          // also the last letters have to be in the right field
     }
     /// What stands left of the cursor, a few letters, so that a new sentence fits on. Empty when the field is empty or the app doesn't tell.
     public string Before { get { try {

@@ -141,13 +141,14 @@ public sealed unsafe class Senses {
     /// The talk key: 165 is the right Alt key, 163 the right Ctrl key, 119 is F8.
     public volatile int TalkKey = 165;
     /// The dictation key, 0 for none. It is watched the same way. Held together with another key it is an ordinary shortcut, and nothing is typed.
-    public volatile int FlowKey; public event Action? FlowDown; public event Action<bool>? FlowUp; bool flow, pure;
+    public volatile int FlowKey; public event Action? FlowDown; public event Action<bool>? FlowUp; volatile bool flow; bool pure;
     /// While this is true, Escape belongs to the helper and stops it. With Shift it is a shortcut, and Ctrl+Shift+Escape has to open the Task Manager at any time.
     public volatile bool OwnEscape;
     public event Action? Escape; public event Action? TalkDown; public event Action<bool>? TalkUp;          // TalkUp(true): it was held alone, false: it was part of a shortcut
     public event Action<int, int, bool>? Pointer;
-    bool talk, clean;
-    public bool Yours { get { if (Holding && (Native.GetAsyncKeyState(1) & 0x8000) != 0) return true; return Environment.TickCount64 - Interlocked.Read(ref userAt) < 850; } }
+    volatile bool talk; bool clean;
+    /// You are using the PC. Also while you hold one of its keys: they are Ctrl and Alt, and a click of its own would become another one with them.
+    public bool Yours { get { if (Holding && (Native.GetAsyncKeyState(1) & 0x8000) != 0 || talk || flow) return true; return Environment.TickCount64 - Interlocked.Read(ref userAt) < 850; } }
     public long UserAt => Interlocked.Read(ref userAt);
 #if DEBUG
     /// As if you had used the mouse, or pressed Escape, for a test.

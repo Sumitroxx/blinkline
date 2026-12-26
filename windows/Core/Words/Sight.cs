@@ -20,8 +20,10 @@ public sealed class Sight(string prog, string title, string mark, Box window, bo
     public static string One(string s) => Text.Ends(Text.Tidy(s)).Replace('\n', ' ');
     public static string Host(string u) => Uri.TryCreate(u, UriKind.Absolute, out var x) ? x.Host : "";
     static bool Typed(IPart e, int type) => type == 50004 || type == 50003 && e.B(30040); static bool Term(IPart e) => e.S(30012) == "TermControl";
-    /// The words inside a row or a link that has no name of its own.
-    public static string Inside(Func<int, IPart?> at, int i, int count, Box f) { var s = ""; for (int j = i + 1; j < Math.Min(count, i + 14) && s.Length < 90; j++) { if (at(j) is not { } e) continue; var g = e.Frame; if (!f.Has(g.MidX, g.MidY)) break; var t = One(e.S(30005)); if (t.Length > 0 && !s.Contains(t)) s += (s.Length > 0 ? ", " : "") + t; } return s; }
+    /// Does this area hold several buttons or links of its own? Then it is a bar or a card that only listens for clicks on them, and no button itself.
+    static bool Holds(Func<int, IPart?> at, int i, int count, Box f) { int n = 0; for (int j = i + 1; j < Math.Min(count, i + 40) && n < 2; j++) { if (at(j) is not { } e) continue; var g = e.Frame; if (g.W < 2) continue; if (!f.Has(g.MidX, g.MidY)) break; if (e.I(30003) is 50000 or 50002 or 50003 or 50004 or 50005 or 50011 or 50013) n++; } return n > 1; }
+    /// The words inside a row or a link that has no name of its own, or what its picture says when the pointer rests on it.
+    public static string Inside(Func<int, IPart?> at, int i, int count, Box f) { var s = ""; for (int j = i + 1; j < Math.Min(count, i + 14) && s.Length < 90; j++) { if (at(j) is not { } e) continue; var g = e.Frame; if (!f.Has(g.MidX, g.MidY)) break; var t = One(e.S(30005)); if (t.Length == 0) t = One(e.S(30013)); if (t.Length > 0 && !s.Contains(t)) s += (s.Length > 0 ? ", " : "") + t; } return s; }
     /// Where it is in the window, in percent from the left and from the top.
     public static string Pos(Box f, Box w) => w.W < 10 || w.H < 10 ? "" : $" @{Math.Clamp((int)((f.MidX - w.X) / w.W * 100), 0, 99)},{Math.Clamp((int)((f.MidY - w.Y) / w.H * 100), 0, 99)}";
     /// A menu or a small window over it, and what is in it. walk: goes through that. When nothing is in it, it isn't mentioned.
@@ -39,7 +41,7 @@ public sealed class Sight(string prog, string title, string mark, Box window, bo
             bool term = !far && (Term(e) || type == 50030 && Guard.Shell(prog, "")); if (term) { name = "Terminal"; value = e.Lines(1600); }
             var kind = term ? "text box" : type == 50003 && Typed(e, type) ? "text field" : Kinds.GetValueOrDefault(type) ?? (type == 50030 && e.B(30009) && !e.B(30046) && Url.Length == 0 ? "text box" : null); if ((type == 50030 || Typed(e, type)) && (f.H > 60 || Rx.Hit("message|compose|reply|comment|body|chat|prompt|write", name))) kind = kind == null ? null : "text box";
             // What a page makes clickable by itself, such as a picture or a few words, says so, although it is no button by its kind. A click on the page as a whole means nothing.
-            bool within = !far && !term && Sheet.W > 0 && Sheet.Has(f.MidX, f.MidY), acts = within && e.B(30031), own2 = acts && kind == null && type is 50006 or 50020 or 50025 or 50026 && acts && kind == null && f.W * f.H < Sheet.W * Sheet.H * .3; if (own2) { kind = "button"; if (type == 50006 && name.StartsWith("To get missing image descriptions")) name = ""; }
+            bool within = !far && !term && Sheet.W > 0 && Sheet.Has(f.MidX, f.MidY), acts = within && e.B(30031), own2 = acts && kind == null && type is 50006 or 50020 or 50025 or 50026 && acts && kind == null && f.W * f.H < Sheet.W * Sheet.H * .3 && !(type is 50025 or 50026 && Holds(at, i, count, f)); if (own2) { kind = "button"; if (type == 50006 && name.StartsWith("To get missing image descriptions")) name = ""; }
             // In File Explorer a file is one row with its date, kind and size, not a field for each of them.
             if (prog == "explorer" && kind == "text field" && heldKind == "row" && held.Has(f.MidX, f.MidY)) { var v = One(value); if (v.Length > 0 && v != heldName && Lines.Count > 0 && Lines[^1].Item1.Length < 400) Lines[^1] = (Lines[^1].Item1 + " · " + v.Pre(60), Lines[^1].Item2); continue; }
             if (kind != null) {

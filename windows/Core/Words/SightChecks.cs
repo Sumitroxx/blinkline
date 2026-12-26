@@ -38,6 +38,9 @@ public static class SightChecks {
         // Things without a name, or that are no control by their kind
         shows("icons and what a page makes clickable", [page, el(50000, "", 50, 20, more: [(30012, "fa fa-trash-can")]), el(50000, "", 50, 25, more: [(30012, "css-1x2y3z")]), el(50020, "Open the map", 50, 30, more: [acts]), el(50026, "", 50, 40, more: [acts]), el(50020, "Blue mug", 50, 40), el(50020, "Just words", 50, 60), el(50026, "All of it", 50, 55, more: [acts], w: 900, h: 800), el(50000, "", 50, 70, w: 500)],
             ["Page: lumo.example/form", "[1] button (no name, perhaps “delete”) @50,20", "[2] button @50,25", "[3] button \"Open the map\" @50,30", "[4] button \"Blue mug\" @50,40", "- Just words"], "msedge");
+        shows("the picture in a link says what it does", [page, el(50005, "", 50, 30), el(50026, "", 50, 30, more: [(30013, "upvote")])], ["Page: lumo.example/form", "[1] link \"upvote\" @50,30"], "msedge");
+        shows("a bar that only listens for clicks on its buttons is no button", [page, el(50026, "", 50, 30, more: [acts], w: 700, h: 40), el(50005, "Products", 30, 30), el(50005, "Prices", 60, 30), el(50026, "", 50, 50, more: [acts], w: 300, h: 60), el(50020, "Blue mug", 50, 50), el(50000, "Add to cart", 55, 50)],
+            ["Page: lumo.example/form", "[1] link \"Products\" @30,30", "[2] link \"Prices\" @60,30", "[3] button \"Blue mug, Add to cart\" @50,50", "[4] button \"Add to cart\" @55,50"], "msedge");
         shows("a grey button is named, without a number", [el(50000, "Send report", 50, 20, more: [(30010, false)]), el(50000, "Bold", 50, 30, more: [(30010, false)])], ["- The button “Send report” is grey, it can't be pressed yet"]);
         check("an entry that does nothing", see([page, el(50029, "Riya Sen", 50, 30)], "msedge").Found[1].Dull && !see([page, el(50029, "Riya Sen", 50, 30, more: [acts])], "msedge").Found[1].Dull && !see([el(50029, "Riya Sen", 50, 30)]).Found[1].Dull);
 

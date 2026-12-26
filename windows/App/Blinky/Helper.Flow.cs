@@ -12,7 +12,7 @@ public sealed partial class Helper {
     /// The window in front, 0 when it is one of ours. The microphone asks this, so it must not wait for the thread of the windows, which may be waiting for the microphone.
     static nint Ahead { get { var h = Native.GetForegroundWindow(); return Native.Pid(h) == self ? 0 : h; } }
     async void FlowDown() {
-        if (!Enabled || talking || Busy) return;          // two hands on one keyboard would only get in each other's way
+        if (!Enabled || talking || answer != null) return;          // while it works it listens too, so nothing that was said is lost. It is typed when the work is done, see FlowTypes: two hands on one keyboard would only get in each other's way
         flowLack = null; flowAt = Clock; if (flows.Press(Hands.Front, flowAt) is not { } t) return; Voice.Hush(); On.After(.25, () => { if (flows.Settles(t)) { Escapes(); Writes(""); } });
         string? bad = ""; if (Ear.Ready) { bad = null; if (Ear.Shared.Open) Ear.Shared.Anew(); else bad = await Ear.Shared.Start(); }
         if (bad == null) MicOff();          // it was let go or called off while the microphone was still opening
@@ -52,13 +52,13 @@ public sealed partial class Helper {
             if (Dictation.Scraps(said)) { var back = flowed; bool gone = DateTime.Now - back.at < TimeSpan.FromMinutes(3) && await On.Back(() => Hands.LetGo(() => s?.Take.Off != true) && !Busy && Unwrite(back)); if (gone) { flowed = default; Note("dictation taken back"); } else FlowSays("Nothing to take back"); return; }
             string typed = ""; nint at = 0; bool secret = false; string no(string why) { secret = true; return why; } var bad = await On.Back(() => {
                 // First your keys and your mouse have to be at rest. Only then is it looked where the words go, or they would land where you click next.
-                bool off() => s?.Take.Off == true; if (!Hands.LetGo(() => !off())) return off() ? "" : "A key was held down"; Hands.GiveWay(); if (off()) return ""; if (Busy) return "I was still at work"; long since = Environment.TickCount64;
+                bool off() => s?.Take.Off == true; if (!Hands.LetGo(() => !off())) return off() ? "" : "A key was held down"; Hands.GiveWay(); for (int i = 0; Busy && answer == null && i < 300 && !off(); i++) Thread.Sleep(100); if (off()) return ""; if (Busy) return "I was still at work"; long since = Environment.TickCount64;
                 var h = at = Hands.Front; if (h == 0 || s is { To: not 0 } && h != s.To) return "The window changed"; var prog = Native.Behind(h); var title = Native.Title(h); if (Guard.Enter(prog, title) is Guard.Say.Never) return no("Not in this window");
                 var f = H.Focused; if (f.secure) return no("Not in a password field"); if (H.Editable == false) return "No text field is active"; var field = H.HeldId; bool shell = Guard.Shell(prog, f.name); var where = Dictation.For(f.role, f.name, shell, H.OneLine); var app = Desk.AppName(Native.Pid(h), h);
                 var fore = flowed.h == h && DateTime.Now - flowed.at < TimeSpan.FromSeconds(90) ? flowed.t : ""; if (Dictation.Text(said, H.Before, where, Learn.Names, fore) is not { } w) return ""; if (H.Caret is { after.Length: > 0 } k && char.IsLetterOrDigit(k.after[0]) && !char.IsWhiteSpace(w[^1])) w += " ";          // in the middle of a sentence, right before a word
                 if (Guard.Type(w, f, app, prog) is var g && g != Guard.Say.Fine) return g is Guard.Say.Never ? no("That field needs your own hands") : "A new line could start something there";
                 Watch.Shared.Mine(); var r = H.Write(w, true, (h, field, since));          // a new line is Shift Enter, and in a field with one line there is none, so dictation can never send anything
-                if (r == Wrote.Moved) return "You went somewhere else"; if (r == Wrote.No) return "The text did not arrive"; typed = w; return null;
+                if (r == Wrote.Moved) return H.Stolen.Length > 0 ? "Something else took the cursor" : "You went somewhere else"; if (r == Wrote.No) return "The text did not arrive"; typed = w; return null;
             });
             if (bad == null) { Dictated += Dictation.Count(typed); flowed = (at, typed, DateTime.Now); Note($"dictated {Dictation.Count(typed)} words"); }
             else if (bad.Length > 0) { Note("dictation: " + bad); var f = ""; if (!secret) try { Copies(Dictation.Text(said, "", Dictation.Place.Text, Learn.Names) ?? said); f = "Your words are copied. Paste them where you want them"; } catch { } FlowSays(bad, f); }          // what was said for a password field may be one, and the clipboard is open to every app
