@@ -239,12 +239,21 @@ public sealed class Hands {
     /// Can you type there? Null when the app doesn't tell.
     public bool? Editable { get { if (Cursor is not { } c) return null; int t = I(c, 30003, true); if (t is 50004 or 50016) return true; if (Pattern<IUIAutomationValuePattern>(c, 10002) is { } v) try { if (v.CurrentIsReadOnly == 0) return true; } catch { } return t is 50030 or 50033 or 50026 or 50025 or 50032 ? null : false; } }
     string? Written { get { try { if (Cursor is not { } c || B(c, 30019, true)) return null; if (Pattern<IUIAutomationValuePattern>(c, 10002) is { } v && v.CurrentValue is { } s) return s; return Pattern<IUIAutomationTextPattern>(c, 10014)?.DocumentRange.GetText(100000); } catch { return null; } } }
+    /// The field that has the cursor, and what stands in it. Null for a password, and when the app doesn't tell.
+    public (string Id, string? Text) Held => Cursor is { } c ? (Id(c), Written) : ("", null);
     /// Types like a keyboard. chat: a new line is Shift Enter, so nothing is sent by accident. False when you went somewhere else.
     bool Type(string text, bool chat) {
         GiveWay(); var h = Front; var id = Cursor is { } c ? Id(c) : ""; long since = Environment.TickCount64; int k = 0;
         bool Mine() { if (Senses.Shared.Yours) GiveWay(); if (Front != h) return false; return Senses.Shared.UserAt < since || id.Length == 0 || Cursor is not { } n || Id(n) == id; }
         foreach (var ch in Guard.Lines(text)) { if (k++ % 18 == 0 && !Mine()) return false; if (ch == '\n') { Native.Press(new("return", false, chat, false, false)); Thread.Sleep(20); } else if (ch == '\t') Native.Press(new("tab", false, false, false, false)); else Native.Unicode(ch); if (k % 6 == 0) Thread.Sleep(5); } return true;
     }
+    /// What stands left of the cursor, a few letters, so that a new sentence fits on. Empty when the field is empty or the app doesn't tell.
+    public string Before { get { try {
+        if (Cursor is not { } c || B(c, 30019, true)) return ""; if (Pattern<IUIAutomationTextPattern>(c, 10014) is { } p && p.GetSelection() is { Length: > 0 } l) { var s = l.GetElement(0); var r = s.Clone(); r.MoveEndpointByUnit(TextPatternRangeEndpoint.TextPatternRangeEndpoint_Start, TextUnit.TextUnit_Character, -24); r.MoveEndpointByRange(TextPatternRangeEndpoint.TextPatternRangeEndpoint_End, s, TextPatternRangeEndpoint.TextPatternRangeEndpoint_Start); return r.GetText(40) ?? ""; }
+        return Written ?? "";
+    } catch { return ""; } } }
+    /// Does the field still end with exactly this? Then it can be taken out again without touching anything else.
+    public bool Ends(string t) => Before.Replace("\r", "").EndsWith(t.Replace("\r", "").Suf(20), StringComparison.Ordinal);
     /// Types, then reads back whether the words are really there. Unsure: this app doesn't let me check.
     public Wrote Write(string text, bool chat) {
         var tail = Text.Clean(text).Suf(14); var old = Written is { } o ? Text.Clean(o) : null; var before = Mark(At.Window);

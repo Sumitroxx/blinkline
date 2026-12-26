@@ -82,8 +82,10 @@ public static class Pc {
     // MARK: switches
     const string look = @"Software\Microsoft\Windows\CurrentVersion\Themes\Personalize";
     [DllImport("user32", CharSet = CharSet.Unicode)] static extern bool SendNotifyMessageW(nint h, uint m, nint w, string l);
-    public static bool? DarkMode => Try<bool?>(() => { using var k = Registry.CurrentUser.OpenSubKey(look); return k?.GetValue("AppsUseLightTheme") is int i ? i == 0 : null; });
-    public static bool SetDarkMode(bool on) => Did(() => { using var k = Registry.CurrentUser.CreateSubKey(look); k.SetValue("AppsUseLightTheme", on ? 0 : 1, RegistryValueKind.DWord); k.SetValue("SystemUsesLightTheme", on ? 0 : 1, RegistryValueKind.DWord); SendNotifyMessageW(0xFFFF, 0x1A, 0, "ImmersiveColorSet"); });
+    public static bool? DarkMode => Dark("AppsUseLightTheme"); static bool? Dark(string of) => Try<bool?>(() => { using var k = Registry.CurrentUser.OpenSubKey(look); return k?.GetValue(of) is int i ? i == 0 : null; });
+    /// The taskbar has a switch of its own, so putting back what was there needs both.
+    public static bool? DarkBar => Dark("SystemUsesLightTheme"); public static bool SetDarkMode(bool on) => SetDarkMode(on, on);
+    public static bool SetDarkMode(bool on, bool bar) => Did(() => { using var k = Registry.CurrentUser.CreateSubKey(look); k.SetValue("AppsUseLightTheme", on ? 0 : 1, RegistryValueKind.DWord); k.SetValue("SystemUsesLightTheme", bar ? 0 : 1, RegistryValueKind.DWord); SendNotifyMessageW(0xFFFF, 0x1A, 0, "ImmersiveColorSet"); });
 
     [DllImport("kernel32")] static extern uint SetThreadExecutionState(uint f);
     static BlockingCollection<uint>? awake; static Timer? sleepy; static readonly Lock cup = new();

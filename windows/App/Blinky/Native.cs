@@ -125,6 +125,8 @@ public sealed unsafe class Senses {
     public volatile bool Holding, On;
     /// The talk key: 165 is the right Alt key, 163 the right Ctrl key, 119 is F8.
     public volatile int TalkKey = 165;
+    /// The dictation key, 0 for none. It is watched the same way. Held together with another key it is an ordinary shortcut, and nothing is typed.
+    public volatile int FlowKey; public event Action? FlowDown; public event Action<bool>? FlowUp; bool flow, pure;
     /// While this is true, Escape belongs to the helper and stops it.
     public volatile bool OwnEscape;
     public event Action? Escape; public event Action? TalkDown; public event Action<bool>? TalkUp;          // TalkUp(true): it was held alone, false: it was part of a shortcut
@@ -140,7 +142,8 @@ public sealed unsafe class Senses {
                 if (c >= 0) { ref var k = ref *(KB*)l; bool own = k.extra == Native.Mark, down = w is 0x100 or 0x104;
                     if (!own && (k.flags & 0x10) == 0) {
                         if (k.vk == TalkKey) { if (down && !talk) { talk = clean = true; Later(TalkDown); } else if (!down && talk) { talk = false; if (TalkKey == 165) { Native.Down(0xE8, true); Native.Down(0xE8, false); } var ok = clean; Later(() => TalkUp?.Invoke(ok)); } }          // the silent key in between keeps Alt alone from opening the menu bar
-                        else { if (down) { clean = false; if (k.vk == 27 && OwnEscape) { Later(Escape); return 1; } } Touched(); } } }
+                        else if (k.vk == FlowKey && FlowKey != 0) { if (down && !flow) { flow = pure = true; clean = false; Later(FlowDown); } else if (!down && flow) { flow = false; var ok = pure; Later(() => FlowUp?.Invoke(ok)); } }
+                        else { if (down) { clean = pure = false; if (k.vk == 27 && OwnEscape) { Later(Escape); return 1; } } Touched(); } } }
                 return CallNextHookEx(0, c, w, l);
             };
             mouse = (c, w, l) => {

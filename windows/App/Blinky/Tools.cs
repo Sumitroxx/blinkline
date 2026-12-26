@@ -56,6 +56,8 @@ public static class FileDesk {
     public static bool Runs(string p) => runs.Contains(Path.GetExtension(p.TrimEnd('.', ' ')).TrimStart('.').ToLowerInvariant());
     public static Guard.Say Check(string what, string p) => what == "open" && Runs(p) ? new Guard.Say.Ask($"Open “{Path.GetFileName(p)}”? It can run or install something.", Guard.Kind.Trust) : Guard.Say.Fine;
     [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)] struct FILEOP { public nint h; public uint f; public string from; public string? to; public ushort flags; public bool aborted; public nint map; public string? title; } [DllImport("shell32", CharSet = CharSet.Unicode)] static extern int SHFileOperationW(ref FILEOP o);
+    /// The change that undo would take back next.
+    public static Undo.Move? Last { get { lock (gate) return Log.List.LastOrDefault(); } }
     /// In the background. Returns what is true now, or what went wrong.
     public static (bool ok, string say) Act(string what, string? p, string to) {
         if (what == "undo") lock (gate) { var r = Log.Back(Job); Log.Save(Store); return r; }

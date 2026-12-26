@@ -2,6 +2,19 @@
 
 What changed for people who use Blinkline, newest first. Each version's section is also the text of its [GitHub release](https://github.com/Sumitroxx/blinkline/releases).
 
+## 0.6.0 (26 December 2026)
+
+Instant and private: five things on Windows that need no Claude at all.
+
+- **Dictate anywhere.** Hold the right `Ctrl` key, speak, let go, and the words stand where the cursor is. A double tap keeps it open for longer texts. "New line", "new paragraph" and "scratch that" work, "um" and doubled small words are left out, and a new sentence fits on to what is there already. It runs on the PC only. It never sends anything, never types into password or bank fields, and copies the words instead when no text field is active.
+- **Numbers.** Say "show numbers", and everything that can be clicked gets a small number. "Twelve" clicks it at once, "right click 5" and "double click 5" work too. Deleting, sending and paying still ask first. "Hide numbers" or `Esc` ends it.
+- **Take it back.** One sentence undoes what the last request did: closed tabs come back, volume, brightness and dark mode return to what they were, windows go back to their places, typed text goes, moved or binned files return. What can't be undone, such as a sent message, is named instead of hidden. The list is kept in memory for 15 minutes.
+- **Windows by voice.** "Notes left, Edge right", "put this on the left", "only this window" and "show my windows" need no Claude any more.
+- **Room talk stays on the PC.** While the microphone stays open, a filter on the PC decides first whether words are meant for Blinky. On 700 new sentences it kept 4 to 5 of 10 lines of talk on the PC and left out 1 of 380 requests. Before, all of it went to Claude. After ten minutes without a request the microphone closes by itself.
+- **A calmer page.** What it is doing, the last three requests with "Again" and "Take back", and three ideas that fit the app in front. Settings are folded away.
+
+Tested on one Windows 11 laptop, with a stand-in for Claude and computer voices: dictation into a message, a search field and a password field, hands-free dictation, numbers with a delete and a send button, taking back four closed tabs, volume, sound and window places, and talk in the room.
+
 ## 0.5.3 (26 December 2026)
 
 Blinky on Windows waits only as long as a page needs.

@@ -28,10 +28,10 @@ public sealed partial class Helper {
         Learn.On = Prefs.Bool("learns", true); Learn = new(Path.Combine(Paths.Share, "learn.json")); Memory = new(Path.Combine(Paths.Share, "tasks.json"), () => Prefs.Bool("learns", true), Now); Night.Mandated = w => Mandate.Of(w) != null;
     }
     public void Start() {
-        var s = Senses.Shared; s.TalkKey = (int)Prefs.Num("talkKey", 165); s.Start(); s.TalkDown += () => Kit.Ui(Down); s.TalkUp += ok => Kit.Ui(() => Up(ok)); s.Escape += () => Kit.Ui(() => { Note("Escape"); Stop(); Listen(false); });
-        var e = Ear.Shared; e.Note = Note; e.OnText = t => Kit.Ui(() => Hears(t)); e.OnDone = t => Kit.Ui(() => Said(t)); e.Patience = t => Phrases.Patience(t, asked is { } a && Now - a < TimeSpan.FromSeconds(40), x => Reflex.All(x) != null); e.Hint = Words; e.Held = () => talking;
+        var s = Senses.Shared; s.TalkKey = (int)Prefs.Num("talkKey", 165); s.Start(); s.TalkDown += () => Kit.Ui(Down); s.TalkUp += ok => Kit.Ui(() => Up(ok)); s.Escape += () => Kit.Ui(() => { if (Dictates) { FlowOff(); return; } Note("Escape"); if (!Busy && NoNumbers()) return; Stop(); Listen(false); });
+        var e = Ear.Shared; e.Note = Note; e.OnText = t => Kit.Ui(() => Hears(t)); e.OnDone = t => Kit.Ui(() => Said(t)); e.Patience = t => Badges.Pause(t, numbered) ?? Phrases.Patience(t, asked is { } a && Now - a < TimeSpan.FromSeconds(40), x => Reflex.All(x) != null); e.Hint = Words; e.Held = () => talking || flowing; Flows();
         Bubble.Shared.Answer = n => { if (n == 2) YesToAll(); else Reply(n == 1); }; Watch.Shared.Note = Note; Watch.Shared.Over = (w, y) => Kit.Ui(() => Over(w, y)); H.OnMove = (x, y) => Kit.Ui(() => Finger.Shared.Move(x, y)); H.OnPress = () => Kit.Ui(Finger.Shared.Tap);
-        AgendaDesk.Shared.Start(); if (Ready && Ear.Card) On.After(6, () => Task.Run(Ear.Shared.Prepare)); if (Ready) On.After(2, () => { NewBrain(); Task.Run(() => brain!.Warm(Model)); }); Memory.Changed += () => Changed?.Invoke();
+        Rooms(); AgendaDesk.Shared.Start(); if (Ready && Ear.Card) On.After(6, () => Task.Run(Ear.Shared.Prepare)); if (Ready) On.After(2, () => { NewBrain(); Task.Run(() => brain!.Warm(Model)); }); Memory.Changed += () => Changed?.Invoke();
     }
     /// Names that are likely to be said now, so the speech model writes them right.
     string Words() { var l = Hearing.Hints(Learn.Names, H.Names, Desk.Apps.Select(a => a.Name).Take(20), !Ear.Card); return string.Join(", ", l); }
@@ -55,11 +55,11 @@ public sealed partial class Helper {
     }
     /// The screen is read while you still speak, so nothing waits for it afterwards.
     Task<string>? peek; DateTime peeked; void Peek() { peeked = DateTime.Now; peek = On.Back(H.Look); }
-    void Hears(string t) { if (State == Stage.Listening || State == Stage.Off) { Heard = t; Line = t.Length > 0 ? t : "Listening"; Notch.Shared?.Status(Line.Suf(60), Mood.Curious); Changed?.Invoke(); } else if (Busy && t.Length > 0) Notch.Shared?.Status(t.Suf(60), Mood.Curious); }
+    void Hears(string t) { if (Flows(t)) return; if (State == Stage.Listening || State == Stage.Off) { Heard = t; Line = t.Length > 0 ? t : "Listening"; Notch.Shared?.Status(Line.Suf(60), Mood.Curious); Changed?.Invoke(); } else if (Busy && t.Length > 0) Notch.Shared?.Status(t.Suf(60), Mood.Curious); }
     void Said(string t) {
-        if (!live && !talking) Ear.Shared.Stop(); t = Learn.Right(t).Trim(); if (t.Length == 0) { if (!Busy) Set(live ? Stage.Listening : Stage.Off); return; }
-        if (answer != null) { Decide(t); return; } if (Phrases.Bye(t)) { if (Busy) Stop(); Listen(false); Voice.Chime(); return; } if (Phrases.Wants(t, Bubble.Shared.IsVisible) is { } w && !Busy) { Pc_.Wish(w); Set(live ? Stage.Listening : Stage.Off); return; }
-        if (Busy) CutIn(t); else _ = Run(t);
+        if (Flowed(t)) return; if (!live && !talking) Ear.Shared.Stop(); t = Learn.Right(t).Trim(); if (t.Length == 0) { if (!Busy) Set(live ? Stage.Listening : Stage.Off); return; }
+        if (answer != null) { Decide(t); return; } if (Numbers(t, true)) return; if (Phrases.Bye(t)) { if (Busy) Stop(); Listen(false); Voice.Chime(); return; } if (Phrases.Wants(t, Bubble.Shared.IsVisible) is { } w && !Busy) { Pc_.Wish(w); Set(live ? Stage.Listening : Stage.Off); return; }
+        if (Stays(t)) return; if (Busy) CutIn(t); else _ = Run(t);
     }
 
     // MARK: yes and no
@@ -101,6 +101,7 @@ public sealed partial class Helper {
     /// think: no shortcut this time. hint: something Claude should know about it.
     public async Task Run(string text, bool think = false, string hint = "", bool looked = false) {
         if (!Ready) { Notch.Shared?.Open("Blinky", true); return; } var mine = 0;
+        if (!looked) { if (hint.Length == 0 && !think && answer == null && Numbers(text, false)) return; if (hint.Length == 0 && !think && Backs(text)) return; back.Next(); }          // "take it back", see Helper.Back
         if (!Busy && Memory.Asks(text) && (Goal != null ? new Kept(Goal.Keeps(), Now) : Memory.Book.Left(true, null, Now)) is { } j) { Heard = text; Quickly(Goal == null ? j.Recap.line : Goal.Phase == Goal.Step.Held ? "Needs you" : "Still on it", j.Recap.facts + (Goal?.Phase is Goal.Step.Working or Goal.Step.Waiting ? "" : "\nSay “go on with the task”"), 4); return; }
         bool answers = hint.Length == 0 && Answers(text); if (Goal == null && !answers && Goal.Word(text) == true && Memory.Book.Left(Memory.Names(text), trail.LastOrDefault()?.At, Now) is { } k && Goal.Back(k, true, Now) is { } old) { Heard = text; if (Busy) Stop(true); loose = null; gave.Clear(); pasted = []; Goal = old; Note("picks up a task from before"); CarryOn(Why.Asked); return; }
         if (Goal != null && Goal.Word(text) is { } w && (!w || Goal.Phase == Goal.Step.Held || Goal.Rest != null)) { Heard = text; if (Busy) Stop(true); if (w) CarryOn(Why.Asked); else EndGoal("Stopped the task"); return; }
@@ -108,13 +109,13 @@ public sealed partial class Helper {
         bool part = answers || asked is { } a && Now - a < TimeSpan.FromSeconds(waits ? 300 : 40); if (!looked) { asked = null; mandates.Hear(text, null, false, !Risky, Goal != null, part); } alone = false;
         if (Goal?.Phase == Goal.Step.Working) { Goal.Phase = Goal.Step.Held; CarryOn(Why.Aside); } else if (part && waits && Goal?.Phase == Goal.Step.Held) { coming++; Goal.Phase = Goal.Step.Working; NightDesk.Shared.GoesOn(Goal.Id); Goal.Tell("The user answered: " + text); }
         if (Busy) Stop(true); mine = ++turn; Heard = text; steps = 0; softly = false; Bubble.Shared.Away(); Marks.Clear(); why = tip = "";
-        if (hint.Length == 0 && !think && !answers && !Risky && Dry == null && AgendaDesk.Shared.Hears(text) is { } r) { did = []; aside.Add(text); Finish(r.line + "\n" + r.facts, mine); return; }
+        if (hint.Length == 0 && !think && !answers && !Risky && Dry == null && Promise(text) is { } r) { did = []; aside.Add(text); Finish(r.line + "\n" + r.facts, mine); return; }
         if (Phrases.Nudge(text)) { var t = trail.LastOrDefault(); Quickly("I'm here", t != null && Now - t.At < TimeSpan.FromMinutes(10) ? "Last: " + (t.Did.Length > 0 ? t.Did : t.Said).Pre(70) : "", 1.5); return; }
         if (!looked && !think && dud.Length > 0 && dud == Phrases.Plain(text) && Now - dudAt < TimeSpan.FromSeconds(20)) { dud = ""; think = true; hint = "(They said this a moment ago too. It was done with a general shortcut, and nothing on the screen changed. Look what it means here and do that. If there is nothing more to do, such as at the end of a page, say so.) "; }
         declined = false; okayed = null; tries.Clear(); trace.Clear(); tracing = !answers; lastTyped = ""; did = []; idled = 0; again = false; clipAt = Native.GetClipboardSequenceNumber(); if (Goal == null) { gave.Clear(); pasted = []; if (FileDesk.Given?.copy == 0) FileDesk.Given = null; }
         var fix = hint.Length == 0 && !answers ? Verdict(text) : ""; Line = "Looking"; hushed = live && !think && !answers && hint.Length == 0 && !Phrases.Named(text); Set(Stage.Thinking); if (hushed) On.After(3, () => { if (turn == mine && hushed && State == Stage.Thinking) { hushed = false; Set(Stage.Thinking); } }); var look = peek != null && DateTime.Now - peeked < TimeSpan.FromSeconds(20) && H.Same ? peek : On.Back(H.Look); peek = null; var see = Dry != null ? "" : await look; if (turn != mine) return; start = Venue; Seek();
         if (!think && !answers && !Risky && Dry == null) {
-            var q = Quick.Find(text, new(Learn, new() { Apps = Desk.Apps, Strict = false, Playing = MediaNow.Playing, Music = MediaNow.Has }) { Items = H.Items, App = H.Bundle, Url = H.Url, Title = H.Title, Place = start, Steady = true, Menu = see.Contains("A menu is open"), Last = last is { } z && Now - z.at < TimeSpan.FromSeconds(40) ? z.q : null });
+            var q = Quick.Find(text, new(Learn, new() { Apps = Desk.Apps, Strict = false, Playing = MediaNow.Playing, Music = MediaNow.Has, Windows = Desk.Names, Hidden = Desk.Hidden }) { Items = H.Items, App = H.Bundle, Url = H.Url, Title = H.Title, Place = start, Steady = true, Menu = see.Contains("A menu is open"), Last = last is { } z && Now - z.at < TimeSpan.FromSeconds(40) ? z.q : null });
             if (q != null) { if (q is not Quick.Click) last = (q, Now); await AtOnce(q, text, mine); return; }
         }
         last = null; Line = "Thinking"; Set(Stage.Thinking); await Send(text, mine, see, fix + hint + (answers ? "(This answers your question.) " : ""), sure: answers || hint.Length > 0);
@@ -125,7 +126,7 @@ public sealed partial class Helper {
     async Task AtOnce(Quick q, string text, int mine) {
         softly = true; Note("at once"); string? bad = null; var said = "Done";
         if (q is Quick.Moves m) {
-            aside.Add(text); foreach (var x in m.List) { Line = x.Say; Set(Stage.Acting); Watch.Shared.Mine(); var (ok, say) = await On.Back(() => Pc_.Do(x)); if (turn != mine) return; if (!ok) { bad = say; break; } said = say.Length > 0 ? say : x.Say; did.Add(x.Say); if (m.List.Count > 1) await Task.Delay(350); }
+            aside.Add(text); foreach (var x in m.List) { Line = x.Say; Set(Stage.Acting); Watch.Shared.Mine(); var (ok, say) = await On.Back(() => Doing(x)); if (turn != mine) return; if (!ok) { bad = say; break; } said = say.Length > 0 ? say : x.Say; did.Add(x.Say); if (m.List.Count > 1) await Task.Delay(350); }
             if (bad == null && m.List[0].More) { await On.Back(() => { Hands.Settle(.9, 3); return 0; }); await Run(text, true, "(The search for this is already open or just opening, so don't search again. Start the best match now, no ad, and no playlist unless they asked for one. Then do whatever else is in the sentence.) ", true); return; }
             if (bad == null) { var l = m.List[^1]; if (m.List.Count == 1 && l.Shows) _ = WatchFor(text, mine); Line = said; Facts = ""; Remember(said); Set(Stage.Done); if (l.Answer && Speaks) Voice.Say(said); Rest(l.Answer ? 4 : 1.4); return; }
         } else {
@@ -208,7 +209,7 @@ public sealed partial class Helper {
     void Fail(string t, bool learn = true) { if (loose is { } s) { loose = null; Memory.Close(s.goal.Id, Blinkline.Over.Stuck(t, false), Now); } if (learn) Learn.Slipped("it couldn't do it", Heard, start, string.Join(", ", did), t); var n = Blinkline.Note.Parts(t.Length == 0 ? "That didn't work" : t); Line = n.Line; Facts = n.Facts; Set(Stage.Failed); Rest(3); }
     void Rest(double s) { int me = turn; On.After(s, () => { if (turn == me && State is Stage.Done or Stage.Failed && turn == me) { Heard = ""; Set(live ? Stage.Listening : Stage.Off); } }); }
     void Set(Stage s) {
-        if (s != State) Note($"{s} step {steps}"); State = s; if (s != Stage.Thinking) hushed = false; bool busy = Busy; Senses.Shared.OwnEscape = busy || live || talking; if (s is Stage.Off or Stage.Listening or Stage.Done or Stage.Failed) Finger.Shared.Hide(); var b = Bubble.Shared;
+        if (s != State) Note($"{s} step {steps}"); State = s; if (s != Stage.Thinking) hushed = false; bool busy = Busy; Senses.Shared.OwnEscape = busy || live || talking || numbered; if (s is Stage.Off or Stage.Listening or Stage.Done or Stage.Failed) Finger.Shared.Hide(); var b = Bubble.Shared;
         if (s is Stage.Thinking or Stage.Acting) { int me = turn; var l = Line; if (s == Stage.Acting) b.Through(true); On.After(b.IsVisible ? 0 : .5, () => { if (turn == me && State is Stage.Thinking or Stage.Acting && answer == null && !hushed) b.Work(Line); }); }
         else if (s == Stage.Asking) { var say = live && !Risky ? $"Say “{(kind == Guard.Kind.Pay ? "yes, pay" : "yes")}”{(Always ? "" : ", “yes to all”")} or “no”" : ""; b.Ask(Line, string.Join("\n", new[] { Facts, tip, say }.Where(x => x.Length > 0)), yes, !Always && !mandates.Freed(alone)); } else if (s is Stage.Done or Stage.Failed) b.Say(Line, Facts); else if (!b.Asking) { }
         Notch.Shared?.Status(s switch { Stage.Off => Goal == null ? "" : Goal.Label.Upto(48), Stage.Listening => Heard.Length > 0 ? Heard.Suf(60) : "Listening", _ => hushed && Heard.Length > 0 ? Heard.Suf(60) : Line.Upto(48) }, s switch { Stage.Listening => Mood.Curious, Stage.Thinking or Stage.Acting => Mood.Focused, Stage.Asking => Mood.Alert, Stage.Done => Mood.Happy, Stage.Failed => Mood.Sleepy, _ => Mood.Idle }); Changed?.Invoke();
@@ -219,7 +220,7 @@ public sealed partial class Helper {
     public void Announce(string l, string f) { Note("announces"); if (answer == null) Bubble.Shared.Say(l, f); Voice.Chime(); if (Speaks && !talking) Voice.Say(l); }
     /// You said something while it was working.
     void CutIn(string t) {
-        var s = Phrases.Plain(t); if (s is "go on" or "continue" or "carry on" or "keep going" or "ok" or "okay") return; if (Phrases.Nudge(t) || Phrases.Same(t, Heard)) { Bubble.Shared.Say("Still on it", Line == "Thinking" ? "" : Line, true); return; }
+        if (Backs(t)) return; var s = Phrases.Plain(t); if (s is "go on" or "continue" or "carry on" or "keep going" or "ok" or "okay") return; if (Phrases.Nudge(t) || Phrases.Same(t, Heard)) { Bubble.Shared.Say("Still on it", Line == "Thinking" ? "" : Line, true); return; }
         if (Permits(t, Now - yesAt < TimeSpan.FromSeconds(6)) && Leave.Only(Joined(t))) { mandates.Permit(Now); declined = false; Bubble.Shared.Say("OK, I won’t ask again", Leave.Promise, true); return; }
         if (s is "stop" or "stop it" or "stop that" or "cancel" or "cancel it" or "never mind" or "nevermind" or "leave it" or "ruko" or "ruk jao" or "bas" or "bas karo" or "band karo" or "रुको" or "बस") { Stop(); return; }
         if (Risky) return; mandates.Hear(t, null, false, true, Goal != null, true); if (Goal?.Phase == Goal.Step.Held && waits) Goal.Phase = Goal.Step.Working; Goal?.Tell("The user said: " + t); cut = cut.Length > 0 ? cut : Heard; alone = false; declined = false; Drop(); steps = 0; softly = false; okayed = null; tries.Clear(); trace.Clear(); tracing = false; Heard = t; Line = "Thinking"; Set(Stage.Thinking);
@@ -228,7 +229,7 @@ public sealed partial class Helper {
     void Drop() { turn++; if (answer is { } a) { answer = null; a.TrySetResult(false); } brain?.Interrupt(); }
     /// Escape, the Stop button, or turning it off. Nothing more is clicked after this. keep: a new request takes its place, so an open task stays open.
     public void Stop(bool keep = false) {
-        alone = false; if (!keep) { mandates.Stop(); cut = ""; if (Goal != null) DropGoal(Blinkline.Over.Left); if (loose is { } s) { loose = null; Memory.Close(s.goal.Id, Blinkline.Over.Left, Now); } } if (Busy && steps > 0) Learn.Slipped("stopped by the user", Heard, start, string.Join(", ", did));
+        alone = false; if (!keep) { NoNumbers(); mandates.Stop(); cut = ""; if (Goal != null) DropGoal(Blinkline.Over.Left); if (loose is { } s) { loose = null; Memory.Close(s.goal.Id, Blinkline.Over.Left, Now); } } if (Busy && steps > 0) Learn.Slipped("stopped by the user", Heard, start, string.Join(", ", did));
         bool was = Busy; Drop(); Voice.Hush(); asked = null; if (!keep && was) { Line = "Stopped"; Facts = ""; Remember("Stopped"); Set(Stage.Done); Rest(1); }
     }
 

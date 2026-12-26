@@ -58,6 +58,17 @@ Run it again to update. To remove Blinkline, use **Settings, Apps, Installed app
 
 **First steps:** open Blinky's page and press **Get it** to download the speech model from Hugging Face, 574 MB for a PC with a real graphics card and 190 MB for others. Then hold the right `Alt` key and talk, or tap it to keep listening. `Esc` stops Blinky. Right `Ctrl` and `F8` can be the talk key too.
 
+**Without Claude, at once and only on the PC:**
+
+| Say or do | What happens |
+|---|---|
+| hold right `Ctrl` and speak | your words are typed where the cursor is |
+| tap right `Ctrl` twice | it keeps typing what you say, until the next tap |
+| "show numbers", then "twelve" | everything that can be clicked gets a number, and twelve is clicked |
+| "take it back" | undoes what the last request did, such as closed tabs, volume or window places |
+| "Notes left, Edge right", "only this window" | arranges the windows |
+| "volume 30", "remind me at 9.15 to call home", "scroll down", "open Calculator" | done at once |
+
 **What is different from the Mac:**
 
 - Speech is turned into text only on the PC, with [Whisper](https://github.com/ggml-org/whisper.cpp). No sound leaves it.

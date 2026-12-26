@@ -8,7 +8,8 @@ namespace Blinkline;
 ///   web         open the address Arg in the browser
 ///   key         press the keys Arg, written as "ctrl+t"
 ///   scroll      Arg up or down, N pages, where the pointer or the reading place is
-///   window      Arg minimize, maximize, fullscreen or exit fullscreen. Target: the app's name, "" for the one in front. Reports what went wrong
+///   window      Arg minimize, maximize, left half, right half, fullscreen or exit fullscreen. Target: the app's name, "" for the one in front. Reports what went wrong
+///   layout      Arg sides: Target names the left and the right window, one on each line. only: everything but the window in front goes away. back: they return. Reports what went wrong
 ///   media       Arg play, pause, next or prev. Play and pause do nothing when it is already so
 ///   volume      Arg up or down by N percent, or set to N percent
 ///   brightness  the same
@@ -28,7 +29,7 @@ namespace Blinkline;
 public record Move(string Say, string Kind, string Arg = "", double N = 0, string Target = "") {
     public bool Early { get; init; } public bool Answer { get; init; } public bool Loose { get; init; } public bool Shows { get; init; } public bool More { get; init; }
     /// Whoever carries it out looks whether it worked, and says what went wrong.
-    public bool Checks => Kind is "app" or "window" or "type";
+    public bool Checks => Kind is "app" or "window" or "layout" or "type";
 }
 public static class Reflex {
     /// What it needs to know about the PC right now.
@@ -41,6 +42,8 @@ public static class Reflex {
         public bool Music { get; init; }
         /// May this app be opened? See Guard.
         public Func<(string Name, string Target), bool> Allowed { get; init; } = _ => true;
+        /// The windows that are open, only asked for when a sentence is about their places. Hidden: "only this window" has put some away.
+        public Func<IReadOnlyList<(string App, string Program, string Title)>> Windows { get; init; } = () => []; public bool Hidden { get; init; }
         public static readonly World Empty = new();
     }
     public static readonly IReadOnlyDictionary<string, string> Sites = new Dictionary<string, string> { ["youtube"] = "https://www.youtube.com", ["gmail"] = "https://mail.google.com", ["google"] = "https://www.google.com", ["github"] = "https://github.com", ["chatgpt"] = "https://chatgpt.com", ["chat gpt"] = "https://chatgpt.com", ["claude ai"] = "https://claude.ai",
@@ -83,6 +86,7 @@ public static class Reflex {
         if ((m = Full($"(?:search|find|look up|play)(?: for)? (.+) (?:on|in) ({names})", s)) != null) return Steps(m[1]) ? null : Search(m[2], m[1]) with { More = s.StartsWith("play ") && plays.Contains(m[2]) };
         if ((m = Full("google (?:for )?(.+)", s)) != null && !Sites.ContainsKey("google " + m[1])) return Steps(m[1]) ? null : Search("google", m[1]);
         foreach (var (p, key, say) in system) if (Full(p, s) != null) return new(say, "key", key) { Shows = true };
+        if (Lay(s, w) is { } lay) return lay;
         // opening apps and sites, also "YouTube kholo" and just "YouTube"
         if ((m = Full("(?:open(?: up)?|launch|start|show me|go to|switch to|take me to) (?:the |my )?(.+?)(?: app| website)?", s) ?? Full("(.+?) (?:kholo|khol do|open karo|chalao)", s) ?? (!w.Strict && (Sites.ContainsKey(s) || s.Parts().Length <= 3 && AppNames.Clean(s) is var c && w.Apps.Any(a => AppNames.Clean(a.Name) == c)) ? ["", s] : null)) != null && Open(m[1], w) is { } o) return o;
         // moving around
@@ -115,6 +119,19 @@ public static class Reflex {
         if ((m = Full("type (?:this |down |out )?[:]?(.+)", raw.Bare())) != null && Full("(?:(?:an?|the|me|my|to|in|into|on|for|something|his|her|their|your)\\b.*|.* (?:in|into|on|to) (?:the |my )?\\S+(?: \\S+)?|.* (?:and|then|aur|phir) (?:then )?(?:press|hit|click|send|submit|enter|bhej|bhejo|search|post|save)\\b.*|.* (?:in|into|on|to) (?:the |this |that |my )(?:\\S+ ){0,3}(?:box|field|chat|message|window|page|document|doc|note|cell|line|bar|form)\\b.*|.*\\b(?:do not|don.?t|dont|never|without) (?:\\S+ )?(?:press|hit|click|send|sending|submit|submitting|enter|post|posting|save|saving)\\b.*|[\"“'‘][^\"”]+[\"”'’],? \\S.*)", m[1]) == null) return new("Typed", "type", Full("[\"“]([^\"“”]+)[\"”]", m[1]) is { } q ? q[1] : m[1]);          // where it goes and what must not happen belong to the instruction, not to the text
         if (Phrases.Quick(s) is { } c2 && (s.StartsWith("note ") || !s.Has("\\b(and|then|aur|phir)\\b"))) return c2 with { Say = c2.Say.StartsWith('=') ? c2.Say : "Done" };
         return null;
+    }
+    /// Two windows next to each other, one on a half of the screen, only this one, or all of them again. A name that belongs to no open window means something else,
+    /// such as milk and eggs on a list, or a picture on a slide. Then this says nothing, and Claude decides.
+    static Move? Lay(string s, World w) {
+        const string put = "(?:(?:put|place|show|arrange|tile|snap|dock|keep|set|move|open) )?", side = "(left|right)(?: half| side| hand side)?(?: of (?:the|my) screen)?", at = "(?: (?:on|to|at|in))?(?: the)?"; string[]? m; static string Name(string n) => n.Put("^(?:the|my) ", "").Put(" (?:window|app)$", "") is var x && Layouts.This(n) ? "" : x;
+        Move? Pair(string a, string b) { string l = Name(a), r = Name(b); if (l == "" && r == "") return null; var o = w.Windows(); int i = -1; if (l != "") { if (Layouts.Pick(l, o) is not { } k) return null; i = k; } return r != "" && Layouts.Pick(r, o, i) == null ? null : new("Side by side", "layout", "sides", Target: l + "\n" + r); }
+        if ((m = Full(put + "(.+?) (?:and|with|aur|&) (.+?) (?:side by side|side to side|next to each other|beside each other)", s)) != null) return Pair(m[1], m[2]);
+        if ((m = Full($"{put}(.+?){at} {side}(?:,? and|,? aur|,)? (.+?){at} {side}", s)) != null) return m[2] == m[4] ? null : m[2] == "left" ? Pair(m[1], m[3]) : Pair(m[3], m[1]);
+        if ((m = Full("(?:(?:put|place|snap|dock) (?:(?:this|it) )?)?(?:(?:on|to|in) )?(?:the )?(left|right) half(?: of (?:the|my) screen)?", s)) != null) return new(Letters.Capital(m[1]) + " half", "window", m[1] + " half");
+        // "Move it to the left" is about a shape or a word. This window is only meant when it is called so, or put there.
+        if ((m = Full($"(put|place|snap|dock|keep|move|shift) (.+?) (?:on|to|at|in)(?: the)? {side}", s)) != null) { var n = Name(m[2]); bool named = n != "", sure = m[1] is "put" or "place" or "snap" or "dock" or "keep" || m[2] != "this"; return (named ? Layouts.Pick(n, w.Windows()) != null : sure) ? new(Letters.Capital(m[3]) + " half", "window", m[3] + " half", Target: n) : null; }
+        if (Full("(?:(?:show|keep) )?only this (?:window|app)|(?:hide|minimi[sz]e) (?:everything|all|all windows|every window) (?:else|(?:but|except) this(?: one| window| app)?)|(?:hide|minimi[sz]e) (?:all )?(?:of )?(?:the |my )?other (?:windows|apps)|sirf (?:ye|yeh|yah) window(?: dikhao| rakho)?", s) != null) return new("Only this window", "layout", "only");
+        return w.Hidden && Full("(?:bring|get) (?:everything|(?:all )?(?:of )?(?:the |my )?(?:other )?windows) back|bring back (?:everything|(?:all )?(?:of )?(?:the |my )?(?:other )?windows)|show (?:me )?(?:all )?(?:of )?(?:the |my )(?:other )?windows(?: again)?", s) != null ? new("Windows are back", "layout", "back") : null;
     }
     static Move? Open(string n, World w) {
         var name = n.Bare(); if (name == "" || name.Parts().Length > 4) return null; Move To((string Name, string Target) a, bool exact) => new("Opening " + a.Name, "app", a.Name, Target: a.Target) { Early = exact, Loose = !exact };

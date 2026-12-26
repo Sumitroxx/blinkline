@@ -43,13 +43,67 @@ public static class Desk {
             case "maximize": Native.Front(w.H); Native.ShowWindow(w.H, 3); Thread.Sleep(250); ok = Native.IsZoomed(w.H); return (ok, ok ? name + " fills the screen" : name + " could not be maximized");
             case "restore": Native.ShowWindow(w.H, 9); Native.Front(w.H); return (true, name + " is back to its size");
             default:
-                Native.ShowWindow(w.H, 9); Native.Front(w.H); var a = Native.Work(w.H); double x = a.X, y = a.Y, W = a.W, H = a.H; if (what == "left half") W /= 2; else if (what == "right half") { W /= 2; x += W; } else if (what == "top half") H /= 2; else if (what == "bottom half") { H /= 2; y += H; } else { W *= .7; H *= .8; x += a.W * .15; y += a.H * .1; }
-                Native.SetWindowPos(w.H, 0, (int)x - 7, (int)y, (int)W + 14, (int)H + 7, 0x14); Thread.Sleep(200); return (true, name + " is at the " + what);
+                Free(w.H); Native.Front(w.H); var a = Native.Work(w.H); double x = a.X, y = a.Y, W = a.W, H = a.H; if (what == "left half") W /= 2; else if (what == "right half") { W /= 2; x += W; } else if (what == "top half") H /= 2; else if (what == "bottom half") { H /= 2; y += H; } else { W *= .7; H *= .8; x += a.W * .15; y += a.H * .1; }
+                Fit(w.H, new(x, y, W, H), a); return (true, name + " is at the " + what);
         }
     }
     static string Left(Win w) { var l = All().Where(x => x.Pid == w.Pid).ToList(); return l.Count == 0 ? "" : $" {w.App} still has {l.Count} open."; }
     /// Ctrl+W is blind: it closes whatever is in front.
     public static string? Blind() { var h = Native.GetForegroundWindow(); var p = Native.Program(Native.Pid(h)); return Rx.Hit("^(chrome|msedge|brave|firefox|opera|vivaldi|arc|code|cursor|windowsterminal|explorer|notepad)$", p) ? null : All().Count(w => w.Pid == Native.Pid(h)) > 1 ? "Several windows of this app are open, and ctrl+w closes whatever is in front. Use window close with the right w." + Report() : null; }
+
+    // MARK: places. Where the windows were, so they can go back there, and two of them next to each other
+    [StructLayout(LayoutKind.Sequential)] public struct PLACE { public int size, flags, show; public Native.POINT min, max; public Native.RECT normal; }
+    [DllImport("user32")] static extern bool GetWindowPlacement(nint h, ref PLACE p); [DllImport("user32")] static extern bool SetWindowPlacement(nint h, ref PLACE p); [DllImport("user32")] static extern bool GetWindowRect(nint h, out Native.RECT r);
+    /// At is where it really stood: for a window at the side of the screen, Windows itself only remembers the place it had before that. Front: it was the one in front.
+    public sealed record Place(nint H, uint Pid, string App, PLACE P, Native.RECT At, bool Front) { public bool Small => P.show is 2 or 6 or 7; public bool Full => P.show == 3; public bool Same(Place o) => Small == o.Small && Full == o.Full && (Small || Full || At.Equals(o.At)); }
+    public static Place? PlaceOf(nint h) { var p = new PLACE { size = Marshal.SizeOf<PLACE>() }; if (!GetWindowPlacement(h, ref p) || !GetWindowRect(h, out var r)) return null; var pid = Native.Pid(h); return new(h, pid, AppName(pid, h), p, r, Hands.Front == h); }
+    static bool There(Place p) => Native.IsWindow(p.H) && Native.Pid(p.H) == p.Pid; static bool Topmost(nint h) => (Native.GetLong(h, -20) & 8) != 0;
+    /// Puts a window back to where it was, then looks whether it is there. Null when it worked. Whoever is in front stays in front, unless it was this one.
+    public static string? PutBack(Place p) {
+        if (!There(p)) return $"The window of {p.App} is closed"; if (Guard.Enter(Native.Behind(p.H), Native.Title(p.H)) is Guard.Say.Never no) return no.Why; if (Native.IsHungAppWindow(p.H)) return p.App + " isn't answering";
+        var f = Hands.Front; var q = p.P; q.size = Marshal.SizeOf<PLACE>(); q.show = p.Small ? f == p.H ? 6 : 7 : p.Full ? 3 : 4; SetWindowPlacement(p.H, ref q); bool own = !p.Small && !p.Full; if (own) { Free(p.H); Stand(p.H, p.At); }
+        if (p.Front && !p.Small) Native.Front(p.H); else if (!p.Small && f != 0 && f != p.H) { if (Native.GetForegroundWindow() == p.H) Native.Front(f); if (!Topmost(f)) Native.SetWindowPos(p.H, f, 0, 0, 0, 0, 0x13); }
+        for (int i = 0; i < 12; i++) { if (Native.IsIconic(p.H) == p.Small && (p.Small || Native.IsZoomed(p.H) == p.Full) && (!own || !Seen(p.At) || GetWindowRect(p.H, out var r) && Near(r, p.At))) return null; Thread.Sleep(50); } return p.App + " did not go back to its place";
+    }
+    static bool Near(Native.RECT a, Native.RECT b) => Math.Abs(a.L - b.L) < 17 && Math.Abs(a.T - b.T) < 17 && Math.Abs(a.R - b.R) < 17 && Math.Abs(a.B - b.B) < 17;
+    /// Is that place still on a screen? One may have been unplugged. Then Windows has already found a good place.
+    static bool Seen(Native.RECT r) => Native.MonitorFromPoint(new() { X = (r.L + r.R) / 2, Y = (r.T + r.B) / 2 }, 0) != 0;
+    /// Twice when needed: on a screen with another scale, a window changes its size once more by itself.
+    static void Stand(nint h, Native.RECT to) { if (!Seen(to)) return; for (int i = 0; i < 2; i++) { Native.SetWindowPos(h, 0, to.L, to.T, to.R - to.L, to.B - to.T, 0x14); Thread.Sleep(40); if (GetWindowRect(h, out var r) && r.Equals(to)) return; } }
+    /// Neither small nor full. One that was full before it was minimized needs that twice.
+    static void Free(nint h) { for (int i = 0; i < 3 && (Native.IsIconic(h) || Native.IsZoomed(h)); i++) { Native.ShowWindow(h, i == 0 && Native.IsIconic(h) ? 4 : 9); Thread.Sleep(60); } }
+    /// Moves a window so that its visible edge is exactly there. Most windows have an unseen border around them, some have none. It never ends up outside of the screen.
+    static void Fit(nint h, Box to, Box work) {
+        static double rim(double v) => Math.Clamp(v, 0, 40);
+        for (int i = 0; i < 3; i++) { if (!GetWindowRect(h, out var r)) return; var f = Native.Frame(h); double l = rim(f.X - r.L), t = rim(f.Y - r.T), g = rim(r.R - f.Right), b = rim(r.B - f.Bottom); Native.SetWindowPos(h, 0, (int)(to.X - l), (int)(to.Y - t), (int)(to.W + l + g), (int)(to.H + t + b), 0x14); Thread.Sleep(80); f = Native.Frame(h); if (Math.Abs(f.X - to.X) < 2 && Math.Abs(f.Right - to.Right) < 2 && Math.Abs(f.Y - to.Y) < 2) return; }
+        var n = Native.Frame(h); var (x, y) = Layouts.Inside(new(n.X, n.Y, n.W, n.H), new(work.X, work.Y, work.W, work.H)); if ((x != n.X || y != n.Y) && GetWindowRect(h, out var o)) { Native.SetWindowPos(h, 0, (int)(o.L + x - n.X), (int)(o.T + y - n.Y), 0, 0, 0x15); Thread.Sleep(60); }
+    }
+    /// The open windows by name, for sentences about places, and the one that a name means.
+    public static IReadOnlyList<(string App, string Program, string Title)> Names() => [.. All().Select(w => (w.App, w.Program, w.Title))];
+    public static Win? Named(string name, nint not = 0) { var l = All().Where(w => w.H != not).ToList(); return Layouts.Pick(name, [.. l.Select(w => (w.App, w.Program, w.Title))]) is { } i ? l[i] : null; }
+    /// What "only this window" put away, the front one first.
+    static List<Place> away = []; public static bool Hidden => away.Any(p => There(p) && Native.IsIconic(p.H));
+    /// Carries out a layout, see Move. was: the places of every window it moved, as they were before. When it doesn't work, nothing has moved.
+    public static (bool ok, string say, List<Place> was) Lay(string how, string names) {
+        List<Place> was = []; (bool, string, List<Place>) no(string why) { foreach (var p in was) PutBack(p); return (false, why, []); } var front = Hands.Front;
+        switch (how) {
+            case "sides": {
+                var n = names.Split('\n'); if (n.Length != 2) return no("It takes two windows"); Win? it(string x, nint not) => x.Length > 0 ? Named(x, not) : All().FirstOrDefault(w => w.H == front); Win? a, b; if (n[0].Length == 0) { a = it("", 0); b = it(n[1], front); } else { b = n[1].Length == 0 ? it("", 0) : null; a = it(n[0], b?.H ?? 0); b ??= it(n[1], a?.H ?? 0); }
+                if (a == null || b == null) return no("There is no open window called " + (a == null ? n[0] : n[1]) + "." + Report()); foreach (var w in new[] { a, b }) if (Guard.Enter(w.Program, w.Title) is Guard.Say.Never x) return no(x.Why); foreach (var w in new[] { a, b }) if (PlaceOf(w.H) is { } p) was.Add(p); else return no(w.App + " can't be moved.");
+                var s = Native.Work(b.H == front ? front : a.H); var (l, r) = Layouts.Halves(new(s.X, s.Y, s.W, s.H)); Box left = new(l.X, l.Y, l.W, l.H), right = new(r.X, r.Y, r.W, r.H); Free(a.H); Free(b.H); Fit(a.H, left, s); Fit(b.H, right, s); if (b.H == front) { Native.Front(a.H); Native.Front(b.H); } else { Native.Front(b.H); Native.Front(a.H); }
+                bool stands(nint h, Box to) { var f = Native.Frame(h); return !Native.IsIconic(h) && f.X > s.X - 3 && f.Right < s.Right + 3 && f.Y > s.Y - 3 && f.Bottom < s.Bottom + 3 && (Math.Abs(f.X - to.X) < 5 || Math.Abs(f.Right - to.Right) < 5); } foreach (var (w, to) in new[] { (a, left), (b, right) }) if (!stands(w.H, to)) return no(w.App + " could not be placed there."); return (true, "Side by side", was);
+            }
+            case "only": {
+                if (All().FirstOrDefault(w => w.H == front) is not { } keep) return no("No window is in front."); var root = Native.GetAncestor(keep.H, 3);
+                foreach (var w in All()) { if (w.H == keep.H || w.H == root || w.Small || Native.IsHungAppWindow(w.H) || Guard.Enter(w.Program, w.Title) != Guard.Say.Fine || Native.GetWindow(w.H, 4) is var o && o != 0 && Native.IsWindowVisible(o)) continue; if (PlaceOf(w.H) is { } p) { was.Add(p); Native.ShowWindow(w.H, 7); } }          // a small window that belongs to another goes with it
+                Thread.Sleep(250); var gone = was.Where(p => Native.IsIconic(p.H)).ToList(); if (gone.Count == 0 && was.Count > 0) return no("The other windows could not be minimized."); if (gone.Count > 0) away = [.. gone, .. away.Where(p => There(p) && Native.IsIconic(p.H) && gone.All(g => g.H != p.H))]; Native.Front(keep.H); return (true, gone.Count < was.Count ? "Some windows can't be minimized" : "Only this window", gone);
+            }
+            case "back": {
+                var l = away.Where(p => There(p) && Native.IsIconic(p.H)).ToList(); if (l.Count == 0) return no("No windows are put away."); foreach (var p in l) if (PlaceOf(p.H) is { } n) was.Add(n); var bad = Enumerable.Reverse(l).Select(PutBack).OfType<string>().ToList(); away = []; return bad.Count == l.Count ? (false, bad[0], []) : (true, "Windows are back", was);
+            }
+            default: return no("I don't know that layout.");
+        }
+    }
 
     // MARK: apps
     /// Everything in the Start menu: desktop programs and apps from the Store. Read once, then again when it is old.

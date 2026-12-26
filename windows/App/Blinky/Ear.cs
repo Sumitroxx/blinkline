@@ -27,7 +27,14 @@ public sealed class Ear {
     public async Task Prepare() { await gate.WaitAsync(); try { if (l == null && Ready) { await Load(); await l!.Warm(); Note?.Invoke("speech is ready"); } } catch (Exception e) { Note?.Invoke("speech model: " + e.Message); } finally { gate.Release(); } }
     async Task Load() { var m = Fits; var x = await Task.Run(() => new Listener(At(m))); Engine = Whisper.net.LibraryLoader.RuntimeOptions.LoadedLibrary?.ToString() ?? ""; x.OnError = e => Note?.Invoke("speech: " + e.Message); x.OnMeasured = s => Note?.Invoke(s); Note?.Invoke($"speech runs on {Engine}, {(Listener.Card is { } c ? "graphics card " + c : "no graphics card")}, with {m.File}"); l = x; }
     /// Opens the microphone. Returns null when it listens, or what is missing. sound: false in a test, which gives the sound itself.
+#if DEBUG
+    /// A test gives the sound itself, so the microphone stays closed.
+    internal static bool Closed;
+#endif
     public async Task<string?> Start(bool sound = true) {
+#if DEBUG
+        sound &= !Closed;
+#endif
         await gate.WaitAsync(); try {
             if (Open) return null; if (!Ready) return "The speech model isn't here yet\nOpen Settings, Blinky, and press Get it"; Open = true; lock (early) { early.Clear(); loading = true; ended = false; }
             try {
@@ -44,6 +51,8 @@ public sealed class Ear {
     static string[] Likely { get { var l = new List<string>(); try { l.AddRange(Windows.System.UserProfile.GlobalizationPreferences.Languages.Select(x => x.Split('-')[0].ToLowerInvariant())); } catch { } return [.. l.Append("en").Append("hi").Where(x => x.Length == 2).Distinct()]; } }
     void Drop() { var m = mic; mic = null; try { m?.Dispose(); } catch { } }
     public void Stop() { Open = false; lock (early) early.Clear(); l?.Shut(); try { mic?.StopRecording(); } catch { } }
+    /// Forgets what was heard so far: from here on it counts.
+    public void Anew() { lock (early) { early.Clear(); if (!loading) l?.Open(); } }
     public void Finish() { lock (early) { if (loading) ended = true; else l?.Finish(); } }
     internal void Give(float[] s) { lock (early) { if (!loading) l?.Feed(s); else if (early.Count < Listener.Rate * 28) early.AddRange(s); } }
     /// While it speaks itself, it doesn't listen to its own voice.
