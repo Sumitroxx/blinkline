@@ -39,7 +39,7 @@ public static class FocusTimer {
         Bank(); if (Cycle && !(rested && own)) Begin(rested ? Minutes : Math.Max(3, Minutes / 5), !rested, false); else { lock (gate) Clear(); Tell(); }
         if (Prefs.Bool("sounds", true) && !Voice.Mute) try { System.Media.SystemSounds.Asterisk.Play(); } catch { } try { Finished?.Invoke(rested); } catch { }
     }
-    static void Tell() => Kit.Ui(() => { foreach (Action f in Changed?.GetInvocationList() ?? []) try { f(); } catch { } try { BreakScreen.Update(); } catch { } });
+    static void Tell() => Kit.Ui(() => { foreach (Action f in Changed?.GetInvocationList() ?? []) try { f(); } catch (Exception slip) { Slips.Note(slip); } try { BreakScreen.Update(); } catch (Exception slip) { Slips.Note(slip); } });
 
     static string Key(DateTime d) => d.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
     static Dictionary<string, int> Load() { try { return JsonSerializer.Deserialize<Dictionary<string, int>>(File.ReadAllText(file)) ?? []; } catch { return []; } }
@@ -162,14 +162,14 @@ public static class MediaNow {
     /// Call once, on the window's thread. After that Windows tells about every change.
     public static async void Start() {
         if (begun) return; begun = true;
-        try { all = await GlobalSystemMediaTransportControlsSessionManager.RequestAsync(); all.CurrentSessionChanged += (_, _) => Kit.Ui(Pick); Pick(); } catch { Available = false; Tell(); }
+        try { all = await GlobalSystemMediaTransportControlsSessionManager.RequestAsync(); all.CurrentSessionChanged += (_, _) => Kit.Ui(Pick); Pick(); } catch (Exception slip) { Slips.Note(slip); Available = false; Tell(); }
     }
     static void Pick() {
         try {
             var s = all?.GetCurrentSession(); if (session is { } o) { o.MediaPropertiesChanged -= Song; o.PlaybackInfoChanged -= State; o.TimelinePropertiesChanged -= Time; } session = s;
             if (s == null) { Title = Artist = App = shown = ""; Artwork = null; Playing = false; Length = at = TimeSpan.Zero; Tell(); return; }
             s.MediaPropertiesChanged += Song; s.PlaybackInfoChanged += State; s.TimelinePropertiesChanged += Time; App = Nice(s.SourceAppUserModelId); Read(); _ = Load();
-        } catch { }
+        } catch (Exception slip) { Slips.Note(slip); }
     }
     static void Song(GlobalSystemMediaTransportControlsSession s, MediaPropertiesChangedEventArgs e) => Kit.Ui(() => _ = Load());
     static void State(GlobalSystemMediaTransportControlsSession s, PlaybackInfoChangedEventArgs e) => Kit.Ui(Read);
@@ -178,14 +178,14 @@ public static class MediaNow {
         try {
             if (session is not { } s) return; var i = s.GetPlaybackInfo(); Playing = i.PlaybackStatus == GlobalSystemMediaTransportControlsSessionPlaybackStatus.Playing; rate = i.PlaybackRate is { } r and > 0 ? r : 1; CanSeek = i.Controls.IsPlaybackPositionEnabled;
             var t = s.GetTimelineProperties(); Length = t.EndTime - t.StartTime; at = t.Position - t.StartTime; when = t.LastUpdatedTime.Year > 2000 ? t.LastUpdatedTime.UtcDateTime : DateTime.UtcNow; Tell();
-        } catch { }
+        } catch (Exception slip) { Slips.Note(slip); }
     }
     static async Task Load() {
         var mine = ++turn; try {
             if (session is not { } s) return; var p = await s.TryGetMediaPropertiesAsync(); if (mine != turn || p == null) return; Title = p.Title ?? ""; Artist = string.IsNullOrEmpty(p.Artist) ? p.AlbumArtist ?? "" : p.Artist; var k = Title + "|" + Artist; if (k != shown) Artwork = null; shown = k; Tell();
             if (p.Thumbnail == null) return; using var w = await p.Thumbnail.OpenReadAsync(); using var m = new MemoryStream(); await w.AsStreamForRead().CopyToAsync(m); if (mine != turn) return; m.Position = 0;
             var b = new BitmapImage(); b.BeginInit(); b.CacheOption = BitmapCacheOption.OnLoad; b.DecodePixelWidth = 400; b.StreamSource = m; b.EndInit(); b.Freeze(); Artwork = b; Tint = TintOf(b); Tell();
-        } catch { }
+        } catch (Exception slip) { Slips.Note(slip); }
     }
     /// The colour a picture is remembered by: the lively points count more than grey ones.
     internal static Color TintOf(BitmapSource b) {
@@ -200,7 +200,7 @@ public static class MediaNow {
         var s = id.Contains('!') ? id[(id.LastIndexOf('!') + 1)..] : id; if (s is "App" or "Microsoft.ZuneMusic" or "") s = id.Split('_')[0].Split('.')[^1]; if (s.EndsWith(".exe", StringComparison.OrdinalIgnoreCase)) s = s[..^4]; s = s.Split('.')[^1];
         return s.ToLowerInvariant() switch { "chrome" => "Chrome", "msedge" => "Edge", "firefox" or "308046b0af4a39cb" => "Firefox", "brave" => "Brave", "zunemusic" => "Media Player", "vlc" => "VLC", "" => "", _ => char.ToUpperInvariant(s[0]) + s[1..] };
     }
-    static void Tell() { foreach (Action f in Changed?.GetInvocationList() ?? []) try { f(); } catch { } }
+    static void Tell() { foreach (Action f in Changed?.GetInvocationList() ?? []) try { f(); } catch (Exception slip) { Slips.Note(slip); } }
     static async Task<bool> Do(Func<GlobalSystemMediaTransportControlsSession, Windows.Foundation.IAsyncOperation<bool>> f) { try { return session is { } s && await f(s); } catch { return false; } }
     public static Task<bool> PlayPause() => Do(s => s.TryTogglePlayPauseAsync()); public static Task<bool> Play() => Do(s => s.TryPlayAsync()); public static Task<bool> Pause() => Do(s => s.TryPauseAsync()); public static Task<bool> Next() => Do(s => s.TrySkipNextAsync()); public static Task<bool> Prev() => Do(s => s.TrySkipPreviousAsync());
     public static Task<bool> Seek(TimeSpan t) { at = t; when = DateTime.UtcNow; return Do(s => s.TryChangePlaybackPositionAsync(t.Ticks)); }

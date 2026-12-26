@@ -34,6 +34,8 @@ public static class Meant {
         if (idle && c.Since < 4 * Near && s.Has(answers)) return Say.Ask;          // a yes that took its time
         return talk - link >= (near ? 4 : 2) || !near && crowd && link == 0 && talk > 0 && s.Parts().Count(w => w != "|") > 5 ? Say.No : talk < 3 && s.Has(begins) ? Say.Yes : Say.Ask;
     }
+    /// Clearly for Blinky, also when the sentence isn't over yet: it begins like a request and names something on a PC, or says its name, and nothing in it is talk. What only may be meant is never sent anywhere before it is complete.
+    public static bool Surely(string said, Context c) { try { return Phrases.Named(said) || Weigh(said, c) == Say.Yes && Sums(said, c) is { Link: >= 5, Talk: 0 }; } catch (System.Text.RegularExpressions.RegexMatchTimeoutException) { return false; } }
     /// Both sums. The words that settle it link it to nothing: "the link is in the description".
     public static (int Link, int Talk) Sums(string said, Context c) { var s = Flat(said); return Idle(s) ? (0, 4) : (Link(s.Put(settled, " "), c, Learn.Corrects(said)) + (said.Contains('?') && !s.Has(questions) ? 1 : 0), Talk(s)); }
     /// An answer or a change, such as "the second one". Alone, without what came before it, it says nothing.

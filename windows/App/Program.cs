@@ -22,12 +22,12 @@ public static class Program {
     }
     static Tray? tray;
     static void Begin(Application app) {
-        Kit.SetAccent(Prefs.Str("accent", "Blue")); Prefs.Changed += k => { if (k == "accent") Kit.Ui(() => Kit.SetAccent(Prefs.Str("accent", "Blue"))); }; Notch.Pages.AddRange(PanelPages.All); Notch.Pages.Insert(1, new BlinkyPage()); PanelPages.Extra.Add("Blinky");
+        Slips.Say = t => Helper.Shared.Note(t); Kit.SetAccent(Prefs.Str("accent", "Blue")); Prefs.Changed += k => { if (k == "accent") Kit.Ui(() => Kit.SetAccent(Prefs.Str("accent", "Blue"))); }; Notch.Pages.AddRange(PanelPages.All); Notch.Pages.Insert(1, new BlinkyPage()); PanelPages.Extra.Add("Blinky");
         MediaNow.Start(); ClipHistory.Sync(); ClaudePage.Ask = B; var n = new Notch { Level = () => Ear.Shared.Level }; n.Show(); tray = new Tray(() => n.Open("Home", true), app.Shutdown);
         app.Dispatcher.BeginInvoke(DispatcherPriority.Background, () => { try { Helper.Shared.Start(); Drive.Start(); } catch (Exception e) { Log(e); } if (!Prefs.Bool("welcomed")) { Prefs.Set("welcomed", true); n.Open("Blinky", true); } });
     }
     /// A question from the page Claude: a plain answer, no tools for the PC.
-    static async Task<string> B(string q) { asks ??= new Brain("You answer inside a small panel on Windows. Be short and clear. Plain text.", [], (_, _) => Task.FromResult(Brain.Say("Not available")), _ => { }, Helper.Shared.Note); if (asks.Tired) asks.Close(); return (await asks.Ask(q, null, Prefs.Str("helperModel", "sonnet"))).text; }
+    static async Task<string> B(string q) { asks ??= new Brain("You answer inside a small panel on Windows. Be short and clear. Plain text.", [], (_, _, _) => Task.FromResult(Brain.Say("Not available")), (_, _) => { }, Helper.Shared.Note); if (asks.Tired) asks.Close(); return (await asks.Ask(q, null, Prefs.Str("helperModel", "sonnet"))).text; }
     static Brain? asks;
     static void Log(Exception? e) { if (e == null) return; var x = e; while (x is AggregateException or TypeInitializationException or System.Reflection.TargetInvocationException && x.InnerException is { } i) x = i; Helper.Shared.Note($"error {x.GetType().Name} {string.Join(" < ", (x.StackTrace ?? "").Split('\n').Take(6).Select(l => l.Trim().Split('(')[0].Replace("at Blinkline.", "")))}"); }
 }

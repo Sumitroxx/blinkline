@@ -27,7 +27,7 @@ public static class Paths {
     /// Writes next to the file first and then swaps, so a crash never leaves half a file.
     public static bool Write(string path, string text) {
         var tmp = path + "." + Guid.NewGuid().ToString("N")[..8] + ".tmp";
-        try { File.WriteAllText(tmp, text, new UTF8Encoding(false)); File.Move(tmp, path, true); return true; } catch { try { File.Delete(tmp); } catch { } return false; }
+        try { File.WriteAllText(tmp, text, new UTF8Encoding(false)); File.Move(tmp, path, true); return true; } catch (Exception e) { Slips.Note(e); try { File.Delete(tmp); } catch { } return false; }
     }
 }
 

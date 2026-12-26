@@ -2,6 +2,29 @@
 
 What changed for people who use Blinkline, newest first. Each version's section is also the text of its [GitHub release](https://github.com/Sumitroxx/blinkline/releases).
 
+## 0.7.2 (27 December 2026)
+
+Stop means stop: the results of a third independent review.
+
+**If you come from 0.5.3,** this is what all versions since then bring to Windows together:
+
+- *At once, without Claude:* dictation at the cursor (0.6.0), numbers on everything that can be clicked (0.6.0), "take it back" (0.6.0), windows side by side (0.6.0), and many small commands (0.6.2).
+- *Privacy:* about half of the talk in the room no longer leaves the PC (0.6.0), and neither do the titles of private windows (0.7.2).
+- *Smarter:* instructions trained with the real Claude on 198 everyday requests (0.6.1) and 140 hard ones (0.7.0). It says "done" only when no error came up, changes only the words you name, and small commands on the side don't end a task.
+- *Faster:* 3.0 instead of 4.2 seconds for an average request on the training ground, 20 instead of 43 seconds for a booking form, 0.2 instead of 20 seconds to find a file.
+- *Safer:* it asks where money moves, checks the right person, shows the whole line before a terminal runs it, and `Esc` ends a step in the middle.
+- *Working for the first time on real Windows:* everything with files, Windows Terminal, longer texts in Notepad, and closing whole apps.
+
+What is new in 0.7.2 itself:
+
+- **`Esc` ends a step in the middle.** The pointer on its way, a long text and a slow page stop within a few hundredths of a second. Before, a click that had begun still came.
+- **After you took the mouse** Blinky looks again before it clicks, and a key or a text can't land in a window that came up in between.
+- **"Open Notepad and type …"** waits for Notepad's window first.
+- **Clickable boxes and pictures** are judged by the words on them, so a "Pay now" that isn't a real button asks too. A place in a picture counts only as long as the picture is true.
+- **Titles of private browser windows** stay on the PC.
+- **What never worked works now:** "quit Edge", noticing what happens by itself, and typing a sum into Calculator.
+- **Errors that were swallowed** are noted in the log, with their kind and place only.
+
 ## 0.7.1 (27 December 2026)
 
 What still went wrong on a real screen.

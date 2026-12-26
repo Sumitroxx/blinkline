@@ -2,14 +2,19 @@
 using System.IO; using System.Diagnostics; using System.Text; using System.Text.Json; using System.Text.Json.Nodes;
 namespace Blinkline;
 
-public sealed class Brain(string rules, JsonArray tools, Func<string, JsonObject, Task<JsonArray>> tool, Action<string> words, Action<string> note) {
+/// Everything that comes back carries the request it belongs to: what you asked, or a guess.
+public sealed class Brain(string rules, JsonArray tools, Func<string, JsonObject, object?, Task<JsonArray>> tool, Action<string, object?> words, Action<string> note) {
+    /// Guards who is asked right now, so nothing of a request that was cut off can pass for the next one.
+    readonly Lock gate = new(); object? whose; Func<bool>? signs;
+    /// How long it took until the first sign of an answer.
+    public Action<double>? Paced;
     Process? proc; string model = ""; readonly SemaphoreSlim pen = new(1, 1); TaskCompletionSource<(string, bool)>? done; int skip, turn, mine; long sign, sent; double spent; string text = ""; DateTime shown;
-    public bool Running => proc is { HasExited: false }; public bool Blank { get; private set; } = true;
+    public bool Running => proc is { HasExited: false }; public bool Blank { get; set; } = true;
     /// Has anything of the answer come yet?
     public bool Begun => began != 0; public bool Tired { get; private set; } public int Count { get; private set; }
     public Action<double, double, double>? Used; public Action<JsonObject>? Limits;          // input tokens, output tokens and cost of a request
     /// The steps that are complete so far in a plan that is still being written, so the first one needn't wait for the last.
-    public Action<List<JsonObject>>? Part; readonly MemoryStream plan = new(); bool first; int block = -1, given; double began, stepped; long letters;
+    public Action<List<JsonObject>, object?>? Part; readonly MemoryStream plan = new(); bool first; int block = -1, given; double began, stepped; long letters;
     /// Where the time went, for the log. Only numbers.
     void Timed() { if (began <= 0) return; note($"Claude began after {began:0.0} s" + (stepped > 0 ? $", first step after {stepped:0.0} s" : "") + $", now {Since:0.0} s, asked with {letters} letters"); began = -1; } double Since => (Environment.TickCount64 - sent) / 1000.0;
     /// How long nothing may come back before it gives up.
@@ -29,37 +34,37 @@ public sealed class Brain(string rules, JsonArray tools, Func<string, JsonObject
             foreach (var a in (string[])[.. c.first, "-p", "--model", m, "--input-format", "stream-json", "--output-format", "stream-json", "--verbose", "--include-partial-messages", "--effort", "low", "--strict-mcp-config", "--mcp-config", """{"mcpServers":{"pc":{"type":"sdk","name":"pc"}}}""", "--tools", "WebSearch",
                 "--allowedTools", string.Join(",", tools.Select(t => "mcp__pc__" + (string)t!["name"]!).Append("WebSearch")), "--system-prompt-file", sheet, "--setting-sources", "", "--no-session-persistence"]) i.ArgumentList.Add(a);
             i.Environment["MAX_MCP_OUTPUT_TOKENS"] = "120000"; i.Environment["USAGECARD_SKIP"] = "1"; var p = Process.Start(i)!; proc = p; Blank = true; Tired = false; Count = 0; spent = 0; skip = 0; mine = 0; p.ErrorDataReceived += (_, e) => { if (e.Data is { Length: > 0 } s) last = s; }; p.BeginErrorReadLine();
-            _ = Task.Run(async () => { try { while (await p.StandardOutput.ReadLineAsync() is { } l) { if (sheet != null) { try { File.Delete(sheet); } catch { } sheet = null!; } if (proc != p) return; Interlocked.Exchange(ref sign, Environment.TickCount64); try { if (JsonNode.Parse(l) is JsonObject o) Take(o); } catch (JsonException) { } } } catch { } finally { if (sheet != null) try { File.Delete(sheet); } catch { } if (proc == p) { proc = null; End(last.Length > 0 ? last.Pre(200) : "Claude stopped unexpectedly. Try again.", false); } } });
+            _ = Task.Run(async () => { try { while (await p.StandardOutput.ReadLineAsync() is { } l) { if (sheet != null) { try { File.Delete(sheet); } catch { } sheet = null!; } if (proc != p) return; Interlocked.Exchange(ref sign, Environment.TickCount64); try { if (JsonNode.Parse(l) is JsonObject o) Take(o); } catch (JsonException) { } } } catch (Exception slip) { Slips.Note(slip); } finally { if (sheet != null) try { File.Delete(sheet); } catch { } if (proc == p) { proc = null; End(last.Length > 0 ? last.Pre(200) : "Claude stopped unexpectedly. Try again.", false); } } });
             Send(new() { ["type"] = "control_request", ["request_id"] = "hello", ["request"] = new JsonObject { ["subtype"] = "initialize", ["hooks"] = null } });
         } catch (Exception e) { note("Claude didn't start: " + e.Message); proc = null; try { File.Delete(sheet); } catch { } }
     }
     string last = "";
     public void Close() { var p = proc; proc = null; End("", false); if (p != null) Task.Run(() => { try { p.StandardInput.Close(); if (!p.WaitForExit(1500)) p.Kill(true); } catch { } p.Dispose(); }); }
-    void End(string t, bool ok) { var d = Interlocked.Exchange(ref done, null); d?.TrySetResult((t, ok)); }
+    void End(string t, bool ok) { TaskCompletionSource<(string, bool)>? d; lock (gate) { d = done; done = null; whose = null; signs = null; } d?.TrySetResult((t, ok)); }
     async void Send(JsonObject o) { if (proc is not { } p) return; await pen.WaitAsync(); try { await p.StandardInput.WriteAsync(o.ToJsonString() + "\n"); await p.StandardInput.FlushAsync(); } catch { } finally { pen.Release(); } }
-    /// Asks and waits for the whole answer. Empty and false when it was interrupted.
-    public async Task<(string text, bool ok)> Ask(string t, byte[]? picture, string m) {
-        if (done != null) Interrupt(); if (!Warm(m)) return (Paths.Claude == null ? "Claude Code isn't installed\nOpen Settings, it shows how" : "I can't start Claude on this PC.", false); var d = new TaskCompletionSource<(string, bool)>(TaskCreationOptions.RunContinuationsAsynchronously); done = d; Blank = false; turn++; last = "";
+    /// Asks and waits for the whole answer. Empty and false when it was interrupted. who: goes along with everything that comes back. first: asked once, when the answer begins. When it says no, another connection was faster, and this one ends.
+    public async Task<(string text, bool ok)> Ask(string t, byte[]? picture, string m, object? who = null, Func<bool>? first = null) {
+        if (done != null) Interrupt(); if (!Warm(m)) return (Paths.Claude == null ? "Claude Code isn't installed\nOpen Settings, it shows how" : "I can't start Claude on this PC.", false); var d = new TaskCompletionSource<(string, bool)>(TaskCreationOptions.RunContinuationsAsynchronously); lock (gate) { done = d; whose = who; signs = first; } Blank = false; turn++; last = "";
         var c = new JsonArray { new JsonObject { ["type"] = "text", ["text"] = t } }; if (picture != null) c.Add(new JsonObject { ["type"] = "image", ["source"] = new JsonObject { ["type"] = "base64", ["media_type"] = "image/jpeg", ["data"] = Convert.ToBase64String(picture) } });
         sent = sign = Environment.TickCount64; began = stepped = 0; letters = t.Length; Send(new() { ["type"] = "user", ["message"] = new JsonObject { ["role"] = "user", ["content"] = c } }); _ = Guard(d); return await d.Task;
     }
     async Task Guard(TaskCompletionSource<(string, bool)> d) { while (done == d) { await Task.Delay(500); if (mine > 0) { sign = Environment.TickCount64; continue; } if (done == d && Environment.TickCount64 - Interlocked.Read(ref sign) > Most * 1000) { note("gave up: Claude gave no sign"); End("Claude isn't answering\nTry again in a moment", false); Close(); } } }          // while a tool works it is the helper's turn
     /// Stops the current thought but keeps the conversation, so the next words can build on it.
-    public void Interrupt() { if (done == null || !Running) return; skip++; var p = proc; int at = turn; End("", false); Send(new() { ["type"] = "control_request", ["request_id"] = "cut" + at, ["request"] = new JsonObject { ["subtype"] = "interrupt" } }); _ = Task.Run(async () => { await Task.Delay(4000); if (proc == p && skip > 0 && done == null) Close(); }); }
+    public void Interrupt() { TaskCompletionSource<(string, bool)> d; lock (gate) { if (done == null || !Running) return; skip++; d = done; done = null; whose = null; signs = null; } var p = proc; int at = turn; d.TrySetResult(("", false)); Send(new() { ["type"] = "control_request", ["request_id"] = "cut" + at, ["request"] = new JsonObject { ["subtype"] = "interrupt" } }); _ = Task.Run(async () => { await Task.Delay(4000); if (proc == p && skip > 0 && done == null) Close(); }); }
     void Take(JsonObject o) {
         switch ((string?)o["type"]) {
             case "stream_event":
-                if (skip > 0 || o["event"] is not JsonObject e) return;
-                if ((string?)e["type"] == "message_start") { text = ""; first = true; block = -1; if (began == 0) began = Math.Max(.01, Since); if (e["message"]?["usage"] is JsonObject u && new[] { "input_tokens", "cache_creation_input_tokens", "cache_read_input_tokens" }.Sum(k => (double?)u[k] ?? 0) > 90000) Tired = true; }
+                if (o["event"] is not JsonObject e) return; object? who; Func<bool>? s; bool starts = (string?)e["type"] == "message_start"; lock (gate) { if (skip > 0 || done == null) return; who = whose; s = signs; if (starts) signs = null; }
+                if (starts) { if (s?.Invoke() == false) { Close(); return; } if (began == 0) Paced?.Invoke(Since); text = ""; first = true; block = -1; if (began == 0) began = Math.Max(.01, Since); if (e["message"]?["usage"] is JsonObject u && new[] { "input_tokens", "cache_creation_input_tokens", "cache_read_input_tokens" }.Sum(k => (double?)u[k] ?? 0) > 90000) Tired = true; }
                 // Only the first action of an answer may begin early: what stands before it has to be done first.
                 else if ((string?)e["type"] == "content_block_start") { if ((string?)e["content_block"]?["type"] == "tool_use") { block = first && (string?)e["content_block"]?["name"] == "mcp__pc__do" ? (int?)e["index"] ?? -1 : -1; first = false; plan.SetLength(0); given = 0; } }
-                else if ((string?)e["delta"]?["partial_json"] is { } j) { if (block < 0 || (int?)e["index"] != block) return; plan.Write(Encoding.UTF8.GetBytes(j)); if (j.Contains('}') && BrainText.Steps(plan.GetBuffer().AsSpan(0, (int)plan.Length)) is var l && l.Count > given) { given = l.Count; if (stepped == 0) stepped = Since; Part?.Invoke(l); } }
-                else if ((string?)e["delta"]?["text"] is { } w) { text += w; if (DateTime.Now - shown > TimeSpan.FromMilliseconds(60)) { shown = DateTime.Now; words(text); } } break;
+                else if ((string?)e["delta"]?["partial_json"] is { } j) { if (block < 0 || (int?)e["index"] != block) return; plan.Write(Encoding.UTF8.GetBytes(j)); if (j.Contains('}') && BrainText.Steps(plan.GetBuffer().AsSpan(0, (int)plan.Length)) is var l && l.Count > given) { given = l.Count; if (stepped == 0) stepped = Since; Part?.Invoke(l, who); } }
+                else if ((string?)e["delta"]?["text"] is { } w) { text += w; if (DateTime.Now - shown > TimeSpan.FromMilliseconds(60)) { shown = DateTime.Now; words(text, who); } } break;
             case "rate_limit_event": if (o["rate_limit_info"] is JsonObject r) Limits?.Invoke(r); break;
             case "control_request": Request(o); break;
             case "result":
                 if (o["usage"] is JsonObject v) { var t = (double?)o["total_cost_usd"] ?? spent; Used?.Invoke((double?)v["input_tokens"] ?? 0, (double?)v["output_tokens"] ?? 0, t - spent); spent = Math.Max(spent, t); }
-                if (skip > 0) { skip--; return; } Timed(); var ok = (string?)o["subtype"] == "success" && (bool?)o["is_error"] != true; if (++Count > 24) Tired = true; End((string?)o["result"] ?? (ok ? "Done." : "Claude couldn't finish that."), ok); break;
+                lock (gate) if (skip > 0) { skip--; return; } Timed(); var ok = (string?)o["subtype"] == "success" && (bool?)o["is_error"] != true; if (++Count > 24) Tired = true; End((string?)o["result"] ?? (ok ? "Done." : "Claude couldn't finish that."), ok); break;
         }
     }
     async void Request(JsonObject o) {
@@ -70,8 +75,8 @@ public sealed class Brain(string rules, JsonArray tools, Func<string, JsonObject
             case "initialize": Rpc(new() { ["protocolVersion"] = (string?)m["params"]?["protocolVersion"] ?? "2024-11-05", ["capabilities"] = new JsonObject { ["tools"] = new JsonObject() }, ["serverInfo"] = new JsonObject { ["name"] = "pc", ["version"] = "1" } }); break;
             case "tools/list": Rpc(new() { ["tools"] = tools.DeepClone() }); break;
             case "tools/call":
-                if (skip > 0 || done == null) { Rpc(new() { ["content"] = Say("Stopped by the user."), ["isError"] = true }); break; } Timed(); var p = proc; Interlocked.Increment(ref mine); JsonArray a;
-                try { a = await tool((string?)m["params"]?["name"] ?? "", m["params"]?["arguments"] as JsonObject ?? []); } catch (Exception e) { note("a step broke: " + e.GetType().Name); a = Say("That step broke inside the app, so it may not have happened. Look before you go on."); }
+                object? who; bool on; Func<bool>? f; lock (gate) { on = skip == 0 && done != null; who = whose; f = signs; if (on) signs = null; } if (on && f?.Invoke() == false) { Close(); break; } if (!on) { Rpc(new() { ["content"] = Say("Stopped by the user."), ["isError"] = true }); break; } Timed(); var p = proc; Interlocked.Increment(ref mine); JsonArray a;
+                try { a = await tool((string?)m["params"]?["name"] ?? "", m["params"]?["arguments"] as JsonObject ?? [], who); } catch (Exception e) { note("a step broke: " + e.GetType().Name); a = Say("That step broke inside the app, so it may not have happened. Look before you go on."); }
                 if (proc == p) { Interlocked.Decrement(ref mine); Interlocked.Exchange(ref sign, Environment.TickCount64); Rpc(new() { ["content"] = a }); } break;
             default: Rpc([]); break;
         }

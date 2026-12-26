@@ -97,7 +97,7 @@ public sealed partial class Helper {
             if (Native.Pid(Native.GetForegroundWindow()) == (uint)Environment.ProcessId) { PanelHost.Close?.Invoke(); await Task.Delay(250); }          // the button was in the panel
             Back.Request? r = null; List<Back.Result> l = []; bool none; await lane.WaitAsync(); try {          // a step that is still under way ends first, and is noted
                 await On.Back(() => { lock (pace) return 0; }); if (turn != mine) return; none = busy && !back.Began; if (!none) r = back.Take(Now); Learn.Went("", start, []);          // and it is no habit to keep
-                var todo = r == null ? [] : r.Order.ToList(); for (int i = 0; i < todo.Count; i++) { var s = todo[i]; Watch.Shared.Mine(); l.Add(s.Turns ? await On.Back(() => Turned(s, () => turn == mine)) : new(s)); if (turn != mine) { back.Return(r!, Enumerable.Reverse(todo.Skip(i + 1)), Now); return; } } Watch.Shared.Mine();
+                var todo = r == null ? [] : r.Order.ToList(); for (int i = 0; i < todo.Count; i++) { var s = todo[i]; Watch.Shared.Mine(); l.Add(s.Turns ? await While(mine, () => Turned(s, () => turn == mine)) : new(s)); if (turn != mine) { back.Return(r!, Enumerable.Reverse(todo.Skip(i + 1)), Now); return; } } Watch.Shared.Mine();
             } finally { lane.Release(); }
             // It was still at work and hadn't done anything. What an earlier request did is not what you mean.
             var (line, facts) = none ? ("Stopped", "Nothing was done yet") : Back.Say(l); if (held) facts += (facts.Length > 0 ? "\n" : "") + "The task waits. Say “go on” when it should"; aside.Add(said);
@@ -149,7 +149,7 @@ public sealed partial class Helper {
                 dynamic sh = Activator.CreateInstance(Type.GetTypeFromProgID("Shell.Application")!)!; string dir = Path.GetDirectoryName(p)!, name = Path.GetFileName(p), bare = Path.GetFileNameWithoutExtension(p); dynamic? best = null; DateTime at = default;          // Windows may hide the ending of the name
                 foreach (dynamic i in sh.NameSpace(10).Items()) { string n = i.Name; if (!n.Equals(name, StringComparison.OrdinalIgnoreCase) && !(n.Equals(bare, StringComparison.OrdinalIgnoreCase) && Path.GetExtension((string)i.Path).Equals(Path.GetExtension(p), StringComparison.OrdinalIgnoreCase))) continue; if (!dir.Equals(i.ExtendedProperty("System.Recycle.DeletedFrom") as string, StringComparison.OrdinalIgnoreCase)) continue; var d = i.ExtendedProperty("System.Recycle.DateDeleted") is DateTime x ? x : default; if (best == null || d > at) { best = i; at = d; } }
                 if (best == null) return; best.InvokeVerb("undelete"); for (int i = 0; i < 60 && !Exists(p); i++) Thread.CurrentThread.Join(50);
-            } catch { }
+            } catch (Exception slip) { Slips.Note(slip); }
         }) { IsBackground = true, Name = "restore" }; t.SetApartmentState(ApartmentState.STA); t.Start(); t.Join(12000); return Exists(p);
     }
 }

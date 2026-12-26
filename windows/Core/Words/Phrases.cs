@@ -63,6 +63,7 @@ public static class Phrases {
         if (asked) return 0.5; if ((clear ?? (x => !Aim.Single(x) && Reflex.All(x) != null))(t)) return maybe.Contains(p) ? 0.8 : 0.38;          // nothing to think about, unless a word more would change it
         // "Turn it on" and "what is this about" are complete, although they end in such a word.
         if (w.Length > 2 && t.Has("^\\W*(please |can you |could you )?((turn|switch|put|log|sign|zoom|scroll|come|move|bring) .*(on|in|to|at)|(what|who|which)\\b.*(about|for|from|with|in|on|at|to))\\W*$", true)) return 0.9;
+        if (w.Length > 3 && !t.EndsWith(',') && !t.EndsWith('…') && p.Has("\\b(what|who|which|where|how) (?:\\w+ ){1,4}(says?|is|are|was|were)$")) return 0.9;          // "tell me what it says"
         if (open.Contains(l) || verb.Contains(l) || t.EndsWith(',') || t.EndsWith('…')) return 2.3;
         // "send a message to Riya" usually goes on: what should it say?
         if (w.Length <= 8 && ((string[])["send", "message", "reply", "tell", "write", "email", "mail"]).Any(w.Contains) && !((string[])["saying", "that", "say", "hi", "hello", "ki"]).Any(w.Contains)) return 1.5;
@@ -111,7 +112,7 @@ public static class Phrases {
             case "unmute" when one: return new("Turns the sound back on", "mute", "off");
             case "note" when !one: return new("Adds this to your notes", "note", raw.Bare()[5..]);
             case "open" when !one: return AppNames.Named(rest, apps ?? []) is { } a ? new("Opens " + a.Name, "app", a.Name, Target: a.Target) : null;
-            case "quit" when !one: return running?.FirstOrDefault(r => r.ToLowerInvariant().StartsWith(rest, StringComparison.Ordinal)) is { } q ? new("Quits " + q, "quit", q) : null;
+            case "quit" when !one: return AppNames.Named(rest, [.. (running ?? []).Select(r => (r, ""))]) is { } q ? new("Quits " + q.Name, "quit", q.Name) : null;          // Windows calls it Microsoft Edge, and nobody says that
         }
         return Maths.Eval(s) is { } r ? new("= " + Maths.Show(r, 6), "copy", Maths.Show(r, 6).Replace(",", "")) : null;
     }

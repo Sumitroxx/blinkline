@@ -9,13 +9,13 @@ public class Mirror : Grid {
         try {
             var c = camera = new(); await c.InitializeAsync(new() { StreamingCaptureMode = StreamingCaptureMode.Video, MemoryPreference = MediaCaptureMemoryPreference.Cpu }); if (gone) { c.Dispose(); return; }
             var s = c.FrameSources.Values.Where(x => x.Info.SourceKind == MediaFrameSourceKind.Color).OrderBy(x => x.Info.MediaStreamType == MediaStreamType.VideoPreview ? 0 : 1).First(); var r = reader = await c.CreateFrameReaderAsync(s, MediaEncodingSubtypes.Bgra8); r.FrameArrived += Frame; await r.StartAsync(); if (gone) Stop();
-        } catch (UnauthorizedAccessException) { says.Text = "Allow the camera in Windows Settings, under Privacy"; } catch { says.Text = "No camera here"; }
+        } catch (UnauthorizedAccessException) { says.Text = "Allow the camera in Windows Settings, under Privacy"; } catch (Exception slip) { Slips.Note(slip); says.Text = "No camera here"; }
     }
     void Frame(MediaFrameReader r, MediaFrameArrivedEventArgs e) {
         if (gone || Interlocked.Exchange(ref waiting, 1) == 1) return; try {          // one picture at a time, late ones are dropped
             using var f = r.TryAcquireLatestFrame(); using var b = f?.VideoMediaFrame?.SoftwareBitmap; if (b == null) { waiting = 0; return; } using var made = b.BitmapPixelFormat == BitmapPixelFormat.Bgra8 ? null : SoftwareBitmap.Convert(b, BitmapPixelFormat.Bgra8); var s = made ?? b; int w = s.PixelWidth, h = s.PixelHeight; if (points.Length != w * h * 4) points = new byte[w * h * 4]; s.CopyToBuffer(points.AsBuffer());
             Dispatcher.BeginInvoke(() => { try { if (gone) return; if (picture == null || picture.PixelWidth != w || picture.PixelHeight != h) { picture = new(w, h, 96, 96, PixelFormats.Bgr32, null); glass.Background = new ImageBrush(picture) { Stretch = Stretch.UniformToFill, RelativeTransform = new ScaleTransform(-1, 1, 0.5, 0.5) }; says.Show(false); } picture.WritePixels(new(0, 0, w, h), points, w * 4, 0); } finally { waiting = 0; } });
-        } catch { waiting = 0; }
+        } catch (Exception slip) { Slips.Note(slip); waiting = 0; }
     }
     public void Stop() { gone = true; var r = reader; var c = camera; reader = null; camera = null; Task.Run(async () => { try { if (r != null) { r.FrameArrived -= Frame; await r.StopAsync(); r.Dispose(); } } catch { } try { c?.Dispose(); } catch { } }); }
 }

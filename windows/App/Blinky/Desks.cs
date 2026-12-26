@@ -44,7 +44,7 @@ public sealed class AgendaDesk {
 public sealed class NightDesk {
     public static readonly NightDesk Shared = new(); public DateTimeOffset? Woke; readonly DateTimeOffset born = DateTimeOffset.Now; Guid? running; nint hold; bool held;
     static TimeZoneInfo Zone => TimeZoneInfo.Local; static List<Night> List => AgendaDesk.Shared.Agenda.Nights;
-    [StructLayout(LayoutKind.Sequential)] struct REASON { public uint v, flags; public nint text; } [DllImport("kernel32")] static extern nint PowerCreateRequest(ref REASON r); [DllImport("kernel32")] static extern bool PowerSetRequest(nint h, int t); [DllImport("kernel32")] static extern bool PowerClearRequest(nint h, int t); [DllImport("wininet")] static extern bool InternetGetConnectedState(out int f, int r);
+    [StructLayout(LayoutKind.Sequential)] struct REASON { public uint v, flags; public nint text; } [DllImport("kernel32", SetLastError = true)] static extern nint PowerCreateRequest(ref REASON r); [DllImport("kernel32", SetLastError = true)] static extern bool PowerSetRequest(nint h, int t); [DllImport("kernel32")] static extern bool PowerClearRequest(nint h, int t); [DllImport("wininet")] static extern bool InternetGetConnectedState(out int f, int r);
     [StructLayout(LayoutKind.Sequential)] struct POWER { public byte ac, flag, level, saver; public int life, full; } [DllImport("kernel32")] static extern bool GetSystemPowerStatus(out POWER p);
     public static bool Online { get { try { return InternetGetConnectedState(out _, 0); } catch { return true; } } }
     /// Windows wants to restart for an update. It may do that by itself at night.
@@ -61,7 +61,7 @@ public sealed class NightDesk {
             if (d == Night.Do.Start) { n.Starts(DateTimeOffset.Now); if (!Change(n.Id, x => { x.Step(s); x.Starts(DateTimeOffset.Now); })) return; running = n.Id; Helper.Shared.Note("a job for this time begins"); Helper.Shared.Job(n); return; }
             if (d == Night.Do.Stop && running == n.Id) { running = null; Helper.Shared.Stop(); } if (d == Night.Do.Tell && !AgendaDesk.Locked && AgendaDesk.Still < 30 && !Helper.Shared.Busy) { var (line, facts) = n.Report(Zone); n.Told = true; Bubble.Shared.Say(line, facts); } if (n != was) { var l = List; int i = l.FindIndex(x => x.Id == n.Id); if (i >= 0) { l[i] = n; Save(l); } }
         }
-        if (stay != held) try { if (hold == 0) { var r = new REASON { flags = 1, text = Marshal.StringToHGlobalUni("Blinky has a job to do later") }; hold = PowerCreateRequest(ref r); } if (stay) PowerSetRequest(hold, 1); else PowerClearRequest(hold, 1); held = stay; } catch { held = stay; }          // only the PC stays awake, never its screen
+        if (stay != held) try { if (hold == 0) { var r = new REASON { flags = 1, text = Marshal.StringToHGlobalUni("Blinky has a job to do later") }; hold = PowerCreateRequest(ref r); } if (stay) { if (!PowerSetRequest(hold, 1)) Slips.Note(new System.ComponentModel.Win32Exception()); } else PowerClearRequest(hold, 1); held = stay; } catch (Exception slip) { Slips.Note(slip); held = stay; }          // only the PC stays awake, never its screen
     }
     static Night.Other Other(Night n) {
         if (n.App.Length > 0) { var w = Desk.Find(null, n.App); if (w == null) return Night.Other.Gone; var l = Hands.Shared.Words(w.H, 24000)?.Split('\n').Reverse().ToList(); if (l == null) return Night.Other.Idle; if (Answered.Asks(l)) return Night.Other.Asks; if (Answered.Busy(l)) return Night.Other.Working; if (n.File.Length == 0) return Night.Other.Ready; }

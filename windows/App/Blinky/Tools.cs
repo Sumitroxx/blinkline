@@ -20,7 +20,7 @@ public static class FileDesk {
     }
     /// Your own files only: nothing hidden, no program folders, no keys. A link counts as the place it leads to. The name comes first: only looking at \\server\x would already send your sign-in there.
     public static bool Mine(string p) {
-        try { var f = Path.GetFullPath(p); return Inside(f) && Real(f) is var real && (real == f || Inside(real)); } catch { return false; }
+        try { var f = Path.GetFullPath(p); return Inside(f) && Real(f) is var real && (real == f || Inside(real)); } catch (Exception slip) { Slips.Note(slip); return false; }
     }
     static bool Inside(string f) => FileRules.Reached(f, Paths.Home, places.Select(x => Environment.GetFolderPath(x.at)).Where(d => d.Length > 3), FileRules.Lately(opened, DateTime.Now), disk);          // Documents may live on another disk
     /// Folders that were on the screen in File Explorer when you asked for something in them, and when that was. Half an hour later they are out of reach again, see FileRules.Lately.
@@ -91,8 +91,8 @@ public static class FileDesk {
             lock (gate) { foreach (var k in hits.Where(x => x.Value == p).Select(x => x.Key).ToList()) hits[k] = t; Log.Note(p, t, Job, DateTimeOffset.Now); Log.Save(Store); } return (true, say);
         }
         switch (what) {
-            case "open": try { Process.Start(new ProcessStartInfo(p) { UseShellExecute = true }); return (true, $"Opened “{n}”."); } catch { return (false, $"No app here opens “{n}”."); }
-            case "show": try { Process.Start("explorer.exe", $"/select,\"{p}\""); return (true, $"“{n}” is selected in File Explorer."); } catch { return (false, "File Explorer didn't open."); }
+            case "open": try { Process.Start(new ProcessStartInfo(p) { UseShellExecute = true }); return (true, $"Opened “{n}”."); } catch (Exception slip) { Slips.Note(slip); return (false, $"No app here opens “{n}”."); }
+            case "show": try { Process.Start("explorer.exe", $"/select,\"{p}\""); return (true, $"“{n}” is selected in File Explorer."); } catch (Exception slip) { Slips.Note(slip); return (false, "File Explorer didn't open."); }
             case "copy": if (!On.Ui(() => ShelfStore.Copy(new(p, null, DateTime.Now)))) return (false, "The clipboard is in use. Try again."); Given = (p, Native.GetClipboardSequenceNumber()); return (true, $"“{n}” is copied. Ctrl+V puts it in a folder, a chat or a mail. In an open file chooser: type {p} into File name, then return.");
             case "move": var d = Way(to) ?? Beside(p, to.Trim()) ?? Folder(to) ?? (FileRules.Number(to) is { } k ? At(k) : null) ?? (Just.job == Job && Path.GetFileName(Just.path).Equals(to.Trim(), StringComparison.OrdinalIgnoreCase) ? Just.path : null); var (into, bad) = FileRules.Meant(to, d, d == null ? Called(to.Trim()) : [], Paths.Home); return into == null ? (false, bad) : !Directory.Exists(into) ? (false, $"“{to}” is no folder.") : put(Path.Combine(into, n), $"Moved “{n}” to {Path.GetFileName(into)}.");
             case "rename": var t = string.Concat(to.Trim().Select(c => Path.GetInvalidFileNameChars().Contains(c) ? '-' : c)).TrimEnd('.', ' '); if (t.Length == 0 || t[0] == '.') return (false, "It needs a new name."); var e = Path.GetExtension(p); if (e.Length > 0 && !Path.GetExtension(t).Equals(e, StringComparison.OrdinalIgnoreCase)) t += e; return put(Path.Combine(Path.GetDirectoryName(p)!, t), $"It is called “{t}” now.");
@@ -103,7 +103,7 @@ public static class FileDesk {
 }
 public static class Facts {
     // Weather and places come from Open-Meteo, rates from ExchangeRate-API. They only get the name of the place or the currency.
-    static readonly HttpClient net = new(new SocketsHttpHandler { UseCookies = false }) { Timeout = TimeSpan.FromSeconds(6) }; static async Task<JsonNode?> Json(string u) { try { return JsonNode.Parse(await net.GetStringAsync(u)); } catch { return null; } }
+    static readonly HttpClient net = new(new SocketsHttpHandler { UseCookies = false }) { Timeout = TimeSpan.FromSeconds(6) }; static async Task<JsonNode?> Json(string u) { try { return JsonNode.Parse(await net.GetStringAsync(u)); } catch (Exception slip) { Slips.Note(slip); return null; } }
     static async Task<JsonNode?> Place(string n) => (await Json("https://geocoding-api.open-meteo.com/v1/search?count=1&language=en&format=json&name=" + Uri.EscapeDataString(n.Pre(60))))?["results"]?[0];
     static string Sky(int c) => c switch { 0 => "clear", 1 => "mostly clear", 2 => "partly cloudy", 3 => "cloudy", 45 or 48 => "fog", >= 51 and <= 57 => "drizzle", >= 61 and <= 67 => "rain", >= 71 and <= 77 or 85 or 86 => "snow", >= 80 and <= 82 => "showers", >= 95 => "thunderstorms", _ => "" };
     static string N(JsonNode? v) => v == null ? "?" : Math.Round(v.GetValue<double>()).ToString(CultureInfo.InvariantCulture); static string S(double d) => d.ToString(CultureInfo.InvariantCulture);
@@ -119,5 +119,5 @@ public static class Facts {
             double a = t.Select(x => double.TryParse(x, CultureInfo.InvariantCulture, out var v) ? v : (double?)null).FirstOrDefault(x => x != null) ?? 1; string from = l[0], to = l.Count > 1 ? l[1] : from == "INR" ? "USD" : "INR"; var j = await Json("https://open.er-api.com/v6/latest/" + from); if (j?["rates"]?[to] is not { } r) return "No rate for that."; double rate = r.GetValue<double>(), sum = a * rate; string f(double v) => v.ToString(v < 1 ? "0.####" : "#,##0.00", CultureInfo.InvariantCulture);
             return $"{a.ToString("#,##0.##", CultureInfo.InvariantCulture)} {from} = {f(sum)} {to} (1 {from} = {f(rate)} {to}, rate of {(j["time_last_update_utc"]?.ToString() ?? "").Pre(16)})";
         default: return "what has to be weather, time or money.";
-    } } catch { return "That service didn't answer."; } }
+    } } catch (Exception slip) { Slips.Note(slip); return "That service didn't answer."; } }
 }

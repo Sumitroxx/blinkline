@@ -54,7 +54,7 @@ public abstract record Quick {
         if (l != null && Aim.Sure(t, l) is { } b) return To(b);          // the button Notes, not the app Notes
         if (l != null && Reflex.Tab(t, s.World, l) is { } tab) return To(tab);
         if (Reflex.All(t, s.World) is { } m) {
-            if (m.Any(x => x.Loose)) { if (l == null) return null; if (Aim.Pick(t, l, s.Cut) is { } p) return To(p); if (Aim.Maybe(t, l)) return null; }          // "open Atlas" with three Atlass on the screen isn't the app Atlas agile board
+            if (m.Any(x => x.Loose)) { if (l == null) return null; if (Aim.Pick(t, l, s.Cut) is { } p) return To(p); if (Aim.Maybe(t, l)) return null; }          // "open Notes" with three things of that name on the screen isn't the app
             return m[0].Say is "Top" or "Bottom" && s.Deck ? null : new Moves(m);          // in a list of slides those keys would move the slide itself
         }
         if (l == null) return null; if (s.Learn.Known(t, s.Place, l) is { } h) return new Steps(h); return Aim.Pick(t, l, s.Cut) is { } c ? To(c) : null;

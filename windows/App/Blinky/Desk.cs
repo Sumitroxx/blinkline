@@ -23,10 +23,12 @@ public static class Desk {
         lock (numbers) foreach (var h in numbers.Keys.Where(h => !Native.IsWindow(h)).ToList()) numbers.Remove(h); return l;
     }
     public static int? Number(nint h) { lock (numbers) return numbers.TryGetValue(h, out var x) ? x.n : null; }
+    /// A window whose title stays on this PC: of a password app, or a private window of a browser.
+    public static bool Quiet(Win w) => Guard.Enter(w.Program, w.Title) != Guard.Say.Fine || Secret.Closed(w.Title);
     /// The list that goes to Claude with every look.
     public static string Report() {
         var l = All(); if (l.Count == 0) return "\nOpen windows: none"; var front = Native.GetForegroundWindow(); var o = new StringBuilder("\nOpen windows, the front one first:");
-        foreach (var w in l.Take(24)) { bool shut = Guard.Enter(w.Program, w.Title) != Guard.Say.Fine, fresh; lock (numbers) fresh = numbers.TryGetValue(w.H, out var x) && DateTime.Now - x.at < TimeSpan.FromSeconds(12) && x.n > 1; var s = Native.Screen(w.H); o.Append($"\nw{w.N} {w.App}: \"{(shut ? "(private)" : Secret.Hide(w.Title).Pre(70))}\"" + (w.Small ? " minimized" : $" {(int)w.Frame.W}x{(int)w.Frame.H} at {(int)((w.Frame.MidX - s.X) / Math.Max(1, s.W) * 100)},{(int)((w.Frame.MidY - s.Y) / Math.Max(1, s.H) * 100)}") + (w.H == front ? " (in front)" : "") + (fresh ? " (just opened)" : "")); } return o.ToString();
+        foreach (var w in l.Take(24)) { bool shut = Quiet(w), fresh; lock (numbers) fresh = numbers.TryGetValue(w.H, out var x) && DateTime.Now - x.at < TimeSpan.FromSeconds(12) && x.n > 1; var s = Native.Screen(w.H); o.Append($"\nw{w.N} {w.App}: \"{(shut ? "(private)" : Secret.Hide(w.Title).Pre(70))}\"" + (w.Small ? " minimized" : $" {(int)w.Frame.W}x{(int)w.Frame.H} at {(int)((w.Frame.MidX - s.X) / Math.Max(1, s.W) * 100)},{(int)((w.Frame.MidY - s.Y) / Math.Max(1, s.H) * 100)}") + (w.H == front ? " (in front)" : "") + (fresh ? " (just opened)" : "")); } return o.ToString();
     }
     public static readonly string[] Actions = ["show", "close", "minimize", "maximize", "restore", "left half", "right half", "top half", "bottom half", "center"];
     public static Win? Find(int? n, string app) { var l = All(); if (n != null) return l.FirstOrDefault(w => w.N == n); if (app.Length == 0) { var f = Native.GetForegroundWindow(); return l.FirstOrDefault(w => w.H == f) ?? l.FirstOrDefault(w => !w.Small); } var q = Text.Clean(app); return l.FirstOrDefault(w => Text.Clean(w.App) == q || w.Program == q) ?? l.FirstOrDefault(w => Text.Clean(w.App).Contains(q)) ?? l.FirstOrDefault(w => Text.Clean(w.Title).Contains(q)); }
@@ -114,8 +116,8 @@ public static class Desk {
         List<(string, string)> l = []; HashSet<string> seen = [];
         try {          // the same list that the Start menu shows
             var t = Type.GetTypeFromProgID("Shell.Application"); if (t != null) { dynamic sh = Activator.CreateInstance(t)!; dynamic f = sh.NameSpace("shell:AppsFolder"); if (f != null) foreach (dynamic i in f.Items()) { string n = Text.Tidy((string)i.Name), p = (string)i.Path; if (n.Length > 0 && !Rx.Hit(@"\b(uninstall|readme|help|website|documentation)\b", n) && seen.Add(n)) l.Add((n, "shell:AppsFolder\\" + p)); } }
-        } catch { }
-        foreach (var d in new[] { Environment.SpecialFolder.CommonPrograms, Environment.SpecialFolder.Programs }) try { foreach (var f in Directory.EnumerateFiles(Environment.GetFolderPath(d), "*.lnk", SearchOption.AllDirectories)) { var n = Path.GetFileNameWithoutExtension(f); if (!Rx.Hit(@"\b(uninstall|readme|help|website|documentation)\b", n) && seen.Add(n)) l.Add((n, f)); } } catch { }
+        } catch (Exception slip) { Slips.Note(slip); }
+        foreach (var d in new[] { Environment.SpecialFolder.CommonPrograms, Environment.SpecialFolder.Programs }) try { foreach (var f in Directory.EnumerateFiles(Environment.GetFolderPath(d), "*.lnk", SearchOption.AllDirectories)) { var n = Path.GetFileNameWithoutExtension(f); if (!Rx.Hit(@"\b(uninstall|readme|help|website|documentation)\b", n) && seen.Add(n)) l.Add((n, f)); } } catch (Exception slip) { Slips.Note(slip); }
         foreach (var (n, t) in new[] { ("File Explorer", "explorer.exe"), ("Settings", "ms-settings:"), ("Notepad", "notepad.exe"), ("Calculator", "calc.exe"), ("Task Manager", "taskmgr.exe"), ("Command Prompt", "cmd.exe"), ("Windows PowerShell", "powershell.exe") }) if (seen.Add(n)) l.Add((n, t));
         apps = l; read = DateTime.Now;
     }
@@ -128,9 +130,10 @@ public static class Desk {
         static bool front() => Settings(Native.GetForegroundWindow()); if (Start(uri) is { } bad) return bad; for (int i = 0; i < 40; i++) { Thread.Sleep(100); if (front()) return null; }
         return All().FirstOrDefault(w => Settings(w.H)) is { } o && Native.Front(o.H) ? null : "Settings did not come to the front.";
     }
-    /// Opens an app, or brings it back when it is running already. Nil when it worked.
-    public static string? Open(string name, string target) {
+    /// Opens an app, or brings it back when it is running already. Nil when it worked. next: another step follows at once. Then its window has to be in front, or a text would land in the one from before.
+    public static string? Open(string name, string target, bool next = false) {
+        var front = Hands.Front; string? there() => next && Hands.Front == front ? name + " was started, but its window isn't in front yet, so nothing more was done. Look again in a moment." : null;
         var q = Text.Clean(name); var w = All().FirstOrDefault(w => Text.Clean(w.App) == q || w.Program == q); if (w != null) return Native.Front(w.H) ? null : name + " is open but did not come to the front.";
-        var was = All().Select(x => x.H).ToHashSet(); if (Start(target) is { } bad) return bad; for (int i = 0; i < 60; i++) { Thread.Sleep(100); var n = All().FirstOrDefault(x => !was.Contains(x.H)); if (n != null) { Thread.Sleep(150); Native.Front(n.H); return null; } if (i > 12 && All().FirstOrDefault(x => Text.Clean(x.App) == q) is { } o) { Native.Front(o.H); return null; } } return null;
+        var was = All().Select(x => x.H).ToHashSet(); if (Start(target) is { } bad) return bad; for (int i = 0; i < 60 && !Reins.Off; i++) { Thread.Sleep(100); var n = All().FirstOrDefault(x => !was.Contains(x.H)); if (n != null) { Thread.Sleep(150); Native.Front(n.H); return there(); } if (i > 12 && All().FirstOrDefault(x => Text.Clean(x.App) == q) is { } o) { Native.Front(o.H); return there(); } } return there();
     }
 }

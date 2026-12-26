@@ -50,6 +50,8 @@ public static class Dictation {
     public static int Taken(string left, string t) {
         var a = Seen(left); var b = Seen(t.Replace("\r", "")); return b.Count > 0 && a.Count >= b.Count && a.Skip(a.Count - b.Count).SequenceEqual(b) ? b.Count : 0;
     }
+    /// What is left of t after so many of those presses.
+    public static string Front(string t, int presses) { var l = Seen(t.Replace("\r", "")); return string.Concat(l.Take(Math.Max(0, l.Count - presses))); }
     /// Many apps take a Hindi letter apart, one press for each of its signs, so after that many there is a rest. first: what stood before the cursor when all of it was there. now: what stands there since. How many more it takes, and 0 when that isn't certain.
     public static int Rest(string first, string now, string t) {
         var a = Seen(first); int n = Taken(first, t); if (n == 0) return 0; string p = string.Concat(a.Take(a.Count - n)), s = string.Concat(Seen(t.Replace("\r", ""))), x = string.Concat(Seen(now)); int k = s.Length - n;          // each press took exactly one sign

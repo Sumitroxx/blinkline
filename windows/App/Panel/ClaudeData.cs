@@ -52,7 +52,7 @@ public sealed class ClaudeFiles : IClaudeSource {
             all.Add(new(id, l.name is { Length: > 0 } n && k.r.Title.Length == 0 ? n : k.r.Title.Length > 0 ? k.r.Title : "Chat", st, f.LastWriteTime, note, k.r.Model, k.r.Folder, pid));
         }
         foreach (var gone in known.Keys.Except(files.Select(f => f.FullName)).ToList()) known.Remove(gone); return [.. all.OrderBy(r => r.State).ThenByDescending(r => r.Since)];
-    } catch { return []; } });
+    } catch (Exception slip) { Slips.Note(slip); return []; } });
     /// Claude Code notes the state of each running chat in a small file.
     static Dictionary<string, (string status, int pid, string name)> Live() {
         var r = new Dictionary<string, (string, int, string)>(); var d = Path.Combine(root, "sessions"); if (!Directory.Exists(d)) return r;
@@ -98,7 +98,7 @@ public sealed class ClaudeFiles : IClaudeSource {
             }
             foreach (var k in marks.Keys.Where(k => !alive.Contains(k)).ToList()) { marks.Remove(k); changed = true; } if (changed) Paths.Write(cache, JsonSerializer.Serialize(marks));
             var week = DateOnly.FromDateTime(DateTime.Now.AddDays(-6)); foreach (var m in marks.Values) foreach (var (d, by) in m.Days) if (DateOnly.TryParseExact(d, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var day)) foreach (var (n, c) in by) { days[day] = days.GetValueOrDefault(day) + c; if (day >= week) models[n] = models.GetValueOrDefault(n) + c; }
-        } catch { } return new ClaudeData.Tokens(days, models);
+        } catch (Exception slip) { Slips.Note(slip); } return new ClaudeData.Tokens(days, models);
     } });
     static void Add(string path, Mark m, DateTime oldest) {
         using var s = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete, 1 << 16); s.Seek(m.Offset, SeekOrigin.Begin); var buf = new byte[1 << 20]; var rest = new MemoryStream(); int n;
@@ -127,7 +127,7 @@ public sealed class ClaudeFiles : IClaudeSource {
             var i = new ProcessStartInfo(exe) { UseShellExecute = false, CreateNoWindow = true, RedirectStandardOutput = true, RedirectStandardError = true, RedirectStandardInput = true, StandardOutputEncoding = Encoding.UTF8, WorkingDirectory = Path.GetTempPath() }; foreach (var a in new[] { "-p", "/usage", "--output-format", "stream-json", "--verbose", "--strict-mcp-config", "--no-session-persistence", "--tools", "", "--setting-sources", "" }) i.ArgumentList.Add(a);
             using var p = Process.Start(i)!; p.StandardInput.Close(); _ = p.StandardError.ReadToEndAsync(); using var stop = new CancellationTokenSource(TimeSpan.FromSeconds(40));
             try { got = Report(await p.StandardOutput.ReadToEndAsync(stop.Token)); } catch (OperationCanceledException) { try { p.Kill(true); } catch { } }          // a Claude that never ends doesn't block the button
-        } catch { }
+        } catch (Exception slip) { Slips.Note(slip); }
         lock (planning) {
             var old = plan ?? ClaudeData.Plan.None; if (got.five == null && got.week == null) { misses++; return plan = old with { Problem = "No new numbers from Claude" }; } misses = 0; var now = DateTime.Now;
             // Every point for a day, then one every 20 minutes for eight days.
@@ -140,7 +140,7 @@ public sealed class ClaudeFiles : IClaudeSource {
         foreach (var l in text.Split('\n')) { if (!l.Contains("\"usage_report\"")) continue; try {
             if (JsonNode.Parse(l)?["usage_report"]?["rate_limits"]?["limits"] is not JsonArray a) continue; ClaudeData.Limit? five = null, week = null;
             foreach (var x in a) { var k = Str(x?["kind"]); if (k is not ("session" or "weekly_all")) continue; var v = new ClaudeData.Limit(x!["percent"]!.GetValue<double>(), DateTimeOffset.TryParse(Str(x["resets_at"]), CultureInfo.InvariantCulture, DateTimeStyles.None, out var r) ? r.LocalDateTime : null, k == "session" ? TimeSpan.FromHours(5) : TimeSpan.FromDays(7)); if (k == "session") five = v; else week = v; } return (five, week);
-        } catch { } } return default;
+        } catch (Exception slip) { Slips.Note(slip); } } return default;
     }
     // Percentages and times only, nothing that identifies you.
     sealed record Snap(double? Five, DateTime? FiveReset, double? Week, DateTime? WeekReset, DateTime? Updated, List<double[]>? Line);

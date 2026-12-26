@@ -111,7 +111,7 @@ public class Press : Button {
     }
     public Press(object content, Action act, string name) {
         Template = bare; FocusVisualStyle = ring; Content = content; Cursor = Cursors.Arrow; Background = Brushes.Transparent; HorizontalContentAlignment = HorizontalAlignment.Stretch; RenderTransformOrigin = new(0.5, 0.5); RenderTransform = scale; this.Say(name);
-        Click += (_, _) => { try { act(); } catch { PanelHost.Say("That didn't work"); } };
+        Click += (_, _) => { try { act(); } catch (Exception slip) { Slips.Note(slip); PanelHost.Say("That didn't work"); } };
     }
     protected override void OnIsPressedChanged(DependencyPropertyChangedEventArgs e) { base.OnIsPressedChanged(e); foreach (var p in new[] { ScaleTransform.ScaleXProperty, ScaleTransform.ScaleYProperty }) Kit.To(scale, p, IsPressed ? Down : 1, IsPressed ? 70 : 260, IsPressed ? Kit.Out : Kit.Pop); }
 }
@@ -167,7 +167,7 @@ public class Toggle : ToggleButton {
         Template = bare; FocusVisualStyle = Press.Ring(); Background = Brushes.Transparent; HorizontalContentAlignment = HorizontalAlignment.Stretch; IsChecked = on; this.Say(says ?? title); MinHeight = 30;
         track.Child = new Ellipse { Width = 16, Height = 16, Fill = Brushes.White, HorizontalAlignment = HorizontalAlignment.Left, Margin = new(2, 0, 0, 0), RenderTransform = knob };
         if (title.Length > 0) { this.note = note == null ? null : Kit.Soft(note, 11.5); Content = new Border { Background = Brushes.Transparent, Padding = new(0, 4, 0, 4), Child = Kit.Side(12, (-1, this.note == null ? Kit.Label(title, 13, FontWeights.Medium, 0.94) : Kit.Lines(Kit.Label(title, 13, FontWeights.Medium, 0.94), this.note)), (0, track)) }; } else Content = track;
-        Click += (_, _) => { try { set(IsChecked == true); } catch { PanelHost.Say("That didn't work"); } }; Paint(0);
+        Click += (_, _) => { try { set(IsChecked == true); } catch (Exception slip) { Slips.Note(slip); PanelHost.Say("That didn't work"); } }; Paint(0);
     }
     protected override void OnChecked(RoutedEventArgs e) { base.OnChecked(e); Paint(200); }
     protected override void OnUnchecked(RoutedEventArgs e) { base.OnUnchecked(e); Paint(200); }
@@ -196,10 +196,10 @@ public class FatSlider : RangeBase {
     /// Moves without telling anyone, and not while you hold it.
     public void Follow(double v) { if (!drag) Value = Math.Clamp(v, 0, 1); }
     protected override void OnValueChanged(double a, double b) { base.OnValueChanged(a, b); InvalidateVisual(); }
-    void Put(double v) { v = Math.Clamp(v, 0, 1); Value = v; try { set(v); } catch { } }
+    void Put(double v) { v = Math.Clamp(v, 0, 1); Value = v; try { set(v); } catch (Exception slip) { Slips.Note(slip); } }
     protected override void OnMouseLeftButtonDown(MouseButtonEventArgs e) { drag = true; from = e.GetPosition(this).X; CaptureMouse(); PanelHost.Hold?.Invoke(true); if (from > 38 || tap == null) Put(from / ActualWidth); InvalidateVisual(); e.Handled = true; }
     protected override void OnMouseMove(MouseEventArgs e) { if (drag && Math.Abs(e.GetPosition(this).X - from) > 2) { from = -99; Put(e.GetPosition(this).X / ActualWidth); } }
-    protected override void OnMouseLeftButtonUp(MouseButtonEventArgs e) { if (!drag) return; if (from is >= 0 and <= 38) try { tap?.Invoke(); } catch { } ReleaseMouseCapture(); }
+    protected override void OnMouseLeftButtonUp(MouseButtonEventArgs e) { if (!drag) return; if (from is >= 0 and <= 38) try { tap?.Invoke(); } catch (Exception slip) { Slips.Note(slip); } ReleaseMouseCapture(); }
     protected override void OnLostMouseCapture(MouseEventArgs e) { if (drag) { drag = false; PanelHost.Hold?.Invoke(false); InvalidateVisual(); } }
     protected override void OnMouseWheel(MouseWheelEventArgs e) { Put(Value + e.Delta / 120.0 * 0.04); e.Handled = true; }
     protected override void OnMouseEnter(MouseEventArgs e) { over = true; InvalidateVisual(); }

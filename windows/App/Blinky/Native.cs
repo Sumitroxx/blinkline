@@ -41,7 +41,7 @@ public static unsafe class Native {
     [DllImport("user32")] public static extern short GetAsyncKeyState(int k);
     [DllImport("user32")] public static extern int GetSystemMetrics(int i);
     [DllImport("user32")] public static extern uint GetDpiForWindow(nint h);
-    [DllImport("user32")] static extern uint SendInput(uint n, INPUT* i, int size);
+    [DllImport("user32", SetLastError = true)] static extern uint SendInput(uint n, INPUT* i, int size);
     [DllImport("user32")] static extern short VkKeyScanW(char c);
     [DllImport("dwmapi")] static extern int DwmGetWindowAttribute(nint h, int a, void* v, int n);
     [DllImport("dwmapi")] public static extern int DwmFlush();
@@ -86,7 +86,7 @@ public static unsafe class Native {
     // MARK: mouse and keys. Everything sent carries a mark, so the app knows its own input from yours.
     public const nint Mark = 0x424C4B;
     /// When the app itself last clicked, typed or scrolled. Moving the pointer alone doesn't count.
-    public static long Acted; static void Send(params ReadOnlySpan<INPUT> l) { if (l.Length > 0 && (l[0].type != 0 || (l[0].u.m.flags & 1) == 0)) Interlocked.Exchange(ref Acted, Environment.TickCount64); fixed (INPUT* p = l) SendInput((uint)l.Length, p, sizeof(INPUT)); }
+    public static long Acted; static void Send(params ReadOnlySpan<INPUT> l) { if (l.Length > 0 && (l[0].type != 0 || (l[0].u.m.flags & 1) == 0)) Interlocked.Exchange(ref Acted, Environment.TickCount64); fixed (INPUT* p = l) if (SendInput((uint)l.Length, p, sizeof(INPUT)) < l.Length) Slips.Note(new System.ComponentModel.Win32Exception()); }
     static INPUT Mouse(uint f, int x = 0, int y = 0, int d = 0) => new() { type = 0, u = new() { m = new() { dx = x, dy = y, data = (uint)d, flags = f, extra = Mark } } };
     public static void Move(double x, double y) { var d = Desktop; Send(Mouse(0x0001 | 0x8000 | 0x4000, (int)Math.Round((x - d.X) * 65535 / Math.Max(1, d.W - 1)), (int)Math.Round((y - d.Y) * 65535 / Math.Max(1, d.H - 1)))); }
     public static void Button(bool down, bool right = false) { if (GetSystemMetrics(23) != 0) right = !right; Send(Mouse(right ? down ? 8u : 16u : down ? 2u : 4u)); }          // also when left and right are swapped
@@ -176,7 +176,7 @@ public sealed unsafe class Senses {
                 if (c >= 0) { ref var m = ref *(MS*)l; if (m.extra != Native.Mark && (m.flags & 1) == 0) { if (w == 0x201) Holding = true; if (w == 0x202) Holding = false; if (w != 0x200 || Math.Abs(m.p.X - last.X) + Math.Abs(m.p.Y - last.Y) > 2) { Saw($"mouse {w:x}, {Math.Abs(m.p.X - last.X) + Math.Abs(m.p.Y - last.Y)} dots"); Touched(); } last = m.p; if (w is 0x200 or 0x201) { int x = m.p.X, y = m.p.Y; var b = w == 0x201; Pointer?.Invoke(x, y, b); } } }
                 return CallNextHookEx(0, c, w, l);
             };
-            var mod = GetModuleHandleW(null); SetWindowsHookExW(13, keys, mod, 0); SetWindowsHookExW(14, mouse, mod, 0); while (GetMessageW(out _, 0, 0, 0) > 0) { }
+            var mod = GetModuleHandleW(null); foreach (var (id, f) in new[] { (13, keys), (14, mouse) }) if (SetWindowsHookExW(id, f, mod, 0) == 0) Slips.Note(new System.ComponentModel.Win32Exception(), id == 13 ? "the keys can't be watched, so no talk key and no Escape" : "the mouse can't be watched"); while (GetMessageW(out _, 0, 0, 0) > 0) { }
         }) { IsBackground = true, Name = "senses", Priority = ThreadPriority.AboveNormal }; t.Start();
     }
 }

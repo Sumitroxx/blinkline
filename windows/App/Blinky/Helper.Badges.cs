@@ -23,7 +23,7 @@ public sealed partial class Helper {
     }
     /// The same beginning as in Run. Above all, what your last request allowed is over: a number alone allows nothing, so Guard asks.
     int NewRequest(string text) {
-        asked = null; mandates.Hear(text, null, false, !Risky, Goal != null); alone = away = false; if (Goal?.Phase == Goal.Step.Working) { Goal.Phase = Goal.Step.Held; CarryOn(Why.Aside); }
+        Forget(); asked = null; mandates.Hear(text, null, false, !Risky, Goal != null); alone = away = false; if (Goal?.Phase == Goal.Step.Working) { Goal.Phase = Goal.Step.Held; CarryOn(Why.Aside); }
         back.Next(); if (Busy) Stop(true); int mine = ++turn; Heard = text; steps = idled = 0; softly = true; Bubble.Shared.Away(); Marks.Clear(); why = tip = lastTyped = dud = ""; hushed = declined = again = mending = tracing = false; okayed = null; last = null; tries.Clear(); trace.Clear(); did = []; clipAt = Native.GetClipboardSequenceNumber();
         if (Goal == null) { gave.Clear(); pasted = []; if (FileDesk.Given?.copy == 0) FileDesk.Given = null; } start = Venue; return mine;
     }

@@ -93,10 +93,13 @@ public static class Guard {
 
     /// Return on a page where money moves.
     static Say Paying(string how, string app, string line) => new Say.Ask($"{how} in {app}? It may send off what is on this page, and that can cost money." + (line == "" ? "" : $"\nIt says: “{line.Flat().Cut(120)}”"), Kind.Pay);
+    static bool Reckons(string app, string proc) => proc is "calculatorapp" or "calculator" or "calc" or "win32calc" || proc == "applicationframehost" && app.Trim().Equals("calculator", StringComparison.OrdinalIgnoreCase);
+    /// A sum for the calculator. It takes one from the keys, although it has no text field.
+    public static bool Sums(string text, string app, string bundle) => Reckons(app, Sure.Proc(bundle)) && Hit(@"^[\d\s.,+\-*/^%()=×÷]{1,200}$", text);
     public static Say Click(string name, string role, bool secure, string app, string bundle, string url, Near? near = null) {
         var n = near ?? new(); if (Enter(bundle, n.Title) is Say.Never no) return no;
         if (secure) return new Say.Never("That's a password field. Please fill it in yourself."); string proc = Sure.Proc(bundle);
-        if (role.Starts("text") || proc is "calculatorapp" or "calculator" or "calc" or "win32calc" || proc == "applicationframehost" && app.Trim().Equals("calculator", StringComparison.OrdinalIgnoreCase)) return Say.Fine;
+        if (role.Starts("text") || Reckons(app, proc)) return Say.Fine;
         string b = Like.Swap(Bare(name), @"^[^\p{L}\p{M}\p{N}\p{Sc}]+(?=.)", ""), t = b == "" ? name.Trim() : b, what = $"“{t.Cut(60)}” in {app}", raw = Text.Tidy(name); bool does = role is not ("link" or "row" or "tab" or "dock item" or "taskbar item") || t.Len() < 26, press = role is "button" or "menu item" or "menu button" or "switch";        // a long link or row is something to read, not a button
         bool full = !string.IsNullOrWhiteSpace(n.Draft);
         var u = Sure.Web(url); string spot = ((u?.Host ?? "") + (u?.AbsolutePath ?? "")).ToLowerInvariant(); bool till = Hit("(^|[./_-])(checkout|payments?|pay|billing|place-?order|buy)([./_-]|$)", spot);
@@ -129,6 +132,8 @@ public static class Guard {
         // "Open" in the menu of File Explorer starts the selected file, whatever it is.
         if (press && proc == "explorer" && Hit("^(open|open in new (tab|window|process)|open file|mount|autoplay.*|install.*)$", t)) return n.Chosen == null ? new Say.Ask("Open what is selected in File Explorer? It could be a program.", Kind.Run) : Runs(n.Chosen, "row", true, app, bundle, n.Type);
         if (t == "" && n.Beside) return Sending("Send it", app, n);             // the paper plane next to a message
+        // A box that a page made clickable has its name from what lies in it, see Sight.Inside: "icon, Post". So every part counts as if it stood there alone.
+        if (role == "button" && t.Contains(", ")) foreach (var p in t.Split(", ", StringSplitOptions.RemoveEmptyEntries)) if (p.Trim() != "" && Click(p, role, false, app, bundle, url, near) is var s && s != Say.Fine) return s;
         return Say.Fine;
     }
     /// What starts something as soon as it is opened. The second list only matters where scripts are run and not shown.
@@ -210,6 +215,11 @@ public static class Guard {
     }
     /// An icon without a name is judged by what the page calls it in its code as well, see Aim.Hint. That only adds a question and never takes one away.
     public static Say Icon(string name, string hint, string role, bool secure, string app, string bundle, string url, Near? near = null) => Click(name, role, secure, app, bundle, url, near) is var s && s == Say.Fine && name.Trim() == "" && hint != "" ? Click(hint, role, secure, app, bundle, url, near) : s;
+    /// What a click by its place in a picture is judged by. Pages also make plain words and boxes clickable, and then there is no button by its kind, only the words "Pay now" in a box without a name.
+    /// there: what lies under that point, from the inside out, with its kind, which is "" for mere words. The first one that would be asked about counts, or else the first that has a name.
+    public static (string role, string name) Struck(IReadOnlyList<(string role, string name)> there, Func<string, string, Say> judge) {
+        foreach (var t in there) if (t.name.Trim() != "" && judge(t.name, t.role) != Say.Fine) return t; foreach (var t in there) if (t.name.Trim() != "") return t; return there.Count > 0 ? there[0] : ("", "");
+    }
     /// A menu is asked about by the name that Claude gave, before it is open. What really stands there is judged once more when it is found: "Cancel" may turn out to be "Cancel subscription", and a button of the page is no menu at all.
     /// now: what Guard says about that. asked: what it said about the name, and you said yes to. same: it is called exactly so. Null: it may be clicked.
     public static string? Found(string name, Say now, Say asked, bool same) => now switch {

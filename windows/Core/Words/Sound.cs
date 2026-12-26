@@ -17,6 +17,8 @@ public sealed class Slower(double from, double to = 16000) {
 /// Tells speech from the noise of a room, by how much louder it is than the quietest moments of the last seconds. Speech always has such moments, a fan has nothing else.
 public sealed class Gate(int rate = 16000) {
     readonly Queue<double> past = new(); double low, was, smooth, since, own, heard; const double Soft = .25; public double Floor { get; private set; } = .002;
+    /// The last piece was no voice for certain, but no silence either: a soft last word, or somebody further away.
+    public bool Faint { get; private set; }
     /// s: a piece of up to a tenth of a second. talking: somebody is in the middle of a sentence, so soft endings count too.
     public bool Loud(ReadOnlySpan<float> s, bool talking) {
         if (s.Length == 0) return false; double e = 0; foreach (var x in s) { low = .96 * (low + x - was); was = x; e += low * low; }          // without the rumble below the voice
@@ -25,6 +27,6 @@ public sealed class Gate(int rate = 16000) {
         if (since > .05) { since = 0; var l = past.Order().ToArray(); Floor = Math.Max(.0004, l[l.Length / 8]); if (heard < 1.5) Floor = Math.Min(Floor, .002); }          // you may speak at once, before it knows the room
         smooth = smooth * .4 + r * .6;
         // Somebody further away, or a video, is softer than the one who speaks here. Without this a sentence would never end while others talk on.
-        if (!talking) own = 0; bool loud = smooth > Math.Max(.0028, Math.Max(Floor * (talking ? 1.7 : 2.3), own * Soft)); if (loud) own = own == 0 ? smooth : own * .93 + smooth * .07; return loud;
+        if (!talking) own = 0; bool loud = smooth > Math.Max(.0028, Math.Max(Floor * (talking ? 1.7 : 2.3), own * Soft)); if (loud) own = own == 0 ? smooth : own * .93 + smooth * .07; Faint = !loud && smooth > Math.Max(.0028, Floor * 1.7); return loud;
     }
 }

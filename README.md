@@ -56,7 +56,7 @@ blinkline\windows\install.cmd
 
 Run it again to update. To remove Blinkline, use **Settings, Apps, Installed apps**. Your notes, reminders and settings stay unless you type `yes` when it asks.
 
-**First steps:** open Blinky's page and press **Get it** to download the speech model from Hugging Face, 574 MB for a PC with a real graphics card and 190 MB for others. Then hold the right `Alt` key and talk, or tap it to keep listening. `Esc` stops Blinky. Right `Ctrl` and `F8` can be the talk key too.
+**First steps:** open Blinky's page and press **Get it** to download the speech model from Hugging Face, 574 MB for a PC with a real graphics card and 190 MB for others. Then hold the right `Alt` key and talk, or tap it to keep listening. `Esc` stops Blinky. Hold the right `Ctrl` key to dictate instead. Both keys can be changed in Blinky's settings.
 
 **Without Claude, at once and only on the PC:**
 
@@ -77,16 +77,16 @@ Run it again to update. To remove Blinkline, use **Settings, Apps, Installed app
 - Blinky recognizes the buttons of system dialogs in English and Hindi only.
 - Settings are in `%APPDATA%\Blinkline`, the speech model and the log in `%LOCALAPPDATA%\Blinkline`.
 
-**What was tested,** on one Windows 11 laptop with an Nvidia RTX 4050:
+**What was tested,** on one Windows 11 laptop with an Nvidia RTX 4050, up to version 0.7.2:
 
-- *Clicking and typing* in a test chat, Calculator, Notepad and Edge, and reading File Explorer. The plans came from a stand-in for Claude, not from the real one.
-- *The question box:* yes, no and "yes to all", with the mouse and spoken. Deleting and paying asked every time, also after "yes to all".
-- *Speech* with recordings of a computer voice. A command was understood about half a second after the last word, and about two seconds after it for the first one after a start. The small model on the graphics inside the processor took about 1.1 seconds per sentence, or 0.4 with a fixed language.
-- *Volume, brightness, play, pause and next, a timer, reminders,* also one that was missed while the app was closed, and a job one minute later.
-- *Installing, updating while it runs, and removing.*
-- *The real Claude, with a real voice and the talk key,* so far only for a few minutes. In one longer request it wrote in Notepad, calculated in Calculator and opened a web page. It then reported that it never saw the result, because the request named none.
+- *On a real screen with the real Claude,* in test windows, new test files and a guest browser: research on Wikipedia over several tabs, a video site, forms, a pretend checkout, a mail page, letters in Notepad, sorting and renaming files, a chat, Calculator, Paint and the terminal. In the first round 19 kinds of sessions were tried: 11 reached their goal at once, all 19 after repairs. Five long tasks of the second round did too.
+- *On a pretend PC with the real Claude:* 338 requests, from everyday ones to long jobs, misheard words and pages that give orders. The training ground and all its numbers, also of what didn't help, are in [`windows/Judge/RESULTS.md`](windows/Judge/RESULTS.md).
+- *Trouble in the middle:* taking the mouse, `Esc`, "stop", a new request, a window that is moved or closed, a page that takes the cursor away, slow pages, a crash of Claude.
+- *Speech and dictation* with recordings of computer voices, with noise and echo. A real voice with the talk key was used for one evening of everyday requests, with versions 0.5.0 to 0.5.3.
+- *Time:* about 0.3 to 2 seconds for what needs no Claude, 2 to 5 for a simple request, 5 to 11 for several steps.
+- Three independent reviews read the code of 0.6 and 0.7. What they were sure of is repaired. More than 4,100 checks of the logic run without a screen.
 
-**Not tested yet:** longer work with the real Claude, a real night job, the camera mirror, switching Wi-Fi and dark mode, several screens, a screen scale other than 100%, Windows 10, and AMD graphics cards. Stay near while you try it.
+**Not tested yet:** dictation with a real voice, Word and other Office programs, messengers with real accounts, spoken Hindi, copy and paste, the camera mirror, switching Wi-Fi, several screens, Windows 10, and AMD graphics cards. Stay near while you try it.
 
 ## 1. Blinky, the voice helper
 

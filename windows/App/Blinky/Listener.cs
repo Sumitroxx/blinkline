@@ -21,6 +21,14 @@ public sealed class Listener : IDisposable {
     /// Whose sentence it is. Asked at the moment it ends, and handed over with its words, because those come later.
     public Func<object?> Whose = () => null;
     public bool Talking => talking; public double Took { get; private set; }
+    /// Thinking ahead: the pause is noticed sooner, its words are told at once, and when nothing but silence follows, they are the words of the sentence. Then nothing is read twice.
+    public Func<bool> Ahead = () => false; const double Breath = .14;
+    /// What has been read so far, all of it. The second says that nothing was said since: you pause, or it is over.
+    public Action<string, bool>? OnRead; public Action? OnPause;
+    /// When the last sentence fell silent, on the clock of Environment.TickCount64.
+    public long Fell { get; private set; }
+    /// A reading that had all of the sentence and a moment of silence after it. at: where the voice ended. murmur: how much soft sound came after it began, which may be a last soft word.
+    sealed record Calm(int At, float[] Sound, Task<string?> Words); Calm? calm; int murmur;
     /// The real graphics card, by the number the engine gives it. The graphics inside the processor often come first in its list, and there the big model takes eight seconds for a sentence instead of half of one.
     static readonly Lazy<int?> card = new(() => { var l = new List<string>(); using var log = Whisper.net.Logger.LogProvider.AddLogger((_, m) => { if (m != null) lock (l) l.Add(m); }); WhisperFactory.GetRuntimeInfo(); lock (l) return Hearing.Card(l); });
     public static int? Card => card.Value;
@@ -29,7 +37,7 @@ public sealed class Listener : IDisposable {
     public async Task Warm() { await busy.WaitAsync(); try { await Words(new float[Rate]); } catch (Exception e) { OnError?.Invoke(e); } finally { busy.Release(); } }
     public void Open() { lock (gate) { Clear(); open = true; } }
     public void Shut() { lock (gate) { open = false; Clear(); } }
-    void Clear() { sound.Clear(); voiced = quiet = sinceRead = early = 0; talking = false; text = ""; id++; cut?.Cancel(); cut = null; settled = false; reads = changes = 0; kept = false; speech = silence = default; }
+    void Clear() { sound.Clear(); voiced = quiet = sinceRead = early = 0; talking = false; text = ""; id++; cut?.Cancel(); cut = null; settled = false; reads = changes = 0; kept = false; speech = silence = default; calm = null; }
     /// Ends the sentence now, for a key that is let go. It is always answered, also when nothing was said.
     public void Finish(object? whose = null) { lock (gate) { if (open && (talking || kept && sound.Count > Rate * 4 / 10)) Over(whose, !talking); else if (OnDone is { } f) Task.Run(() => f("", whose)); } }
     /// Takes sound at 16 kHz, one channel, in small pieces.
@@ -44,31 +52,46 @@ public sealed class Listener : IDisposable {
             }
             quiet = loud ? 0 : quiet + s.Length; sinceRead += s.Length; var pause = (double)quiet / Rate;
             if (sound.Count > Rate * 28) { Over(Whose()); return; }          // it hears thirty seconds at most in one go
-            if (pause > .32 && early != sound.Count - quiet) { early = sound.Count - quiet; Read(false); }          // the words are read at the start of a pause, so they are there when it is over
-            else if (sinceRead > Rate * Math.Clamp(Took * 1.4, .5, .9) && busy.CurrentCount > 0 && pause < .32) Read(false);
-            if (!held && pause > Math.Max(.45, Patience(text))) Over(Whose());
+            bool ahead = Ahead(); var breath = ahead ? Breath : .32; if (!loud && room.Faint) murmur += s.Length;
+            if (pause > breath && early != sound.Count - quiet) {          // the words are read at the start of a pause, so they are there when it is over
+                early = sound.Count - quiet; if (ahead && text.Length > 0 && OnPause is { } p) Task.Run(p); if (ahead && calm?.At == early) { if (calm.Words is { IsCompletedSuccessfully: true, Result: { } t } && OnRead is { } tells) Task.Run(() => tells(t, true)); } else Read(false);
+            }
+            else if (sinceRead > Rate * Math.Clamp(Took * 1.4, .5, .9) && busy.CurrentCount > 0 && pause < breath) Read(false);
+            if (!held && pause > Math.Max(.45, Patience(text)) && !(ahead && calm is { Words.IsCompleted: false } && pause < 4)) Over(Whose());          // the words of this pause are needed anyway, and only they show whether the sentence is complete
         }
     }
     /// faint: no voice was noticed, but the key was held. Then a polite nothing such as "Thank you" is not believed.
-    void Over(object? whose, bool faint = false) { Read(true, faint, whose); sound.Clear(); talking = false; voiced = quiet = sinceRead = early = 0; id++; text = ""; reads = changes = 0; kept = false; speech = silence = default; }
+    void Over(object? whose, bool faint = false) {
+        var fell = Environment.TickCount64 - quiet * 1000L / Rate; if (!faint && Ahead() && calm is { } c && c.At == sound.Count - quiet && murmur <= Rate / 10) Known(c, whose, fell); else Read(true, faint, whose, fell);
+        sound.Clear(); talking = false; voiced = quiet = sinceRead = early = 0; id++; text = ""; reads = changes = 0; kept = false; speech = silence = default; calm = null;
+    }
+    /// The sentence was read when the pause began, or that is just being done.
+    void Known(Calm c, object? whose, long fell) {
+        cut = null; settled = false; int n = reads; Task.Run(async () => { if (await c.Words is not { } t) { Read(c.Sound, whose, fell); return; } OnMeasured?.Invoke($"heard {c.Sound.Length / (double)Rate:0.0} s, {Count(t)} words, language {(Tongue == "auto" ? $"{spoken} {sure:0.00}" : Tongue)}, read {n} times along the way, the last when the pause began, in {Took:0.0} s"); Fell = fell; OnDone?.Invoke(t, whose); });
+    }
     static int Count(string t) => t.Split(' ', StringSplitOptions.RemoveEmptyEntries).Length;
-    void Read(bool final, bool faint = false, object? whose = null) {
-        sinceRead = 0; var a = sound.ToArray(); int me = id, n = reads, m = changes; bool still = quiet > Rate * 32 / 100; static string db((double sum, long n) x) => x.n == 0 ? "?" : $"{10 * Math.Log10(x.sum / x.n + 1e-12):0} dB"; var heard = final ? $"{db(speech)} over {db(silence)}" : ""; if (final) { cut?.Cancel(); cut = null; } var c = new CancellationTokenSource(); if (!final) cut = c;
+    /// The reading at the pause broke off, so it is done again.
+    async void Read(float[] a, object? whose, long fell) { await busy.WaitAsync(); var t = ""; try { await Tell(a, true); t = await Words(a); } catch (Exception e) { OnError?.Invoke(e); } finally { busy.Release(); } Fell = fell; OnDone?.Invoke(t, whose); }
+    void Read(bool final, bool faint = false, object? whose = null, long fell = 0) {
+        sinceRead = 0; var a = sound.ToArray(); int me = id, n = reads, m = changes, at = sound.Count - quiet; bool ahead = Ahead(), still = quiet > Rate * 32 / 100, whole = ahead && !final && quiet >= Rate / 10; static string db((double sum, long n) x) => x.n == 0 ? "?" : $"{10 * Math.Log10(x.sum / x.n + 1e-12):0} dB"; var heard = final ? $"{db(speech)} over {db(silence)}" : ""; if (final || whole) { cut?.Cancel(); cut = null; } var c = new CancellationTokenSource(); if (!final) cut = c;
+        TaskCompletionSource<string?>? told = null; if (whole) { told = new(TaskCreationOptions.RunContinuationsAsynchronously); calm = new(at, a, told.Task); murmur = 0; } else if (!final) calm = null;
         Task.Run(async () => {
-            if (final) await busy.WaitAsync(); else if (!await busy.WaitAsync(0)) return;
+            if (final || whole) await busy.WaitAsync(); else if (!await busy.WaitAsync(0)) return;
             try {
-                var t0 = Environment.TickCount64; await Tell(a, final); var t = await Words(a, c.Token); if (faint && Ghost(t, 1)) t = ""; Took = (Environment.TickCount64 - t0) / 1000.0;
-                if (final) { OnMeasured?.Invoke($"heard {a.Length / (double)Rate:0.0} s, {Count(t)} words, language {(Tongue == "auto" ? $"{spoken} {sure:0.00}" : Tongue)}, voice {heard}, read {n} times along the way, {m} with other words, the last in {Took:0.0} s"); OnDone?.Invoke(t, whose); } else { string view; lock (gate) { if (me != id) return; reads++; view = still ? t : Hearing.Steady(text, t); if (Count(Hearing.Steady(text, t)) < Count(text) - 1) changes++; text = t; } if (view.Length > 0) OnText?.Invoke(view); }
-            } catch (OperationCanceledException) { if (final) OnDone?.Invoke("", whose); } catch (Exception e) { OnError?.Invoke(e); if (final) OnDone?.Invoke("", whose); } finally { busy.Release(); }
+                c.Token.ThrowIfCancellationRequested(); var t0 = Environment.TickCount64; await Tell(a, final, whole); var t = await Words(a, c.Token); if (faint && Ghost(t, 1)) t = ""; Took = (Environment.TickCount64 - t0) / 1000.0; told?.TrySetResult(t);
+                if (final) { OnMeasured?.Invoke($"heard {a.Length / (double)Rate:0.0} s, {Count(t)} words, language {(Tongue == "auto" ? $"{spoken} {sure:0.00}" : Tongue)}, voice {heard}, read {n} times along the way, {m} with other words, the last in {Took:0.0} s"); Fell = fell; OnDone?.Invoke(t, whose); }
+                else { string view; bool rests; lock (gate) { if (me != id) return; reads++; rests = at == sound.Count - quiet && quiet > Rate * Breath; view = still || rests ? t : Hearing.Steady(text, t); if (Count(Hearing.Steady(text, t)) < Count(text) - 1) changes++; text = t; } if (view.Length > 0) OnText?.Invoke(view); if (ahead) OnRead?.Invoke(t, rests); }
+            } catch (OperationCanceledException) { if (final) OnDone?.Invoke("", whose); } catch (Exception e) { OnError?.Invoke(e); if (final) OnDone?.Invoke("", whose); } finally { told?.TrySetResult(null); busy.Release(); }
         });
     }
     /// What Whisper writes when nobody said anything.
     static bool Ghost(string t, float none) => Rx.Hit(@"^\W*(thank(s| you)( (so|very) much)?( for watching)?[^\p{L}]*|please subscribe.*|subtitles? by.*|you|bye[ -]?bye|(\[|\(|\*).*(\]|\)|\*)|♪.*)\W*$", t) && none > .35 || Rx.Hit(@"^\W*(\[[^\]]*\]|\([^)]*\)|\*[^*]*\*|♪+)?\W*$", t) || Rx.Hit("subtitles by|amara.org|thanks for watching", t);
     /// Which language it is, asked once in a sentence as soon as there is enough of it, and again at the end if that was unclear.
-    async Task Tell(float[] a, bool final) {
-        if (Tongue != "auto") return; if (!final && (settled || a.Length < Rate * 15 / 10)) return; if (final && settled) { settled = false; return; }
+    /// whole: this may be all of it, however short it is.
+    async Task Tell(float[] a, bool final, bool whole = false) {
+        if (Tongue != "auto") return; bool brief = a.Length < Rate * 15 / 10; if (!final && (settled || brief && !whole)) return; if (final && settled) { settled = false; return; }
         if (a.Length < Rate * 11 / 10) Array.Resize(ref a, Rate * 11 / 10); await using var p = factory.CreateBuilder().WithThreads(Math.Clamp(Environment.ProcessorCount / 2, 2, 8)).WithLanguageDetection().Build();
-        var x = p.DetectLanguageWithProbability(a); var y = x.language is { } l && likely.Contains(l) ? x : p.DetectLanguageWithProbability(a, likely); (spoken, settled) = Hearing.Tongue((x.language, x.probability), (y.language, y.probability), likely, spoken); sure = x.language == spoken ? x.probability : y.probability; if (final) settled = false;
+        var x = p.DetectLanguageWithProbability(a); var y = x.language is { } l && likely.Contains(l) ? x : p.DetectLanguageWithProbability(a, likely); (spoken, settled) = Hearing.Tongue((x.language, x.probability), (y.language, y.probability), likely, spoken); sure = x.language == spoken ? x.probability : y.probability; if (final || brief) settled = false;
     }
     public async Task<string> Words(float[] a, CancellationToken stop = default) {
         if (a.Length < Rate * 11 / 10) Array.Resize(ref a, Rate * 11 / 10); var b = factory.CreateBuilder().WithThreads(Math.Clamp(Environment.ProcessorCount / 2, 2, 8)).WithNoContext().WithSingleSegment().WithTemperature(0).WithProbabilities();

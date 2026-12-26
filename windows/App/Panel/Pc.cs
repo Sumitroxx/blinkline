@@ -1,10 +1,12 @@
 // Pc: what the pages and the voice helper can ask of this PC. Every call answers calmly: null or false means "not available here".
-using System.Collections.Concurrent; using System.Diagnostics; using System.IO; using System.Management; using System.Net.NetworkInformation; using System.Runtime.InteropServices; using System.Threading; using System.Windows.Media; using Microsoft.Win32;
+using System.Collections.Concurrent; using System.Diagnostics; using System.IO; using System.Management; using System.Net.NetworkInformation; using System.Runtime.CompilerServices; using System.Runtime.InteropServices; using System.Threading; using System.Windows.Media; using Microsoft.Win32;
 namespace Blinkline;
 
 public static class Pc {
-    static T? Try<T>(Func<T?> f) { try { return f(); } catch { return default; } }
-    static bool Did(Action f) { try { f(); return true; } catch { return false; } }
+    static T? Try<T>(Func<T?> f, [CallerMemberName] string at = "") { try { return f(); } catch (Exception e) { Slips.Note(e, at); return default; } }
+    /// About a program that may belong to Windows or to an administrator. That it says no is nothing to note.
+    static T? Ask<T>(Func<T?> f) { try { return f(); } catch { return default; } }
+    static bool Did(Action f, [CallerMemberName] string at = "") { try { f(); return true; } catch (Exception e) { Slips.Note(e, at); return false; } }
 
     // MARK: sound
     [ComImport, Guid("BCDE0395-E52F-467C-8E3D-C4579291692E")] class DeviceList;
@@ -113,8 +115,8 @@ public static class Pc {
     internal static bool Start(string what, string args = "") => Did(() => Process.Start(new ProcessStartInfo(what, args) { UseShellExecute = true })?.Dispose());
 
     /// True, false, or null when there is no Wi-Fi here.
-    public static async Task<bool?> Wifi() { try { return await Radio() is { } r ? r.State == Windows.Devices.Radios.RadioState.On : null; } catch { return null; } }
-    public static async Task<bool> SetWifi(bool on) { try { return await Radio() is { } r && await r.SetStateAsync(on ? Windows.Devices.Radios.RadioState.On : Windows.Devices.Radios.RadioState.Off) == Windows.Devices.Radios.RadioAccessStatus.Allowed; } catch { return false; } }
+    public static async Task<bool?> Wifi() { try { return await Radio() is { } r ? r.State == Windows.Devices.Radios.RadioState.On : null; } catch (Exception slip) { Slips.Note(slip); return null; } }
+    public static async Task<bool> SetWifi(bool on) { try { return await Radio() is { } r && await r.SetStateAsync(on ? Windows.Devices.Radios.RadioState.On : Windows.Devices.Radios.RadioState.Off) == Windows.Devices.Radios.RadioAccessStatus.Allowed; } catch (Exception slip) { Slips.Note(slip); return false; } }
     static async Task<Windows.Devices.Radios.Radio?> Radio() => (await Windows.Devices.Radios.Radio.GetRadiosAsync()).FirstOrDefault(r => r.Kind == Windows.Devices.Radios.RadioKind.WiFi);
 
     // MARK: battery, processor, memory, network, disk
@@ -144,17 +146,17 @@ public static class Pc {
     public static IReadOnlyList<AppUse> TopApps(int most = 6) { lock (named) {
         var now = new Dictionary<int, double>(); var by = new Dictionary<string, (double mem, double cpu, bool window, int pid)>(); var at = Environment.TickCount64; var dt = spentAt == 0 ? 0 : (at - spentAt) / 1000.0; spentAt = at;
         foreach (var p in Try(Process.GetProcesses) ?? []) using (p) try {
-            if (p.Id <= 4) continue; var k = p.ProcessName; if (k is "Memory Compression" or "Registry" or "Secure System") continue; double mem = p.PrivateMemorySize64 is > 0 and var own ? own : p.WorkingSet64, c = Try(() => p.TotalProcessorTime.TotalSeconds); now[p.Id] = c;
-            var o = by.GetValueOrDefault(k); by[k] = (o.mem + mem, o.cpu + (dt > 0 && spent.TryGetValue(p.Id, out var was) ? Math.Max(0, c - was) / dt / Environment.ProcessorCount : 0), o.window || Try(() => p.MainWindowHandle != 0), o.pid == 0 ? p.Id : o.pid);
+            if (p.Id <= 4) continue; var k = p.ProcessName; if (k is "Memory Compression" or "Registry" or "Secure System") continue; double mem = p.PrivateMemorySize64 is > 0 and var own ? own : p.WorkingSet64, c = Ask(() => p.TotalProcessorTime.TotalSeconds); now[p.Id] = c;
+            var o = by.GetValueOrDefault(k); by[k] = (o.mem + mem, o.cpu + (dt > 0 && spent.TryGetValue(p.Id, out var was) ? Math.Max(0, c - was) / dt / Environment.ProcessorCount : 0), o.window || Ask(() => p.MainWindowHandle != 0), o.pid == 0 ? p.Id : o.pid);
         } catch { }
         spent = now; return [.. by.OrderByDescending(x => x.Value.mem).Take(most).Select(x => { var n = Name(x.Key, x.Value.pid); return new AppUse(n.name, x.Key, n.file, x.Value.mem, x.Value.cpu, x.Value.window && x.Key is not ("explorer" or "dwm") && x.Value.pid != Environment.ProcessId); })];
     } }
     static (string name, string? file) Name(string key, int pid) {
-        if (named.TryGetValue(key, out var n)) return n; string? file = Try(() => { using var p = Process.GetProcessById(pid); return p.MainModule?.FileName; }), t = file == null ? null : Try(() => FileVersionInfo.GetVersionInfo(file).FileDescription)?.Trim();
+        if (named.TryGetValue(key, out var n)) return n; string? file = Ask(() => { using var p = Process.GetProcessById(pid); return p.MainModule?.FileName; }), t = file == null ? null : Ask(() => FileVersionInfo.GetVersionInfo(file).FileDescription)?.Trim();
         return named[key] = (string.IsNullOrEmpty(t) || t.Length > 40 ? key.Length > 0 ? char.ToUpperInvariant(key[0]) + key[1..] : key : t, file);
     }
     /// Asks an app to close, like clicking its X. It can still ask to save.
-    public static bool Quit(string key) { bool any = false; foreach (var p in Try(() => Process.GetProcessesByName(key)) ?? []) using (p) any |= Try(() => p.CloseMainWindow()); return any; }
+    public static bool Quit(string key) { bool any = false; foreach (var p in Try(() => Process.GetProcessesByName(key)) ?? []) using (p) any |= Ask(() => p.CloseMainWindow()); return any; }
 
     // MARK: start with Windows
     const string run = @"Software\Microsoft\Windows\CurrentVersion\Run";
@@ -169,7 +171,7 @@ public static class Pc {
             using var s = new Windows.Media.SpeechSynthesis.SpeechSynthesizer(); var sound = await s.SynthesizeTextToStreamAsync(text.Length > 20000 ? text[..20000] : text); if (mine != turn) return true;
             var p = voice = new() { AudioCategory = Windows.Media.Playback.MediaPlayerAudioCategory.Speech }; p.CommandManager.IsEnabled = false; void end() { if (mine == turn) StopReading(); } p.MediaEnded += (_, _) => end(); p.MediaFailed += (_, _) => end();
             p.Source = Windows.Media.Core.MediaSource.CreateFromStream(sound, sound.ContentType); Reading = true; p.Play(); Did(() => ReadingChanged?.Invoke()); return true;
-        } catch { StopReading(); return false; }
+        } catch (Exception slip) { Slips.Note(slip); StopReading(); return false; }
     }
     public static void StopReading() { turn++; var p = voice; voice = null; if (p != null) Task.Run(() => Did(() => { p.Pause(); p.Dispose(); })); if (Reading) { Reading = false; Did(() => ReadingChanged?.Invoke()); } }
 
@@ -184,7 +186,7 @@ public static class Pc {
     [DllImport("user32")] static extern bool IsIconic(nint h);
     public static bool Front(int pid) => Try(() => {
         var up = new Dictionary<int, int>(); var s = CreateToolhelp32Snapshot(2, 0); if (s == -1) return false; try { var e = new Entry { size = (uint)Marshal.SizeOf<Entry>() }; for (var ok = Process32FirstW(s, ref e); ok; ok = Process32NextW(s, ref e)) up[(int)e.pid] = (int)e.parent; } finally { CloseHandle(s); }
-        for (int i = 0; i < 14 && pid > 4; i++) { var h = Try(() => { using var p = Process.GetProcessById(pid); return p.ProcessName == "explorer" ? 0 : p.MainWindowHandle; }); if (h != 0) { if (IsIconic(h)) ShowWindow(h, 9); return SetForegroundWindow(h); } if (!up.TryGetValue(pid, out pid)) return false; }
+        for (int i = 0; i < 14 && pid > 4; i++) { var h = Ask(() => { using var p = Process.GetProcessById(pid); return p.ProcessName == "explorer" ? 0 : p.MainWindowHandle; }); if (h != 0) { if (IsIconic(h)) ShowWindow(h, 9); return SetForegroundWindow(h); } if (!up.TryGetValue(pid, out pid)) return false; }
         return false;
     });
 }

@@ -13,18 +13,21 @@ public sealed partial class Helper {
 
     void Rooms() { Changed += Follow; watch = new(DispatcherPriority.Background) { Interval = TimeSpan.FromSeconds(10) }; watch.Tick += (_, _) => Unused(); watch.Start(); Task.Run(() => Meant.For("she had no lunch with us yesterday", new())); }          // building the patterns takes a tenth of a second, so it is done before the first sentence
     /// Whatever it did or said shows that you two are talking. A dash of Claude leads straight back to Listening, so it doesn't count.
-    void Follow() { if (live != wasLive) { wasLive = live; if (live) opened = Now; } if (State is Stage.Acting or Stage.Asking or Stage.Done or Stage.Failed) near = Now; if (State != Stage.Thinking) doubt = false; }
+    void Follow() { Watch.Shared.Eyes(live || State != Stage.Off); if (live != wasLive) { wasLive = live; if (live) opened = Now; } if (State is Stage.Acting or Stage.Asking or Stage.Done or Stage.Failed) near = Now; if (State != Stage.Thinking) doubt = false; }
 
     /// True: this was talk in the room, and it ends here. Called before a sentence is taken as a request or as a word in between.
     bool Stays(string t) {
         var before = weighed; bool key = talking || held || downAt > opened && downAt > before && Now - downAt < TimeSpan.FromSeconds(40); weighed = Now; held = talking;
         if (!live || !Filters || key) { doubt = false; return false; }          // with the talk key held, all of it is meant. The press that opened the microphone doesn't count
         // A task that waits by itself for hours is no reason to pass on all that is said meanwhile. One that works, or that asked you something, is.
-        bool open = Busy && !doubt || asked is { } a && Now - a < TimeSpan.FromSeconds(waits ? 300 : 40) || Goal?.Phase == Goal.Step.Working; var w = Around;
-        bool known(string x) => Learn.Taught(x) != null || AgendaDesk.Shared.Knows(x) || Memory.Asks(x) || Leave.Only(x) || Goal != null && Goal.Word(x) != null || Quick.Find(x, new(Learn, w) { Items = H.Items, App = H.Bundle, Url = H.Url, Title = H.Title, Place = Venue, Steady = true }) != null;
-        var v = Meant.For(t, new() { Since = (Now - near).TotalSeconds, Open = open, Noise = Risky, Names = [.. Desk.All().Select(x => x.App), .. H.Names], World = w, Known = known, Passed = Now - passedAt < TimeSpan.FromSeconds(Meant.Near) ? passed : "" });
+        bool open = Busy && !doubt || asked is { } a && Now - a < TimeSpan.FromSeconds(waits ? 300 : 40) || Goal?.Phase == Goal.Step.Working; var v = Meant.For(t, Air(open));
         if (v != Meant.Say.No) { doubt = v == Meant.Say.Ask; return false; }
         Unmeant(t); passed = t; passedAt = Now; Note("stayed on the PC"); if (!Busy) { Heard = ""; Line = "Listening"; Set(Stage.Listening); } return true;
+    }
+    /// What is known right now about whom you may be talking to. open: a word may belong to something that is going on.
+    Meant.Context Air(bool open) {
+        var w = Around; bool known(string x) => Learn.Taught(x) != null || AgendaDesk.Shared.Knows(x) || Memory.Asks(x) || Leave.Only(x) || Goal != null && Goal.Word(x) != null || Quick.Find(x, new(Learn, w) { Items = H.Items, App = H.Bundle, Url = H.Url, Title = H.Title, Place = Venue, Steady = true }) != null;
+        return new() { Since = (Now - near).TotalSeconds, Open = open, Noise = Risky, Names = [.. Desk.All().Select(x => x.App), .. H.Names], World = w, Known = known, Passed = Now - passedAt < TimeSpan.FromSeconds(Meant.Near) ? passed : "" };
     }
     /// The same as after a dash of Claude, see End: an order in these words is forgotten, a no in them stays. While another sentence is still being thought about, its own yes must not get lost, so there only a no counts.
     void Unmeant(string t) { if (!Busy) { mandates.Hear(t, null, false, !Risky, Goal != null); mandates.Unheard(); } else if (Leave.Withdrawn(t)) mandates.Hear(t, null, false, false, Goal != null, true); }
