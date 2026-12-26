@@ -8,7 +8,7 @@ final class SecondEar {
     private var fixed = "", soft = "", fed = 0.0, cut = 0.0, reader: Task<Void, Never>?
     /// What it heard since the last new sentence.
     var text: String { lock.lock(); defer { lock.unlock() }; return (fixed + soft).trimmingCharacters(in: .whitespacesAndNewlines) }
-    /// Only with a language that is already on this Mac: nothing is downloaded.
+    /// Only with a language that is on this Mac. install gets a missing one.
     init?(_ locale: Locale, _ from: AVAudioFormat) async {
         guard SpeechTranscriber.isAvailable, let l = await SpeechTranscriber.supportedLocale(equivalentTo: locale), await SpeechTranscriber.installedLocales.contains(where: { $0.identifier(.bcp47) == l.identifier(.bcp47) }) else { return nil }
         let m = SpeechTranscriber(locale: l, transcriptionOptions: [], reportingOptions: [.volatileResults, .fastResults], attributeOptions: [])
@@ -27,5 +27,16 @@ final class SecondEar {
         guard o.frameLength > 0 else { return }; lock.lock(); fed += Double(o.frameLength) / format.sampleRate; lock.unlock(); input.yield(AnalyzerInput(buffer: o))
     }
     func next() { lock.lock(); cut = fed; fixed = ""; soft = ""; lock.unlock(); let a = analyzer; Task { try? await a.finalize(through: nil) } }
+    /// Lets macOS fetch Apple's speech model for this language, once. Only the model comes in, nothing of yours goes out.
+    static func install(_ locale: Locale) async -> Bool {
+        guard SpeechTranscriber.isAvailable, let l = await SpeechTranscriber.supportedLocale(equivalentTo: locale) else { return false }
+        if await SpeechTranscriber.installedLocales.contains(where: { $0.identifier(.bcp47) == l.identifier(.bcp47) }) { return true }
+        let m = SpeechTranscriber(locale: l, transcriptionOptions: [], reportingOptions: [], attributeOptions: [])
+        do { if let r = try await AssetInventory.assetInstallationRequest(supporting: [m]) { try await r.downloadAndInstall() }; return true } catch { return false }
+    }
+    /// A whole sentence at once, for the voice check. Nil: this language isn't here.
+    static func read(_ b: AVAudioPCMBuffer, _ locale: Locale) async -> String? {
+        guard let e = await SecondEar(locale, b.format) else { return nil }; e.feed(b); e.input.finish(); try? await e.analyzer.finalizeAndFinishThroughEndOfInput(); await e.reader?.value; return e.text
+    }
     func stop() { input.finish(); reader?.cancel(); let a = analyzer; Task { await a.cancelAndFinishNow() } }
 }

@@ -40,7 +40,8 @@ final class ChatStore: ObservableObject {
     func start() {
         guard AccountStore.shared.on, !begun else { return }; begun = true
         if !Paths.exists(events) { FileManager.default.createFile(atPath: events, contents: nil) }
-        offset = (try? FileManager.default.attributesOfItem(atPath: events)[.size] as? UInt64) ?? 0
+        else { _ = truncate(events, 0) }          // from before the start: old news
+        offset = 0
         watch = FileWatch(events) { [weak self] in self?.poll() }
         tick = every(2, tolerance: 0.5) { [weak self] in
             guard let self else { return }
@@ -91,7 +92,8 @@ final class ChatStore: ObservableObject {
         guard size > offset else { return }
         h.seek(toFileOffset: offset); let d = h.readDataToEndOfFile(); offset = size
         for l in d.split(separator: 10) { handle(Data(l)) }
-        if size > 400_000, let w = FileHandle(forWritingAtPath: events) { w.truncateFile(atOffset: 0); try? w.close(); offset = 0 }
+        // What is read isn't needed any more. When something new came in this moment, the next round takes care of it.
+        if let w = FileHandle(forWritingAtPath: events) { if w.seekToEndOfFile() == size { w.truncateFile(atOffset: 0); offset = 0 }; try? w.close() }
         refresh()
     }
     private func handle(_ line: Data) {
@@ -391,21 +393,31 @@ final class AskStore: ObservableObject {
         if let done = Commands.perform(q) { if done.isEmpty { return }; withAnimation(Move.soft) { question = q; answer = done; busy = false; ok = true }; return }
         ask(q, "\(q)\n\n(Asked from a small panel on a Mac. Answer in plain words, at most 8 short lines, no headings.)")
     }
-    func ask(_ title: String, _ prompt: String, tools: [String] = [], dirs: [String] = [], then: ((String) -> Void)? = nil) {
+    func ask(_ title: String, _ prompt: String, tools: [String] = [], file: String? = nil, then: ((String) -> Void)? = nil) {
         guard AccountStore.shared.on, let exe = Paths.claude else { question = title; answer = "I don't know that one. Try: timer 10, volume 40, dark, open Safari, 23*7."; ok = false; return }
         turn += 1; let mine = turn
         withAnimation(Move.soft) { question = title; answer = ""; busy = true; ok = true }
         // Only the tools a question needs: looking at one file, or searching the web. Never running or changing anything,
         // whatever a file or a web page may ask for, and none of your other connected tools.
         let use = tools.isEmpty ? ["WebSearch"] : tools
-        var a = ["-p", "--model", "sonnet", "--output-format", "text", "--strict-mcp-config", "--tools", use.joined(separator: ","), "--allowedTools", use.joined(separator: ",")]
-        for d in dirs { a += ["--add-dir", d] }
-        run(exe, a, env: ["USAGECARD_SKIP": "1"], input: prompt, timeout: 180) { [weak self] s, code in
-            guard let self, self.turn == mine else { return }
+        // Nothing of it is kept on disk, and a file is read from an empty folder with only a copy of it. There Read needs no yes, and everywhere else it gets none.
+        var a = ["-p", "--model", "sonnet", "--output-format", "text", "--strict-mcp-config", "--no-session-persistence", "--setting-sources", "", "--tools", use.joined(separator: ",")]; if file == nil { a += ["--allowedTools", use.joined(separator: ",")] }
+        let room = NSTemporaryDirectory() + "blinkline-ask-" + UUID().uuidString
+        func go(_ q: String) { run(exe, a, env: ["USAGECARD_SKIP": "1"], input: q, timeout: 180, dir: room, done: back) }
+        func back(_ s: String, _ code: Int32) {
+            try? FileManager.default.removeItem(atPath: room); guard self.turn == mine else { return }
             self.answered = Date()
             if !NotchModel.shared.open { Live.shared.flash(Peek(id: "answer", icon: .symbol("sparkle"), title: title, sub: ChatStore.plain(s), tint: Color(hex: 0xFF8552), mood: .happy, act: { NotchModel.shared.open(.claude, pinned: true) }), for: 8) }
-            withAnimation(Move.soft) { self.busy = false; self.ok = code == 0; self.answer = s.isEmpty ? "Claude didn't answer. Try again." : s }
+            withAnimation(Move.soft) { self.busy = false; self.ok = code == 0; self.answer = s.isEmpty ? "Claude didn't answer. Try again." : code == 0 ? s : Brain.plain(s)?.text ?? s }
             if code == 0 { then?(s) }
+        }
+        DispatchQueue.global(qos: .userInitiated).async {
+            let fm = FileManager.default; do {
+                try fm.createDirectory(atPath: room, withIntermediateDirectories: true, attributes: [.posixPermissions: 0o700]); guard let file else { go(prompt); return }
+                let u = URL(fileURLWithPath: file).resolvingSymlinksInPath(), e = u.pathExtension, to = room + "/file" + (e.isEmpty ? "" : "." + e); var dir: ObjCBool = false
+                guard fm.fileExists(atPath: u.path, isDirectory: &dir), !dir.boolValue else { DispatchQueue.main.async { back("That is a folder or it is gone. I can only read one file.", 1) }; return }
+                try fm.copyItem(atPath: u.path, toPath: to); go(prompt + "\n\nFile: \(to)")
+            } catch { DispatchQueue.main.async { back("That file couldn't be opened.", 1) } }
         }
     }
     func clear() { turn += 1; withAnimation(Move.soft) { answer = ""; question = ""; busy = false } }

@@ -56,11 +56,52 @@ Blinky reads the window in front, decides the steps with your own Claude, and ca
 
 ![Flowchart: you speak, words become text, a simple command runs at once and anything else goes to your own Claude, every step passes a safety check, risky steps ask you first, then Blinky looks again until the task is done](docs/fig/how-blinky-works.svg)
 
-**It can finish longer tasks.** Ask Blinky to get another chat to do a job, and it waits for the reply, answers and goes on until the job is done. It gives up after three failed tries, 30 rounds or six hours, and it still asks before anything risky.
+**It can finish longer tasks.** Ask Blinky to get another chat to do a job, and it waits for the reply, answers and goes on until the job is done. It does every step itself: it finds and attaches files, answers what the task already settles, and doesn't hand a click back to you. While you're away it says yes to another assistant only to plain questions such as "Shall I continue?", with nothing about sending, paying, deleting, publishing or permissions near them. Before it gives away a file you didn't speak of, it asks. Everything else waits for your yes. It gives up after three failed tries, 30 rounds or six hours.
 
-**You stay in charge.** Blinky asks before it sends, pays, deletes or changes a permission. It never types passwords. Move the mouse and it waits. `Esc` stops it.
+**It listens with two recognizers.** Apple's older one shows the words as you speak. On macOS 26 the newer one listens along, and if its language model is missing, Blinky asks macOS to install it from Apple. When the two disagree, nothing is done on the spot: Claude gets both versions and the screen. If Blinky often mishears you, run **Voice check** on its page. You read five English sentences aloud, and it picks the kind of English and the recognizer that make the fewest mistakes. The sound stays in memory and is dropped afterwards.
+
+**Your request can be the yes.** "Upload the video from Downloads to YouTube and post it" names the outcome, the place and the file, so Blinky does every step, the last click included, once. It still asks when something doesn't match: another site, a file you didn't name, a sensitive name such as "passport", an audience you haven't mentioned, or a sentence it may have misheard. Paying, deleting, permissions and running code always ask.
+
+**It remembers.** What is open, what is done and what failed is written down. After a restart, "go on" or "what were you doing?" works.
+
+**Reminders and jobs at a set time.** "Remind me at 1 PM to call the bank" rings at 1 PM. "At 2 AM, upload the video that chat is making" is done by itself. Ask "will you be able to do it at 1 AM?" and Blinky checks this Mac and tells you what stands in the way. For a job at night the Mac has to be on, plugged in, with the lid open, and **unlocked**: Blinky opens no lock. Anyone in the room can then use the Mac. If it can't finish, it says so when you're back, and never tries a step twice that may have gone out.
+
+*Posting without a second question, reminders and jobs at a set time are new in 0.4. They passed simulated jobs and nights, and the app was built and self-checked on one Mac. A real upload and a real night job haven't been tried yet, so stay near for the first ones.*
+
+**You stay in charge.** Otherwise Blinky asks before it sends, pays, deletes or changes a permission. It never types passwords. "Undo what you did with the files" takes back what it moved, renamed or put in the Trash in the last job. Move the mouse and it waits. `Esc` stops it.
 
 **It isn't perfect.** In one morning's log of an earlier version, 51 of 69 requests were done. It recognizes buttons by their labels, so it can miss one. The five tasks in the recording above were filmed three times, and all 15 got done. In two of those takes it first made the whole list bold, noticed, undid it and then did it right. Watch it while it works, and don't leave it alone with anything important.
+
+### From your phone
+
+Phone control puts Blinky into the official Claude app on your phone. It uses Claude Code's [Remote Control](https://code.claude.com/docs/en/remote-control), so there is no second app, no tunnel and no server of ours.
+
+You need Claude Code signed in with a claude.ai account on a paid plan (an API key doesn't work), and the same account on the phone. On a Team or Enterprise plan an owner has to allow Remote Control first, in [the admin settings](https://claude.ai/admin-settings/claude-code).
+
+1. On the Mac, open Blinky's page and switch on **Use it from your phone**. A Terminal window opens.
+2. The first time, answer `y` to the questions in that window. Leave it open; you can minimize it.
+3. On the phone, install **Claude** from the App Store or Play Store and sign in with the same account.
+4. Open **Code** in the app and choose **Blinky**.
+5. Write what you want: "set a 10 minute timer", "what's on my Mac's screen?", "open the budget and tell me the total".
+
+| Tool | What it does | Phone asks first |
+|---|---|---|
+| `do` | gives Blinky a task on the Mac's screen | no, but Blinky's own questions still come |
+| `wait` | waits for the task that is under way | no |
+| `status` | task, open question, timer, battery, chats, usage, notes, shelf, settings and more | no |
+| `stop` | stops Blinky and ends its task | no |
+| `control` | volume, timer, music, notes, shelf, panel and other things done at once | no |
+| `setting` | changes a setting | no |
+| `sure` | empties the Trash, clears lists, opens AirDrop, turns on the microphone, quits an app and the like | **yes** |
+| `screen` | a picture of the screen | no |
+| `approve` | passes on your yes to Blinky's question | **yes**, with the exact question |
+| `decline` | passes on your no | no |
+
+- **The Mac has to be awake and unlocked** for tasks and pictures. While the window is open it keeps the Mac from going to sleep by itself. On a locked Mac only `status`, `stop` and the direct controls work.
+- **A question waits 15 minutes** while phone control is on, instead of 90 seconds. Then it counts as a no.
+- **To end it,** switch it off on Blinky's page, close the Terminal window, or tell the phone to switch phone control off.
+
+This part is new. The connection inside the Mac was tested with a pretend app on Linux and with the real Claude Code. The whole way from a real phone to a real Mac has not been tested yet.
 
 ## 2. The panel
 
@@ -76,7 +117,7 @@ Blinky reads the window in front, decides the steps with your own Claude, and ca
 - **Notes:** a notepad that turns into a teleprompter right under the camera.
 - **Mac:** processor, memory, network, battery, and the apps using the most memory.
 - **Claude:** every Claude Code chat on this Mac, and a box that asks Claude or does small things directly, such as `timer 10`, `volume 40` or `23*7`. This page also needs Claude Code.
-- **Plan usage:** how much of your 5-hour and weekly Claude limits is left, and whether you'll run out early. The numbers come from Claude's own `/usage` command, which costs nothing.
+- **Plan usage:** how much of your 5-hour and weekly Claude limits is left, and whether you'll run out early. A button on Home fetches the numbers again. The numbers come from Claude's own `/usage` command, which costs nothing.
 
 You choose which pages you see.
 
@@ -98,12 +139,15 @@ You choose which pages you see.
 
 ![Diagram: Blinky, the claude tool and the panel run on your Mac. Your words, name, window text and sometimes a picture go to Claude, speech goes to Apple only if your Mac can't handle your language, and weather or currency questions go to public services](docs/fig/what-leaves-your-mac.svg)
 
-- **No account, no tracking, no server of ours.** The app opens no network ports.
+- **No account, no tracking, no server of ours.** The app opens no network ports. With phone control on, it opens one local socket file that only your own user can use.
 - **Your Claude sign-in stays with Claude.** Blinkline starts the `claude` tool that is already on your Mac. It never asks for your password, and it has no code that reads or stores your sign-in. The plan usage numbers come from that same tool.
-- **What Blinky sends to Claude:** what you said, your name as set on this Mac, the text of the window in front, and, when text isn't enough, a picture of your screen. Password managers are cut out of the picture. Pictures are kept in memory for a minute at most.
+- **What Blinky sends to Claude:** what you said, your name as set on this Mac, the rules and names you taught it, your open reminders and jobs, the text of the window in front, marked text, the titles of open windows, pop-ups and notifications of the last 45 seconds, and, when text isn't enough, a picture of your screen. Codes, passwords, keys and account numbers it recognizes become (hidden) in text and are painted over in pictures. This is best effort: it can miss one, and other windows in a picture aren't checked. Password managers are cut out, and titles of private browsing windows are left out. When it needs the web, it searches with words that Claude chooses. Pictures are kept in memory for a minute at most.
+- **What Blinky remembers of a task:** your request, what is done, the files, links and titles it needs, and what failed. That stays in one file on this Mac that only you can read, for a week at most, so “go on” works after a restart. Nothing goes on by itself then, and an old yes no longer counts. Passwords, codes and long numbers are taken out as far as they can be recognized. The names of the buttons that led to a finished task are kept for 90 days. Blinky's page shows all of it, and you can delete it there.
+- **Reminders and jobs** are in one file on this Mac that only you can read. Blinky's page shows them, and you can cancel each one there.
 - **When Blinky looks:** only when you talk to it, or while it works on a task you gave it. For a longer task it checks one window for the words it waits for, also when it isn't listening.
-- **What the ask box sends to Claude:** your question, or a file from the shelf when you ask about it. It can't run or change anything.
-- **Your voice** is turned into text on your Mac when macOS supports that for your language. If not, Apple's speech service does it.
+- **What phone control sends:** what you write on the phone, Blinky's answers and questions, and what you ask to see, such as notes, chat titles, notifications, clipboard history or a picture of the screen. All of it becomes part of a Claude Code session in your account. That session gets Blinky's tools only: no shell, no files, no web, none of your connected services and none of your other MCP servers. Hooks from your own Claude Code settings are switched off there. What you see on the phone stays in that session, in your account and in `~/.claude/projects` on this Mac, until you delete it.
+- **What the ask box sends to Claude:** your question, or a file from the shelf when you ask about it. Nothing of it is saved on this Mac, and Claude can read only a copy of that one file. It can't run or change anything.
+- **Your voice** is turned into text on your Mac when macOS supports that for your language. If not, Apple's speech service does it, and the names you taught Blinky and the names of open apps go along to help it understand. On macOS 26, Apple's newer speech model is downloaded from Apple when it's missing.
 - **Weather and currency** questions go to open-meteo.com and open.er-api.com, with just the place or the currency.
 - **Clipboard history** is off by default, kept in memory only, and skips what password managers mark as secret.
 

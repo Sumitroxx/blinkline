@@ -102,7 +102,7 @@ final class Watch: NSObject, ObservableObject, SCStreamOutput, SCStreamDelegate 
         if Helper.telling { print(String(format: "        · change at %.2f,%.2f size %.2f×%.2f, by itself: %@, you were busy %.1f s ago", b.minX, b.minY, b.width, b.height, alone ? "yes" : "no", Watch.touched)) }
         let now = Date(), l = Windows.all().filter { $0.place == .here }, s = screen.size
         if let old = known {                                   // windows that were only there for a moment
-            for w in l where !old.contains(w) && w.frame.width * w.frame.height < s.width * s.height * 0.4 { passing[w.id] = (now, "a small window of \(w.app)" + (w.title.isEmpty ? "" : " “\(w.title.prefix(60))”") + " at the \(Watch.place(w.frame, s))") }
+            for w in l where !old.contains(w) && w.frame.width * w.frame.height < s.width * s.height * 0.4 { passing[w.id] = (now, "a small window of \(w.app)" + (w.told.isEmpty ? "" : " “\(w.told.prefix(60))”") + " at the \(Watch.place(w.frame, s))") }
             for w in old where !l.contains(w) { if let p = passing.removeValue(forKey: w.id), now.timeIntervalSince(p.0) < 25, alone { add(p.1, at: p.0, gone: true) } }
         }; known = l
         let r = CGRect(x: screen.minX + b.minX * s.width, y: screen.minY + b.minY * s.height, width: b.width * s.width, height: b.height * s.height)
@@ -110,26 +110,26 @@ final class Watch: NSObject, ObservableObject, SCStreamOutput, SCStreamDelegate 
         guard alone, let t = Watch.popup(r) else { return }; add("\(t.kind) at the \(Watch.place(r, s)): “\(t.text)”", at: now)
     }
     private func add(_ what: String, at: Date, gone: Bool = false) {
-        guard !Watch.hidden else { return }; lock.lock(); defer { lock.unlock() }
+        guard !Watch.hidden else { return }; let cover = Hands.shared.veiled + Watch.codes(); lock.lock(); defer { lock.unlock() }
         if let i = events.lastIndex(where: { $0.what == what && at.timeIntervalSince($0.at) < 40 }) { if gone { events[i].gone = true }; return }
         events.append(Event(at: at, what: what, gone: gone)); if events.count > 12 { events.removeFirst() }
-        stills.removeAll { Date().timeIntervalSince($0.at) > 60 }; if let p = frame, let j = Watch.jpeg(p) { stills.append((at, j)); if stills.count > 3 { stills.removeFirst() } }
+        stills.removeAll { Date().timeIntervalSince($0.at) > 60 }; if let p = frame, let j = Watch.jpeg(p, cover, scale, screen.origin) { stills.append((at, j)); if stills.count > 3 { stills.removeFirst() } }
         let n = events.count; DispatchQueue.main.async { Helper.shared.note("noticed something (\(n))") }
     }
-    private static var hidden: Bool { Guard.enter(NSWorkspace.shared.frontmostApplication?.bundleIdentifier ?? "") != .fine }
+    private static var hidden: Bool { Hands.shared.shut }
     static func place(_ r: CGRect, _ s: CGSize) -> String {
         let x = r.midX / max(1, s.width), y = r.midY / max(1, s.height), v = y < 0.35 ? "top" : y > 0.65 ? "bottom" : "", h = x < 0.35 ? "left" : x > 0.65 ? "right" : ""; return v.isEmpty && h.isEmpty ? "middle" : (v + " " + h).trimmingCharacters(in: .whitespaces)
     }
     private static func get(_ e: AXUIElement, _ k: String) -> AnyObject? { var v: CFTypeRef?; return AXUIElementCopyAttributeValue(e, k as CFString, &v) == .success ? v : nil }
     /// The words in a part of the screen, one after the other.
-    static func words(_ e: AXUIElement, _ most: Int = 180) -> String {
+    static func words(_ e: AXUIElement, _ most: Int = 180, raw: Bool = false) -> String {
         var o: [String] = [], n = 0, long = 0
         func go(_ e: AXUIElement, _ d: Int) {
             n += 1; if n > 120 || d > 14 || long > most { return }; let role = get(e, "AXRole") as? String ?? ""
             let t = ((role == "AXStaticText" ? get(e, "AXValue") as? String : nil) ?? (get(e, "AXTitle") as? String) ?? (get(e, "AXDescription") as? String) ?? "").trimmingCharacters(in: .whitespacesAndNewlines).replacingOccurrences(of: "\n", with: " ")
             if t.count > 1, !(o.contains { $0.contains(t) }) { o.append(t); long += t.count }; if role == "AXStaticText" { return }; for c in (get(e, "AXChildren") as? [AXUIElement] ?? []).prefix(30) { go(c, d + 1) }
         }
-        go(e, 0); return Watch.secret(String(o.joined(separator: ", ").prefix(most)))
+        go(e, 0); let s = o.joined(separator: ", "); return String((raw ? s : Watch.secret(Secret.hide(s))).prefix(most))
     }
     /// Codes and long numbers stay on the Mac.
     static func secret(_ s: String) -> String { s.replacingOccurrences(of: #"\b\d(?:[ -]?\d){3,}\b"#, with: "…", options: .regularExpression) }
@@ -154,6 +154,16 @@ final class Watch: NSObject, ObservableObject, SCStreamOutput, SCStreamDelegate 
         func go(_ e: AXUIElement, _ d: Int) { if d > 7 || o.count > 2 { return }; if (get(e, "AXSubrole") as? String ?? "").hasPrefix("AXNotificationCenter") { let t = words(e, 150); if t.count > 2 { o.append(t) }; return }; for c in get(e, "AXChildren") as? [AXUIElement] ?? [] { go(c, d + 1) } }
         for w in get(a, "AXWindows") as? [AXUIElement] ?? [] { go(w, 0) }; return o
     }
+    /// Where a notification with a code in it stands right now, so no picture shows it. Its other words come as text.
+    static func codes() -> [CGRect] {
+        guard let nc = NSRunningApplication.runningApplications(withBundleIdentifier: NoticeStore.host).first else { return [] }; let a = AXUIElementCreateApplication(nc.processIdentifier); AXUIElementSetMessagingTimeout(a, 0.25); var o: [CGRect] = []
+        func go(_ e: AXUIElement, _ d: Int) {
+            if d > 7 || o.count > 5 { return }; guard (get(e, "AXSubrole") as? String ?? "").hasPrefix("AXNotificationCenter") else { for c in get(e, "AXChildren") as? [AXUIElement] ?? [] { go(c, d + 1) }; return }
+            let t = words(e, 600, raw: true); guard Secret.hide(t) != t else { return }; var p = CGPoint.zero, s = CGSize.zero
+            if let v = get(e, "AXPosition"), CFGetTypeID(v) == AXValueGetTypeID() { AXValueGetValue(v as! AXValue, .cgPoint, &p) }; if let v = get(e, "AXSize"), CFGetTypeID(v) == AXValueGetTypeID() { AXValueGetValue(v as! AXValue, .cgSize, &s) }; if s.width > 0 { o.append(CGRect(origin: p, size: s)) }
+        }
+        for w in get(a, "AXWindows") as? [AXUIElement] ?? [] { go(w, 0) }; return o
+    }
     /// What happened by itself in the last minute, for Claude.
     var news: String {
         lock.lock(); let l = events.filter { Date().timeIntervalSince($0.at) < 45 }.suffix(4); lock.unlock(); return Watch.tell(Array(l), Date())
@@ -163,9 +173,9 @@ final class Watch: NSObject, ObservableObject, SCStreamOutput, SCStreamDelegate 
 
     // MARK: pictures
 
-    private static func jpeg(_ p: CVPixelBuffer) -> Data? { var i: CGImage?; VTCreateCGImageFromCVPixelBuffer(p, options: nil, imageOut: &i); return i.flatMap { NSBitmapImageRep(cgImage: $0).representation(using: .jpeg, properties: [.compressionFactor: 0.6]) } }
+    private static func jpeg(_ p: CVPixelBuffer, _ cover: [CGRect], _ scale: CGFloat, _ origin: CGPoint) -> Data? { var i: CGImage?; VTCreateCGImageFromCVPixelBuffer(p, options: nil, imageOut: &i); return i.flatMap { Hands.jpeg($0, 0.6, cover: cover, scale: scale, origin: origin) } }
     /// The screen as it is right now, without having to take a picture first.
-    func now() -> (jpg: Data, scale: CGFloat, origin: CGPoint)? { lock.lock(); let p = stream == nil ? nil : frame, k = scale, o = screen.origin; lock.unlock(); return p.flatMap(Watch.jpeg).map { ($0, k, o) } }
+    func now() -> (jpg: Data, scale: CGFloat, origin: CGPoint)? { guard !Watch.hidden else { return nil }; let cover = Hands.shared.veiled + Watch.codes(); lock.lock(); let p = stream == nil ? nil : frame, k = scale, o = screen.origin; lock.unlock(); return p.flatMap { Watch.jpeg($0, cover, k, o) }.map { ($0, k, o) } }
     /// The screen at the moment something popped up.
     func then() -> Data? { lock.lock(); defer { lock.unlock() }; return stills.last { Date().timeIntervalSince($0.at) < 60 }?.jpg }
 
@@ -190,13 +200,13 @@ final class Watch: NSObject, ObservableObject, SCStreamOutput, SCStreamDelegate 
 
     // MARK: tell me when
 
-    struct Wait: Identifiable { let id = UUID(); var task: UUID?; let window: AXUIElement; let app: String, words: String, gone: Bool, say: String, until: Date; var place: (title: String, page: String); var there = 0 }
+    struct Wait: Identifiable { let id = UUID(); var task: UUID?; let window: AXUIElement; let app: String, words: String, gone: Bool, say: String, until: Date; var place: (title: String, page: String); var there = 0; var stay: Stay? }
     @Published private(set) var waits: [Wait] = []
     private var clock: Timer?
     /// Keeps an eye on one window and speaks up when some words appear in it, or go away.
-    func tell(_ w: AXUIElement, _ app: String, _ words: String, gone: Bool, say: String, minutes: Double, task: UUID? = nil) {
+    func tell(_ w: AXUIElement, _ app: String, _ words: String, gone: Bool, say: String, minutes: Double, task: UUID? = nil, looked: Int = 0) {
         if let task { waits.removeAll { $0.task == task } }          // a task waits for one thing at a time
-        waits.append(Wait(task: task, window: w, app: app, words: words.lowercased(), gone: gone, say: say, until: Date().addingTimeInterval(max(1, min(240, minutes)) * 60), place: Hands.place(of: w))); if waits.count > 5 { waits.remove(at: waits.firstIndex { $0.task == nil } ?? 0) }
+        waits.append(Wait(task: task, window: w, app: app, words: words.lowercased(), gone: gone, say: say, until: Date().addingTimeInterval(max(1, min(240, minutes)) * 60), place: Hands.place(of: w), stay: task == nil ? nil : Stay(words, gone: gone, at: Date(), looked: looked, chat: Goal.assistant(app, Hands.place(of: w).page)))); if waits.count > 5 { waits.remove(at: waits.firstIndex { $0.task == nil } ?? 0) }
         if clock == nil { clock = Timer.scheduledTimer(withTimeInterval: 2.5, repeats: true) { [weak self] _ in self?.tick() } }
     }
     func drop(_ id: UUID) { waits.removeAll { $0.id == id }; if waits.isEmpty { clock?.invalidate(); clock = nil } }
@@ -209,11 +219,13 @@ final class Watch: NSObject, ObservableObject, SCStreamOutput, SCStreamDelegate 
     private func tick() {
         guard !reading, !waits.isEmpty else { return }; reading = true; let l = waits
         DispatchQueue.global(qos: .utility).async { [weak self] in
-            let r = l.map { w -> (UUID, Hands.Seen, (title: String, page: String)) in let p = Hands.place(of: w.window); return (w.id, Watch.elsewhere(w.place, p) ? .unsure : Hands.contains(w.window, w.words), p) }
+            let r = l.map { w -> (UUID, Hands.Seen, (title: String, page: String), String?) in let p = Hands.place(of: w.window); if Watch.elsewhere(w.place, p) { return (w.id, .unsure, p, nil) }; guard w.stay != nil else { return (w.id, Hands.contains(w.window, w.words), p, nil) }; let t = Hands.words(of: w.window); return (w.id, t.0, p, t.1) }
             DispatchQueue.main.async { guard let self else { return }; self.reading = false
-                for (id, seen, place) in r {
+                for (id, seen, place, text) in r {
                     guard let i = self.waits.firstIndex(where: { $0.id == id }) else { continue }; let w = self.waits[i]; if !Watch.elsewhere(w.place, place) { self.waits[i].place = place }
+                    if w.stay != nil, seen != .gone, let why = self.waits[i].stay!.look(text, whole: seen == .no, now: Date()) { self.over(w, why, w.say, w.app); continue }; if w.stay?.moving(Date(), w.until) == true, seen != .gone { continue }
                     if Date() > w.until { self.over(w, .late, "Still waiting for it", "I stopped watching \(w.app)"); continue }
+                    if w.stay != nil, seen != .gone { continue }
                     switch seen {
                     case .gone: self.over(w, .closed, "That window was closed", w.app)
                     case .unsure: self.waits[i].there = 0

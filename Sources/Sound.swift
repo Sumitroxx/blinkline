@@ -52,6 +52,18 @@ enum Sound {
         if b.format.channelCount == 1, gain == 1 { return b }; guard let f = AVAudioFormat(standardFormatWithSampleRate: b.format.sampleRate, channels: 1), let o = AVAudioPCMBuffer(pcmFormat: f, frameCapacity: b.frameLength), let a = b.floatChannelData, let c = o.floatChannelData else { return nil }
         o.frameLength = b.frameLength; let n = Int(b.frameLength); if gain == 1 { memcpy(c[0], a[0], n * MemoryLayout<Float>.size) } else { for k in 0..<n { c[0][k] = max(-1, min(1, a[0][k] * gain)) } }; return o
     }
+    /// Many pieces of one sentence as a single one.
+    static func join(_ l: [AVAudioPCMBuffer]) -> AVAudioPCMBuffer? {
+        guard let f = l.first?.format, let o = AVAudioPCMBuffer(pcmFormat: f, frameCapacity: l.reduce(0) { $0 + $1.frameLength }), let c = o.floatChannelData?[0] else { return nil }; var n = 0
+        for b in l where b.format == f { if let a = b.floatChannelData?[0] { memcpy(c + n, a, Int(b.frameLength) * MemoryLayout<Float>.size); n += Int(b.frameLength) } }; o.frameLength = AVAudioFrameCount(n); return n > 0 ? o : nil
+    }
+    private static let look = NSLock(); private static var seen = (at: Date.distantPast, on: true, busy: false)
+    /// Does the Mac play something? Safe to ask for every piece of sound: the answer is at most a second old, and yes until it is known.
+    static var noisy: Bool {
+        look.lock(); defer { look.unlock() }; let age = Date().timeIntervalSince(seen.at)
+        if age > 0.5, !seen.busy { seen.busy = true; DispatchQueue.global(qos: .userInitiated).async { let on = !playing.isEmpty; look.lock(); seen = (Date(), on, false); look.unlock() } }
+        return age > 3 || seen.on
+    }
     static func loud(_ b: AVAudioPCMBuffer) -> Float { guard let c = b.floatChannelData?[0] else { return 0 }; var q: Float = 0; for k in stride(from: 0, to: Int(b.frameLength), by: 4) { q += c[k] * c[k] }; return sqrt(q / Float(max(1, b.frameLength / 4))) }
 }
 

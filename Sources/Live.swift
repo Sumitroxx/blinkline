@@ -19,6 +19,7 @@ final class Live: ObservableObject {
     @Published private(set) var mood: Mood = .idle
     private(set) var lastChat = Date.distantPast
     @Published private(set) var burst = 0                    // sparks
+    private var shownAt = Date.distantPast
     private var queue: [(Peek, Double)] = [], showing: (Peek, Date)?, timer: Timer?
     private var jobs: [String: (Peek, Date)] = [:], order: [String] = []
     private var moodUntil = Date.distantPast, forced: Mood?
@@ -90,15 +91,31 @@ final class Live: ObservableObject {
 
     // MARK: what to show
 
+    /// The last ones that lead somewhere, newest first. Only in memory, so your phone can still read and open one that went by.
+    private(set) var recent: [(peek: Peek, at: Date)] = []
     func flash(_ p: Peek, for s: Double) {
+        if p.tall, p.chat != nil || p.act != nil { recent.removeAll { $0.peek.id == p.id || $0.peek.title == p.title && $0.peek.sub == p.sub }; recent.insert((p, Date()), at: 0); if recent.count > 12 { recent.removeLast() } }
         if let (cur, _) = showing, cur.id == p.id { show(p, s); return }              // same thing again: update in place
-        if let (cur, _) = showing, Live.rank(cur) > Live.rank(p) { queue.removeAll { $0.0.id == p.id }; queue.append((p, s)); return }
-        show(p, s)
+        if let (cur, _) = showing {
+            let a = Live.rank(cur), b = Live.rank(p), left = 1.8 - Date().timeIntervalSince(shownAt)
+            if a > b { wait(p, s); return }
+            if a == b, cur.tall, p.tall, left > 0 {          // two of the same weight: the first one stays long enough to be read
+                wait(p, s); timer?.invalidate()
+                timer = Timer.scheduledTimer(withTimeInterval: left, repeats: false) { [weak self] _ in self?.next() }; return
+            }
+            if a < b, cur.chat != nil { wait(cur, 3) }          // a finished chat that was pushed aside comes back
+        }
+        queue.removeAll { $0.0.id == p.id }; show(p, s)
+    }
+    /// In line, the important ones first.
+    private func wait(_ p: Peek, _ s: Double) {
+        queue.removeAll { $0.0.id == p.id }
+        queue.insert((p, s), at: queue.firstIndex { Live.rank($0.0) < Live.rank(p) } ?? queue.count)
     }
     /// Which moment wins when two happen together.
     private static func rank(_ p: Peek) -> Int { p.mood == .alert ? 3 : p.mood == .hot ? 2 : p.id == "track" ? 0 : 1 }
     private func show(_ p: Peek, _ s: Double) {
-        showing = (p, Date().addingTimeInterval(s)); timer?.invalidate()
+        if showing?.0.id != p.id { shownAt = Date() }; showing = (p, Date().addingTimeInterval(s)); timer?.invalidate()
         timer = Timer.scheduledTimer(withTimeInterval: s, repeats: false) { [weak self] _ in self?.next() }
         changed()
     }
@@ -112,6 +129,15 @@ final class Live: ObservableObject {
     /// Swiped or closed by hand. A finished chat has then been seen, so it leaves the list too.
     func away() { guard let p = showing?.0 else { return }; haptic(); if let c = p.chat, c.state == .done { ChatStore.shared.seen(c) }; timer?.invalidate(); showing = nil; if queue.isEmpty { changed() } else { next() } }
     var banner: Bool { (!Helper.shared.active || Helper.shared.idle) && showing?.0.tall ?? false }
+    /// A click on it, here or from your phone. One that went by already leaves what is shown now alone.
+    func openPeek(_ p: Peek) {
+        let now = showing.map { $0.0.id == p.id } ?? false; recent.removeAll { $0.peek.id == p.id }
+        if let c = p.chat { ChatStore.shared.open(c); if now { dismiss() } }
+        else if let f = p.act { f(); if now { away() } }
+        else if p.id == "music" || p.id == "track" { NotchModel.shared.open(.music) }
+        else if p.id == "timer" { NotchModel.shared.open(.focus) }
+        else { NotchModel.shared.open() }
+    }
     func dismiss() { timer?.invalidate(); showing = nil; queue = []; changed() }
 
     /// Works out what the closed notch shows now. Called whenever something changes.
@@ -148,7 +174,7 @@ final class Live: ObservableObject {
         if size > 200_000, let w = FileHandle(forWritingAtPath: file) { w.truncateFile(atOffset: 0); try? w.close(); offset = 0 }
     }
     /// Only ever shows things. Nothing in here can run a command.
-    private func act(_ o: [String: Any]) {
+    func act(_ o: [String: Any]) {
         func s(_ k: String, _ n: Int = 90) -> String { String((o[k] as? String ?? "").prefix(n)) }
         let tint = Int(s("color").replacingOccurrences(of: "#", with: ""), radix: 16).map { Color(hex: $0) } ?? Color(hex: 0x3D9BFF)
         let sym = NSImage(systemSymbolName: s("icon"), accessibilityDescription: nil) == nil ? "sparkle" : s("icon")

@@ -14,7 +14,15 @@ enum Paths {
     static let snapshot = legacy ? state + "/usagecard.json" : share + "/usage.json"
     static let bin = home + "/.local/bin"
     /// Claude's command line tool: installed on its own, or the one inside the Claude app.
-    static let claude: String? = {
+    private static let claudeLock = NSLock(); private static var claudeFound: String?, claudeLooked = Date.distantPast
+    /// Looked up again every few seconds at most, so an install or an update while this runs is noticed.
+    static var claude: String? {
+        claudeLock.lock(); defer { claudeLock.unlock() }
+        if Date().timeIntervalSince(claudeLooked) < 3 { return claudeFound }; claudeLooked = Date()
+        if let f = claudeFound, FileManager.default.isExecutableFile(atPath: f) { return f }
+        claudeFound = findClaude(); return claudeFound
+    }
+    private static func findClaude() -> String? {
         if Helper.testing, let t = ProcessInfo.processInfo.environment["BLINKLINE_CLAUDE"] { return t }          // a pretend Claude, to see what happens when it doesn't answer
         let fm = FileManager.default, own = [home + "/.local/node/current/bin/claude", bin + "/claude", home + "/.claude/local/claude", "/opt/homebrew/bin/claude", "/usr/local/bin/claude"]
         if let p = own.first(where: { fm.isExecutableFile(atPath: $0) }) { return p }
@@ -25,7 +33,7 @@ enum Paths {
             }
         }
         return nil
-    }()
+    }
     /// The name macOS shows for this app, for example in Privacy & Security.
     static let appName = Bundle.main.localizedInfoDictionary?["CFBundleDisplayName"] as? String ?? ProcessInfo.processInfo.processName
     static func exists(_ p: String) -> Bool { FileManager.default.fileExists(atPath: p) }
@@ -113,7 +121,7 @@ enum Move {
 func haptic(_ p: NSHapticFeedbackManager.FeedbackPattern = .alignment) {
     if Prefs.shared.haptics { NSHapticFeedbackManager.defaultPerformer.perform(p, performanceTime: .now) }
 }
-func chime(_ name: String) { if Prefs.shared.sounds { NSSound(named: name)?.play() } }
+func chime(_ name: String, always: Bool = false) { if Prefs.shared.sounds, always || !NightDesk.shared.quiet { NSSound(named: name)?.play() } }
 
 /// App icons, looked up once.
 enum Icons {
@@ -154,14 +162,14 @@ func bytes(_ b: UInt64) -> String {
 // MARK: running programs
 
 /// Runs a program off the main thread, then hands its output back on the main thread.
-func run(_ exe: String, _ args: [String], env extra: [String: String] = [:], input: String? = nil, timeout: Double = 30, done: ((String, Int32) -> Void)? = nil) {
+func run(_ exe: String, _ args: [String], env extra: [String: String] = [:], input: String? = nil, timeout: Double = 30, dir: String? = nil, done: ((String, Int32) -> Void)? = nil) {
     DispatchQueue.global(qos: .userInitiated).async {
         let p = Process(); p.executableURL = URL(fileURLWithPath: exe); p.arguments = args
         var e = ProcessInfo.processInfo.environment
         let h = Paths.home
         e["PATH"] = "\(h)/.local/node/current/bin:\(h)/.local/bin:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin"
         e["BLINKLINE_SHARE"] = Paths.share; extra.forEach { e[$0] = $1 }; p.environment = e
-        p.currentDirectoryURL = URL(fileURLWithPath: Paths.exists(Paths.share) ? Paths.share : h)
+        p.currentDirectoryURL = URL(fileURLWithPath: dir ?? (Paths.exists(Paths.share) ? Paths.share : h))
         let out = Pipe(), inp = Pipe(); p.standardOutput = out; p.standardError = out; p.standardInput = inp
         do { try p.run() } catch { DispatchQueue.main.async { done?("Couldn't start \(exe).", -1) }; return }
         if let s = input, let d = s.data(using: .utf8) { try? inp.fileHandleForWriting.write(contentsOf: d) }
@@ -177,7 +185,7 @@ func sh(_ cmd: String, done: ((String, Int32) -> Void)? = nil) { run("/bin/zsh",
 
 func notify(_ title: String, _ body: String) {
     let esc = { (s: String) in s.replacingOccurrences(of: "\\", with: "\\\\").replacingOccurrences(of: "\"", with: "\\\"") }
-    run("/usr/bin/osascript", ["-e", "display notification \"\(esc(body))\" with title \"\(esc(title))\" sound name \"Glass\""])
+    run("/usr/bin/osascript", ["-"], input: "display notification \"\(esc(body))\" with title \"\(esc(title))\" sound name \"Glass\"")
 }
 func copyText(_ s: String) {
     let pb = NSPasteboard.general; pb.clearContents(); pb.setString(s, forType: .string); ClipStore.shared.ignore = pb.changeCount

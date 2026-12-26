@@ -116,7 +116,7 @@ enum ClaudeHook {
 enum Parts {
     /// Puts the small helpers in the app's folder. Nothing else has to be installed.
     static func unpack() {
-        let fm = FileManager.default; try? fm.createDirectory(atPath: Paths.share, withIntermediateDirectories: true)
+        let fm = FileManager.default; try? fm.createDirectory(atPath: Paths.share, withIntermediateDirectories: true); try? fm.setAttributes([.posixPermissions: 0o700], ofItemAtPath: Paths.share)          // nobody else on this Mac gets in, whatever the files in it say
         guard !Paths.legacy, let r = Bundle.main.resourcePath else { return }
         for n in ["blinkline-media.dylib", "claude-hook", "blinkline"] {
             guard let d = fm.contents(atPath: r + "/" + n) else { continue }; let to = Paths.share + "/" + n

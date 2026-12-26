@@ -392,7 +392,7 @@ final class CardsControl: NSObject, ObservableObject {
     private let stamp = label("Updating…", 11, .regular, .tertiaryLabelColor)
     private var holder: NSView?
     var menu: (() -> NSMenu)?
-    @Published var hidden = Prefs.bool("hidden", !Paths.legacy)
+    @Published var hidden = Prefs.bool("hidden", true)
     var width: Int { get { let w = d.integer(forKey: "dashWidth"); return w > 0 ? w : 370 } set { d.set(newValue, forKey: "dashWidth"); size() } }
     var onTop: Bool { get { d.bool(forKey: "onTop") } set { d.set(newValue, forKey: "onTop"); level() } }
     var design: Design { get { Design(rawValue: d.string(forKey: "design") ?? "") ?? .dashboard } set { d.set(newValue.rawValue, forKey: "design"); render(); show() } }
@@ -433,9 +433,9 @@ final class CardsControl: NSObject, ObservableObject {
     func render() {
         guard !hidden, built else { return }
         let all = Account.all.map { UsageStore.shared[$0] }, minimal = design == .minimal
-        for i in views.indices { views[i].show(all[i], compact: false); views[i].isHidden = !minimal }
+        for i in views.indices where i < all.count { views[i].show(all[i], compact: false); views[i].isHidden = !minimal }
         rule.isHidden = !minimal; canvas.isHidden = minimal || design == .dashboard
-        for (i, v) in clusters.enumerated() { let age = all[i].updated.map { Int(-$0.timeIntervalSinceNow) } ?? 0; v.show(all[i], stale: age > 600 ? "Updated \(span(age)) ago" : nil) }
+        for (i, v) in clusters.enumerated() where i < all.count { let age = all[i].updated.map { Int(-$0.timeIntervalSinceNow) } ?? 0; v.show(all[i], stale: age > 600 ? "Updated \(span(age)) ago" : nil) }
         if design == .dashboard { return }
         if !minimal { canvas.show(all, design) }
         if let t = all.compactMap(\.updated).max() { stamp.stringValue = "Updated " + t.formatted(date: .omitted, time: .shortened) }

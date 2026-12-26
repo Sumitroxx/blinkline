@@ -2,7 +2,7 @@
 
 *Mechanisms, measurements and failures of a voice-driven computer-use agent*
 
-This is Blinky, the voice helper in [Blinkline](../README.md), a macOS app in the notch area of the screen. It takes spoken requests and carries them out in other apps, with the user's real pointer and keyboard. It has about 9,600 lines of Swift in 41 files and is built without Xcode and without packages. By my count, 23 of the files with about 4,400 lines are the agent and its tests.
+This is Blinky, the voice helper in [Blinkline](../README.md), a macOS app in the notch area of the screen. It takes spoken requests and carries them out in other apps, with the user's real pointer and keyboard. It has about 13,600 lines of Swift in 56 files and is built without Xcode and without packages. Before version 0.4, 23 of the files with about 4,400 lines were the agent and its tests.
 
 The model is reached through the `claude` command line tool. It runs as one long child process and exchanges JSON lines with the app over two pipes. On the same pipes the app is also the tool server that the model calls, by the Model Context Protocol (MCP). So no port is open. A request that can mean only one thing on the current screen is carried out without the model.
 
@@ -25,7 +25,7 @@ In one morning of real use, the log of an earlier version counts 51 of 69 senten
 
 Most single ideas here are public elsewhere, and [Where others are better](#where-others-are-better) says where. For four I found no public description in one day of searching. Two are measurements: the lasting speed of a connection, and an echo residue that a recogniser still understands. Two are mechanisms: typing a tool argument while it is generated, and a sentence timer that asks the screen.
 
-[Clock](#two-requests-on-the-clock) · [Loops](#the-apps-own-output-comes-back-as-input) · [Sound](#echo-cancellation-leaves-enough-to-understand) · [Window as text](#a-window-becomes-numbered-text) · [End of a sentence](#words-and-screen-decide-when-a-sentence-ends) · [Matching](#one-control-or-none) · [Protocol](#two-protocols-share-one-pair-of-pipes) · [Latency](#the-connection-decides-the-wait) · [Plans](#the-plan-overtakes-its-own-request) · [State machine](#speech-during-work-holds-back-the-next-step) · [Keys and clicks](#a-modifier-flag-outlives-its-key) · [Windows](#a-closed-window-looks-like-an-open-one) · [Did it work](#how-the-app-knows-that-a-click-worked) · [What needs a yes](#five-kinds-of-step-need-a-yes) · [Threats](#the-threat-model-has-gaps) · [Memory](#what-is-remembered-has-no-extra-rights) · [Tests](#the-tests-miss-what-needs-a-real-desktop) · [**Incidents by symptom**](#incidents-by-symptom) · [Limits](#what-does-not-work) · [Related work](#where-others-are-better) · [Check it](#how-to-check-these-numbers) · [Build](#build-and-run)
+[Clock](#two-requests-on-the-clock) · [Loops](#the-apps-own-output-comes-back-as-input) · [Sound](#echo-cancellation-leaves-enough-to-understand) · [Window as text](#a-window-becomes-numbered-text) · [End of a sentence](#words-and-screen-decide-when-a-sentence-ends) · [Matching](#one-control-or-none) · [Protocol](#two-protocols-share-one-pair-of-pipes) · [Latency](#the-connection-decides-the-wait) · [Plans](#the-plan-overtakes-its-own-request) · [State machine](#speech-during-work-holds-back-the-next-step) · [Keys and clicks](#a-modifier-flag-outlives-its-key) · [Windows](#a-closed-window-looks-like-an-open-one) · [Did it work](#how-the-app-knows-that-a-click-worked) · [What needs a yes](#five-kinds-of-step-need-a-yes) · [Phone](#a-phone-reaches-the-app-without-a-port) · [Threats](#the-threat-model-has-gaps) · [Memory](#what-is-remembered-has-no-extra-rights) · [Promises](#a-promise-is-kept-outside-the-model) · [Tests](#the-tests-miss-what-needs-a-real-desktop) · [**Incidents by symptom**](#incidents-by-symptom) · [Limits](#what-does-not-work) · [Related work](#where-others-are-better) · [Check it](#how-to-check-these-numbers) · [Build](#build-and-run)
 
 **How to read it.** All measurements come from one laptop with Apple silicon and macOS 27. Opus is Claude Opus 5.6 and Sonnet is Claude Sonnet 5.5, both at low effort. *Computed* means worked out from constants or log stamps. *Found by reading* means seen in the code and never observed. Swift excerpts are verbatim from one frozen copy of the source, re-wrapped also at semicolons, and `// …` marks a cut. Gaps closed since then are described as closed. Those repairs have not been measured.
 
@@ -109,6 +109,7 @@ Neither part is enough alone. In the plain microphone, a narrator from the Mac's
 - *Mechanism.* The lab had asked whether anything is recognised. That is a yes-or-no test of a quantity that has a level, so it said nothing about the margin.
 - *Repair.* The level gate below.
 - *Left open.* It has no automated test, and its error rate was never measured.
+- *Changed since.* The gate also cut soft speech. It now works only while another app plays sound, or while that isn't known yet. The state is read about once a second, so the first moment of a video can pass. This hasn't been tried on a real Mac yet.
 
 A [paper from this month](https://arxiv.org/html/2612.14970v1) found a similar residue in its own setup, −68.3 dBFS. Its detector for interruptions raised no false alarm in 30 trials with echo alone. So a level at which one detector stays quiet was still enough for a recogniser here.
 
@@ -141,6 +142,15 @@ How short a noise can open the level gate depends on the size of the buffers. Wi
 **A working and a broken microphone can deliver the same bytes.** While a video plays, the cleaned microphone should deliver digital silence. A broken signal path does so too. So on a microphone that isn't proven yet, a second, plain `AVAudioEngine` listens along (`Twin`, Sound.swift:60). It takes over if it hears 1.4 s of voice within 9 s and the cleaned one less than 0.12 s. While another app plays sound, silence is the right answer, so this doesn't count. Up to 5 s of kept sound are handed on, including the sentence just spoken.
 
 **Two recognisers make different mistakes.** `SFSpeechRecognizer` takes [up to 100 phrases](https://developer.apple.com/documentation/speech/sfspeechrecognitionrequest/contextualstrings) as hints: running apps, learned names, names from the front window. `SpeechTranscriber` hears the same sound and [takes no hints at present](https://developer.apple.com/forums/thread/811083). When their words differ, the model receives both. Together with the hints this lowered word errors from 9 % to 5 %, in a small test with two synthetic Indian English voices.
+
+A user reported that the app often heard something else than what was said. No recording exists, so the cause isn't known. Reading the code gave four suspects, and each has been changed. None of the changes has been measured on a real Mac.
+
+- **A sentence could lose its first half.** After a pause the older recogniser may start its text over, and the app took the new text for the whole sentence. `Hearing.Sentence` now keeps the earlier part. After a pause of 0.35 s, words count as a new start when they share few letters with the old ones, or are far fewer. Otherwise they count as a correction. This is a guess from the text alone and can be wrong.
+- **One recogniser decided alone.** A quick command ran on the older one's words, even when the newer one had heard something else. Now such a command runs only if the newer one heard the same words, or nothing yet. Otherwise the request goes to the model with both versions.
+- **The newer recogniser was often missing.** It was used only if its language model was already on the Mac. The app now asks the system once per start to [install it](https://developer.apple.com/documentation/speech/assetinventory). The download comes from Apple and is shared with other apps.
+- **Up to 100 hints pulled words towards them.** Now at most 84 go along: learned names first, then names from the window, and no everyday words such as "Notes" or "Back" (`Hearing.hints()`).
+
+**Voice check** replaces guessing with a count. The user reads five sentences, the same sound goes through the chosen language, Indian and US English, through both recognisers, on the Mac only, and the errors are counted against the text. The settings change only if another combination makes at least two mistakes fewer. Five sentences are a small sample, which is why a difference of one word changes nothing. The check exists in English only.
 
 **Talk that isn't meant for the app.** One tap on the right Option key opens a listening session. The microphone then stays open until 120 s have passed without a request. Filters run from cheap to expensive: the level gate, the app's own words, 45 filler words. The rest goes to the model, which answers with a single dash if the words weren't meant for it. If the same words come again within 45 s, the model is told so.
 
@@ -903,13 +913,13 @@ The curves of pointer, wheel and drag:
 
 ```text
 glide   T = min(0.3, 0.09 + d/6000) s, times 0.6 inside a plan      one frame per 8 ms
-        e(k) = 1 - (1-k)^3       lift = sin(pi * e) * min(26, d/14) points
+        e(k) = 1 - (1-k^1.6)^3       lift = sin(pi * e) * min(26, d/14) points
 scroll  T = min(1.5, 0.42 + S/2600) s                               one frame per 8.3 ms
         e(k) = k^2 (6 - 8k + 3k^2)     what rounding cuts off goes into the next frame
 drag    40 + 90 + 30 * 11 + 110 = 570 ms       e(k) = k^2 (3 - 2k)
 ```
 
-The pointer covers 87.5 % of its way in half the time (computed). The scroll curve starts at speed zero, is fastest after a third of the time and rolls out like a flick.
+The pointer sets off gently, covers 70 % of its way in half the time (computed) and slows down before it arrives. The scroll curve starts at speed zero, is fastest after a third of the time and rolls out like a flick.
 
 </details>
 
@@ -1044,6 +1054,8 @@ Leaving the question to the model isn't enough. [A browser agent of 2025](https:
 
 Everything else is done without a question, against the rule of [fail-safe defaults](https://web.mit.edu/Saltzer/www/publications/protection/Basic.html). Under that rule nearly every click would ask, because most labels are unknown. For names that hide what they do, such as "Confirm" at a checkout, the model is told to ask itself.
 
+**The request itself can be the yes.** "Upload this video to YouTube and post it" names an outcome, a place and a file. `Mandate` reads that from the user's own words, never from a page, a file or the model. The last step then needs no question if everything matches what the app itself reads from the screen: the label, the site, the file and the title. It covers sending and agreeing, is used up by one click, and ends with the task. Paying, losing and running always ask. Words that came through the phone, "if", "don't", an unsure hearing, or a second site switch it off.
+
 **A key is judged as the click it causes.** Return and Space press the focused control, and Return also presses the default button of a dialog. Both names go through the same function as a click. An earlier version judged only clicks, and Space on a focused button went around it.
 
 **A yes has to clear a bar that rises with the harm,** because the microphone also hears others. In a listening session:
@@ -1057,9 +1069,21 @@ Everything else is done without a question, against the rule of [fail-safe defau
 | "yes but on Monday" | change | change | change | change | change |
 | "that sounds great" | talk | talk | talk | talk | talk |
 
-*Vague* and *talk* leave the question open. *Change* and *new request* answer no, and the sentence is handled as a request. After 90 s the question itself counts as a no. With two common voice stacks, an "ok" spoken over the agent became an agreement [in 5 of 30 test calls](https://arxiv.org/html/2611.19118v1).
+*Vague* and *talk* leave the question open. *Change* and *new request* answer no, and the sentence is handled as a request. After 90 s the question itself counts as a no, after 900 s for a task from the phone, or for one that goes on by itself while phone control is on. A spoken yes counts for 90 s only. With two common voice stacks, an "ok" spoken over the agent became an agreement [in 5 of 30 test calls](https://arxiv.org/html/2611.19118v1).
 
-**A task that goes on by itself gets no extra rights, and a few more questions.** It wakes when the words it waited for appear, or go away. In such a round nobody has just spoken, so an earlier "send it" no longer counts. In another assistant's chat, an answer that agrees to something ("yes", "go ahead", "push it") needs your yes too, and so do buttons such as "Yes" or "Approve". When nobody answers, nothing is done and the task waits. It never starts while you type, use the mouse or are away behind a locked screen. `Goal.swift` holds these limits, outside the model's reach.
+**A request can be the yes itself.** "Publish this video on YouTube" covers the last Publish. `Mandate` reads the outcome, the place, the file and the audience from the user's own words, never from a page, a file or the phone. Then it compares them with the button, the address, the files handed over and the text. One request counts once in each place, for six hours at most. "Don't", "draft", "show me first", "tomorrow" or "if" leave everything as before, and so does whatever isn't clear. Money, deleting, sign-ins and running something are never looked up there. Not yet tried on a real upload page.
+
+**A task that goes on by itself gets no extra rights, and a few more questions.** It wakes when the words it waited for appear, or go away. In such a round nobody has just spoken, so an earlier "send it" no longer counts. In another assistant's chat, an answer that agrees to something ("push it", "1") needs the user's yes too, and so do buttons such as "Yes" or "Approve". When nobody answers, nothing is done and the task waits.
+
+At first a plain "yes" always asked as well, and tasks stopped at "Shall I go on with the captions?". Now `Goal.harmless()` reads the last 4,000 letters of the window. The yes goes through only if the last question there matches a short list completely, such as "Shall I continue?" or "Is that the right file?", and no word about sending, paying, deleting, publishing, installing or access stands near it. A first version looked for bad words only. A review got "Should I cancel your membership?" and a Hindi "Shall I delete the old files?" past it, so now everything that isn't on the good list asks, in any language.
+
+The opposite fault was a task that hands a step back: "Please click Upload", "Shall I continue?". `Goal.own()` recognises such sentences and sends the model on, at most twice in a row. It leaves out passwords, sign-ins, permissions, money, sending and deleting, and every question about which, where or what, which stay the user's.
+
+A file is given to a page, a chat or an upload without a question only if the request spoke of it, by its name or as "the video" or "the photo". Otherwise `Goal.named()` makes the app ask once, with the file's name. A file pasted into a messenger always asks before it is sent. When the plan limit is used up or Claude is signed out, the task goes on hold instead of trying again. These rules have unit checks. They haven't been tried in a long task on a real Mac.
+
+**A longer task has milestones, and only the screen proves them.** Claude writes the list with `goal`, action `plan`: what is reached, and which words show it. `Job.swift` compares every new screen with it. A button, a field, a draft or "will be published" proves nothing, and the last one has to stand next to the name of the thing. After a failure the next round goes on at the first milestone without proof. Send or Publish isn't pressed twice for the same thing while its result is unknown. After three claims without proof the app itself says "Please check it". When a request is clearly long, or ten steps have gone by, the app keeps it open without being told. None of this answers a question of `Guard`.
+
+In every case a round never starts while the user types, uses the mouse or is away behind a locked screen. `Goal.swift` holds these limits, outside the model's reach.
 
 <a name="i-yes"></a>
 **Incident: a yes for something else**
@@ -1089,7 +1113,7 @@ DispatchQueue.global(qos: .userInitiated).async {
 }
 ```
 
-`aimed` is the process that was in front when the question came up. Without the check, a yes would mean "yes to whatever is in front now". The question shows what will be sent or run uncut, up to 6 lines and 320 letters.
+`aimed` is the process that was in front when the question came up. Without the check, a yes would mean "yes to whatever is in front now". A step made with a key or a menu also checks that the window, its text and its main button are still the same. A command is shown whole. If it is longer than 500 letters or 6 lines, it isn't run.
 
 <a name="i-hindi"></a>
 **A rule can be dead in one language.** Since macOS 14, Swift's own regex search [works on whole visible letters](https://forums.swift.org/t/str-range-result-changes-in-macos-14-0-sonoma/67915). In "भेजें" (send) the last consonant and its signs are one letter, so a pattern that ends in "भेज" finds nothing, without an error. `Guard` searches as `NSString`, and the word is in the unit checks.
@@ -1132,7 +1156,28 @@ box.midX < x < box.maxX + 170   and   box.minY - 30 < y < box.maxY + 60
 
 </details>
 
-**Open:** Labels are known in English and Hindi only, plus "send" in Spanish, French and German. The wiring between `Guard` and the hands still has no automated test. Between the comparison after a yes and the step itself some time passes. Before a click the app asks once more what lies at its point. A Return has no such check, and a key event goes to whatever has the focus.
+**Open:** Labels are known in English and Hindi only, plus "send" in Spanish, French and German. The wiring between `Guard` and the hands still has no automated test. Between the comparison after a yes and the step itself some time passes. Before a click the app asks once more what lies at its point. Before a Return it compares the window, its text and its main button, but the key event still goes to whatever has the focus.
+
+## A phone reaches the app without a port
+
+The Claude app can show a Claude Code session that runs on the user's own computer. So the app needs no server for a phone. It only has to be a tool server for that session:
+
+```text
+phone -> Claude app -> claude remote-control (a Terminal window on the Mac)
+      -> Blinkline --phone (MCP over stdio) -> phone.sock -> the running app
+```
+
+`Phone.swift` holds everything up to the socket, and `PhoneDesk.swift` carries the calls out. The socket has mode 0600, takes only processes of the same user, and refuses requests over 64 KB. Each action is a case of one `enum`, and one `switch` without a default performs them. An action without an implementation doesn't compile.
+
+**The model in the session is treated like a page.** It reads foreign text, so it could be talked into a call. Three things limit that:
+
+- Claude Code's own tools (shell, files, web, agents) are denied in the session, bypass and auto mode are switched off, connected services aren't loaded, and `allowedMcpServers` shuts out every other MCP server. The project setting `disableAllHooks` stops the user's own hooks too; that was tried with the real Claude Code on Linux, not in a phone session.
+- `approve` and `sure` carry a rule that always asks. The phone shows the question word for word, and the app compares its number and its text before it counts. A question over 2,000 letters is cut and marked, and gets no yes on the phone.
+- A task from the phone went through a model, so its words never count as a yes. "Send it" from the phone still leads to a question.
+
+The rules rest on Claude Code's permission system. The app answers the socket only when the caller is the app's own program, started below the phone window. This is a hurdle, not a wall: a program that already runs as you can start such a window itself.
+
+**Tested:** every action and every status view against a stand-in for the Mac that contains the real `PhoneDesk.swift`; broken, oversized and slow callers; the script under zsh with a pretend `claude`, also with an outage and with switching off and on quickly; and the real Claude Code with its real rules, where emptying the Trash stopped at the permission. **Not tested:** the app on a real Mac, Remote Control itself, and a phone.
 
 ## The threat model has gaps
 
@@ -1144,11 +1189,14 @@ The app holds the user's rights and reads text from strangers. Private data, for
 | Something is sent in the user's name | labels, keys judged as clicks, the real text in the question | chats that aren't listed, other languages |
 | Money, loss, permission | labels in English and Hindi, card fields refused, Trash with undo | labels nobody listed, such as "Remove" or "Overwrite" |
 | Code is run | terminals and file types ask | terminals inside editors |
-| Private text is carried out | long links to strangers ask, only `http` and `https` | typing into the page in front, links to that site |
-| A yes nobody meant | a yes graded by harm, 90 s, app, text and control compared | anyone near the microphone who says "yes" |
+| The phone session is talked into something | Blinky's tools only, `approve` and `sure` ask on the phone | notes, clipboard, notifications, chat titles and pictures can be read without a question; codes in notifications are masked, best effort |
+| Private text is carried out | long links to strangers ask, only `http` and `https` | typing into the page in front, links to that site. An app can't tell typing the user wants from typing a page asked for |
+| A yes nobody meant | a yes graded by harm, 90 s (900 s with the phone), app, text and control compared | anyone near the microphone who says "yes" |
 | A permission question of macOS is answered by the app | windows of the system's own dialogs are refused by process, for clicks, keys and text, whatever is in front | dialogs with a bundle identifier that isn't listed |
 | A page writes the memory | only words the user said, no addresses | a wrong meaning for words just said |
-| Secrets on the screen | secure fields, 8 password apps, long numbers replaced in text | nothing is masked inside pictures |
+| Secrets on the screen | secure fields, password apps by maker, codes, keys and long numbers hidden in text and painted over in pictures | best effort. In pictures only the front window and notifications are checked |
+| A request taken as the yes covers too much | `Mandate`: outcome, place and file must match the user's own words, once, for sending and agreeing only | a page that puts a wrong draft into the right place |
+| A job at a set time runs with nobody there | the same limits as by day, one try for a step that can't be taken back, only on an unlocked Mac | whoever is in the room can use an unlocked Mac |
 
 What leaves the Mac: the words of a request, the text of the front window, the titles of all windows, and a picture when needed. The user's name and the learned rules go along with every connection. In a listening session this includes talk that wasn't meant for the app, because the model is the one that decides. Sound is recognised on the Mac where the language allows it.
 
@@ -1267,6 +1315,19 @@ As far as the records show, no automated layer found one of these first. They ca
 | [An app could end together with its child process](#i-sigpipe) | a write into a closed pipe raises a signal | ignore SIGPIPE |
 | The app crashes while a page is drawn | the main thread waited for a child process. [`waitUntilExit()` polls the run loop](https://developer.apple.com/documentation/foundation/process/waituntilexit()), so views were drawn inside the wait | load in the background |
 
+## A promise is kept outside the model
+
+"Remind me at one" is lost if only the conversation holds it. So promises are in a list the app keeps, and the app tells the model about it with every request.
+
+- **Times.** `Moment` turns words into a time without the model: "1 p.m.", "kal subah", "every Friday". If the words fit two times, it says which one it took. A change of the clock or the time zone moves what was meant as a time of day.
+- **Reminders.** `Agenda` decides what rings, `AgendaDesk` saves first and then answers. A reminder rings again until somebody is there. What came due while the Mac slept is told late, as late.
+- **Jobs.** `Night` is a state machine without any access to the Mac: open, running, asks, done, failed, missed, unsure. Before a step that can't be taken back, that is written down. If the app dies after it, the job counts as unsure and is never repeated.
+- **Will you be there?** The answer is computed from the lock, the lid, the power, the plan limit and the other chat, not guessed.
+
+A program can keep a Mac awake, but it can't open the lock, and this one doesn't try.
+
+**Tested:** 20,622 checks with simulated nights, power cuts and clock changes, and 3,016 simulated jobs with up to five faults each. None published twice. Five of those jobs ended early after the user asked for something else in between. **Not tested:** a real night on a real Mac.
+
 ## What does not work
 
 - **Rates.** False cut-offs, false accepts, wrong clicks and obeyed orders from pages have no measured rate.
@@ -1274,7 +1335,7 @@ As far as the records show, no automated layer found one of these first. They ca
 - **Somebody else's yes.** A clear "yes" from the next desk answers a question about money.
 - **Drawn content.** A canvas has no names. It needs pictures, and `Guard` has no label to judge there.
 - **A quick way that fails slowly.** One "open" took 7.40 s, because the quick way needed 5 s to fail. I found no repair for that in the frozen source.
-- **Long tasks.** A round ends after 40 steps, and each round sends the whole window again. A longer task may take 30 rounds and 6 hours, and ends after three failed tries. It isn't kept when the app quits, and it needs the watched window to stay open at the same chat or tab.
+- **Long tasks.** A round ends after 40 steps, and each round sends the whole window again. A longer task may take 30 rounds and 6 hours, and ends after three failed tries. No internet and a used-up plan limit aren't tries: it pauses and goes on. After a restart its notes are still there, but it goes on only when you say so, it rests while the screen is locked, and when the watched tab is out of sight it only looks again after ten minutes. Its milestones were tested in simulated jobs, not in a long task on a real Mac.
 - **Flags without a lock.** The time of the user's last touch and the flag for the microphone in use are shared between threads without a lock. By Swift's rules that is a data race (found by reading).
 - **Another Mac.** Everything was measured on one. Second displays and other keyboard layouts are untested, and the next macOS can change every private function.
 

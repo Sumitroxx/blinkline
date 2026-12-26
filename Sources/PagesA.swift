@@ -96,15 +96,17 @@ struct Header: View {
     private var bare: Bool { notes.prompting || model.setup != nil }
     private func side(_ tabs: [Tab], _ edge: Alignment) -> some View {
         let wide = hover.flatMap { tabs.contains($0) ? $0 : nil } ?? (tabs.contains(model.tab) ? model.tab : nil)
+        // Beside a camera there is less room. Then the open page has only its symbol, or the last one would be under the camera.
+        let pad: CGFloat = Tab.shown.count > 10 ? 7 : 9, room = !model.hasNotch || CGFloat(tabs.count) * (pad * 2 + 21) + 60 <= (NotchModel.width - 36 - model.notchWidth) / 2
         return HStack(spacing: 3) {
             ForEach(tabs) { t in
                 let on = model.tab == t
                 Button { model.go(t) } label: {
                     HStack(spacing: 6) {
                         Image(systemName: t.symbol).font(.system(size: 13, weight: .semibold)).frame(width: 18).overlay(alignment: .topTrailing) { badge(t) }
-                        if wide == t { Text(t.title).font(.system(size: 12.5, weight: .semibold)).lineLimit(1).fixedSize().transition(.opacity.combined(with: .scale(scale: 0.8, anchor: .leading))) }
+                        if wide == t, room { Text(t.title).font(.system(size: 12.5, weight: .semibold)).lineLimit(1).fixedSize().transition(.opacity.combined(with: .scale(scale: 0.8, anchor: .leading))) }
                     }
-                    .foregroundStyle(.primary.opacity(on ? 1 : hover == t ? 0.9 : prefs.look.glassy ? 0.68 : 0.5)).padding(.horizontal, Tab.shown.count > 10 ? 7 : 9).frame(height: 30)
+                    .foregroundStyle(.primary.opacity(on ? 1 : hover == t ? 0.9 : prefs.look.glassy ? 0.68 : 0.5)).padding(.horizontal, pad).frame(height: 30)
                     .background { if on { Capsule().fill(.primary.opacity(0.14)).matchedGeometryEffect(id: "tab", in: ns) } else if hover == t { Capsule().fill(.primary.opacity(0.07)) } }
                 }.buttonStyle(Press()).onHover { h in withAnimation(Move.tab) { if h { hover = t } else if hover == t { hover = nil } } }.accessibilityLabel(t.title)
             }
@@ -145,7 +147,7 @@ struct DropZone: View {
 enum HomeCard: String, CaseIterable, Identifiable {
     case usage = "Plan usage", now = "Now", ask = "Quick box", switches = "Switches", levels = "Sound and brightness"
     var id: String { rawValue }
-    static var possible: [HomeCard] { allCases.filter { $0 != .usage || UsageStore.shared.known } }
+    static var possible: [HomeCard] { allCases.filter { $0 != .usage || UsageStore.shared.askable } }
     var on: Bool { let h = Prefs.shared.hiddenCards; return self == .ask && Prefs.d.object(forKey: "hiddenCards") == nil ? !AccountStore.shared.on : !h.contains(rawValue) }
     func set(_ v: Bool) {
         var h = Prefs.shared.hiddenCards; if Prefs.d.object(forKey: "hiddenCards") == nil, AccountStore.shared.on { h.insert(HomeCard.ask.rawValue) }
@@ -190,7 +192,7 @@ struct FocusGlance: View {
             TimerRing(size: 50, value: f.active ? nil : 1, color: f.resting ? .good : Color(hex: 0xFF9F0A)).overlay { Image(systemName: f.resting ? "cup.and.saucer.fill" : "timer").font(.system(size: 16, weight: .semibold)).foregroundStyle(.primary.opacity(0.8)) }
             VStack(alignment: .leading, spacing: 1) { if f.active { Countdown(size: 21) } else { Text("\(f.minutes) min focus").font(.system(size: 13, weight: .semibold)) }; Text(f.active ? (f.resting ? "Break" : f.paused != nil ? "Paused" : "Stay with it") : "Ready when you are").quiet(11.5) }
             Spacer(minLength: 0)
-            RoundButton(icon: f.running ? "pause.fill" : "play.fill", on: true, tint: Color(hex: 0xE88A00), size: 36, label: nil) { f.running ? f.pause() : f.paused != nil ? f.resume() : f.start(f.minutes) }
+            RoundButton(icon: f.running ? "pause.fill" : "play.fill", on: true, tint: Color(hex: 0xE88A00), size: 36, label: nil, says: f.running ? "Pause" : "Start") { f.running ? f.pause() : f.paused != nil ? f.resume() : f.start(f.minutes) }
         }.padding(.horizontal, 15).frame(maxWidth: .infinity, maxHeight: .infinity).card(hover: hover).contentShape(Rectangle()).onTapGesture { NotchModel.shared.go(.focus) }.onHover { hover = $0 }
     }
 }
@@ -211,6 +213,24 @@ struct LevelRow: View {
     }
 }
 
+/// Asks Claude for the numbers now. Turns while it waits, and says when they are from.
+struct UsageRefresh: View {
+    let account: Account
+    @ObservedObject private var store = UsageStore.shared
+    @Local private var hover = false
+    init(account: Account) { self.account = account }
+    var body: some View {
+        let u = store[account], old = u.error != nil && !store.busy
+        Button { guard !store.busy else { return }; haptic(); store.fetch(now: true); TokenStore.shared.update(minGap: 0) } label: {
+            TimelineView(.animation(minimumInterval: 1 / 30, paused: !store.busy || Move.calm)) { t in
+                Image(systemName: store.busy && Move.calm ? "ellipsis" : old ? "exclamationmark.arrow.circlepath" : "arrow.clockwise").font(.system(size: 11.5, weight: .bold)).foregroundStyle(old ? Color.amber : .primary.opacity(hover || store.busy ? 0.95 : 0.8))
+                    .rotationEffect(.degrees(store.busy && !Move.calm ? t.date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: 1) * 360 : 0))
+            }.frame(width: 26, height: 26).background(.primary.opacity(hover ? 0.2 : 0.12), in: Circle()).contentShape(Circle())
+        }.buttonStyle(Press(scale: 0.85)).onHover { hover = $0 }
+        .help((old ? "No new numbers from Claude. " : "") + (u.updated.map { "From \(dayTime($0)). " } ?? "") + "Click to refresh")
+        .accessibilityLabel("Refresh Claude usage").accessibilityValue(store.busy ? "Refreshing" : old ? "The last try gave no new numbers" : "")
+    }
+}
 struct UsageCard: View {
     let account: Account
     @ObservedObject private var store = UsageStore.shared
@@ -221,20 +241,20 @@ struct UsageCard: View {
     @Local private var n = 0.0
     var body: some View {
         let u = store[account], five = u.five, week = u.week, v = five?.now ?? 0, hot = v >= 85
-        Button { UsagePage.pick = account.name; NotchModel.shared.go(.usage) } label: {
+        Button { guard store.known else { store.fetch(now: true); return }; UsagePage.pick = account.name; NotchModel.shared.go(.usage) } label: {
             VStack(alignment: .leading, spacing: 0) {
                 HStack(spacing: 7) {
                     Text(account.name).font(.system(size: 14, weight: .bold)).foregroundStyle(account.text(scheme))
                     if store.better == account { Tag("More room", .good, icon: "arrow.up.right") }
                     Spacer(minLength: 4)
                     if !u.locked, let t = tokens.week[account.name] { Text(shortCount(t.all) + " tokens").quiet(11.5).contentTransition(.numericText()) }
-                }.frame(height: 20)
+                }.padding(.trailing, 26).frame(height: 20)          // room for the refresh button
                 HStack(alignment: .firstTextBaseline, spacing: 7) {
                     if five == nil { Text("–").font(.system(size: 32, weight: .bold, design: .rounded)) }
                     else { Counting(value: n).font(.system(size: 32, weight: .bold, design: .rounded)).foregroundStyle(hot ? Color.hot : .primary) }
                     Text("5-hour").quiet()
                     Spacer(minLength: 2)
-                    Text(when(five)).font(.system(size: 13, weight: .semibold, design: .rounded)).foregroundStyle(.primary.opacity(0.92)).contentTransition(.numericText())
+                    Text(five == nil ? u.error ?? when(five) : when(five)).lineLimit(1).minimumScaleFactor(0.8).font(.system(size: 13, weight: .semibold, design: .rounded)).foregroundStyle(.primary.opacity(0.92)).contentTransition(.numericText())
                 }.padding(.top, 1)
                 FuelBar(value: v, pace: five?.elapsed, color: hot ? Color(hex: 0xE0222E) : account.color, light: hot ? .hot : account.light, height: 8)
                 HStack(spacing: 9) {
@@ -244,7 +264,7 @@ struct UsageCard: View {
                     Text(week?.lapsed == true ? "Reset" : dayTime(week?.reset)).font(.system(size: 12, weight: .medium)).foregroundStyle(.primary.opacity(0.8)).fixedSize()
                 }.padding(.top, 9)
             }.padding(.horizontal, 15).padding(.top, 11).padding(.bottom, 12).card(hover: hover)
-        }.buttonStyle(Press(scale: 0.98)).onHover { hover = $0 }
+        }.buttonStyle(Press(scale: 0.98)).overlay(alignment: .topTrailing) { UsageRefresh(account: account).padding(.top, 8).padding(.trailing, 9) }.onHover { hover = $0 }
         .onChange(of: up, initial: true) { _, u in if u { withAnimation(Move.calm ? nil : .spring(response: 0.9, dampingFraction: 0.9).delay(0.1)) { n = v } } }
         .onChange(of: v) { _, x in if up { withAnimation(Move.soft) { n = x } } }
     }
@@ -341,7 +361,7 @@ struct ChatRow: View {
     @Local private var hover = false
     var body: some View {
         let a = Account.named(chat.account), x = s.slide?.id == chat.id ? s.slide!.x : 0
-        Button { haptic(); ChatStore.shared.open(chat); NotchModel.shared.close() } label: {
+        Button { haptic(); NotchModel.shared.close(); ChatStore.shared.open(chat) } label: {
             HStack(spacing: 12) {
                 StateMark(state: chat.state, color: scheme == .dark ? a.light : a.color, size: 20).frame(width: 24)
                 VStack(alignment: .leading, spacing: 1) {
@@ -369,8 +389,8 @@ struct AskBar: View {
             Image(systemName: voice.on ? "waveform" : ask.hint != nil ? "command" : "sparkle").font(.system(size: 14, weight: .semibold)).foregroundStyle(Color(hex: 0xFF8552)).contentTransition(.symbolEffect(.replace)).symbolEffect(.variableColor.iterative, isActive: voice.on).frame(width: 20)
             TextField(voice.on ? "Listening…" : AccountStore.shared.on ? "Ask Claude, or type: timer 10, volume 40, quit Safari, 23*7" : "Type: timer 10, volume 40, dark, open Safari, 23*7", text: $ask.text).textFieldStyle(.plain).font(.system(size: 13.5)).focused($typing).onSubmit { ask.submit() }
             if let h = ask.hint { Text(h).font(.system(size: 12, weight: .semibold)).foregroundStyle(.primary.opacity(0.65)).lineLimit(1).fixedSize().contentTransition(.numericText()) }
-            if ask.text.isEmpty || voice.on { RoundButton(icon: voice.on ? "stop.fill" : "mic.fill", on: voice.on, tint: .hot, size: 30, label: nil) { voice.toggle() } }
-            else { RoundButton(icon: "arrow.up", on: true, tint: Color(hex: 0xFF7F4D), size: 30, label: nil) { ask.submit() } }
+            if ask.text.isEmpty || voice.on { RoundButton(icon: voice.on ? "stop.fill" : "mic.fill", on: voice.on, tint: .hot, size: 30, label: nil, says: voice.on ? "Stop listening" : "Speak") { voice.toggle() } }
+            else { RoundButton(icon: "arrow.up", on: true, tint: Color(hex: 0xFF7F4D), size: 30, label: nil, says: "Send") { ask.submit() } }
         }.padding(.leading, 13).padding(.trailing, 7).frame(height: 44).card(22, hover: typing)
         .onAppear { if NotchModel.shared.pinned { after(0.25) { typing = true } } }
         .contentShape(Rectangle()).onTapGesture { NotchModel.shared.host?.key(); typing = true }.takesKeys()
@@ -387,7 +407,7 @@ struct AnswerCard: View {
             HStack(spacing: 6) {
                 Text(ask.question).font(.system(size: 12, weight: .semibold)).foregroundStyle(.primary.opacity(0.65)).lineLimit(1); Spacer()
                 if !ask.busy { Chip(copied ? "Copied" : "Copy", icon: copied ? "checkmark" : "doc.on.doc") { copyText(ask.answer); withAnimation { copied = true }; after(1.2) { withAnimation { copied = false } } } }
-                Chip("", icon: "xmark") { ask.clear() }
+                Chip("", icon: "xmark", label: "Clear the answer") { ask.clear() }
             }
             if ask.busy { HStack(spacing: 10) { StateMark(state: .working, color: Color(hex: 0xFF8552), size: 16); Text("Claude is thinking").font(.system(size: 13)) }.frame(height: 24) }
             else { ScrollView { Text(ask.answer).font(.system(size: 13)).lineSpacing(2.5).textSelection(.enabled).frame(maxWidth: .infinity, alignment: .leading) }.frame(maxHeight: 150).fixedSize(horizontal: false, vertical: true) }

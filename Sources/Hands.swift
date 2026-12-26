@@ -32,6 +32,10 @@ final class Hands {
     private struct Key: Hashable { let e: AXUIElement; static func == (a: Key, b: Key) -> Bool { CFEqual(a.e, b.e) }; func hash(into h: inout Hasher) { h.combine(CFHash(e)) } }
     private var numbers: [Key: Int] = [:], lastNumber = 0, found: [Int: Thing] = [:]
     private func number(_ e: AXUIElement) -> Int { let k = Key(e: e); if let n = numbers[k] { return n }; lastNumber += 1; numbers[k] = lastNumber; return lastNumber }
+    private var frames: [String: CGRect] = [:], private_: [CGRect] = [], covered = Set<Int>(), veil: [CGRect] = []          // where each line stands, private fields, those that once hid what was typed, and what pictures must not show
+    var veiled: [CGRect] { front?.processIdentifier == pid ? locked { veil } : [] }
+    /// A password app or a page with passwords is in front.
+    var shut: Bool { Guard.enter(front?.bundleIdentifier ?? "") != .fine || front?.processIdentifier == pid && Secret.vault(url) }
     private let reading = NSRecursiveLock()             // one look at a time
 
     static var allowed: Bool { AXIsProcessTrusted() }
@@ -64,7 +68,7 @@ final class Hands {
     /// Describes the front window as text, with a number for everything that can be used.
     /// new: another request begins, so what isn't on the screen any more is forgotten. What is still there keeps its number, so a plan made a moment ago stays right.
     func look(new: Bool = false) -> String {
-        reading.lock(); defer { reading.unlock() }; if new, numbers.count > 4000 { numbers = [:] }; let began = Date()
+        reading.lock(); defer { reading.unlock() }; if new, numbers.count > 4000 { numbers = [:]; covered = [] }; let began = Date()
         guard let r = front else { return "No app is in front. Use open to start one." + Windows.report() }
         let a = AXUIElementCreateApplication(r.processIdentifier); AXUIElementSetMessagingTimeout(a, 1.5)
         var w = Where(pid: r.processIdentifier, app: Windows.name(r), bundle: r.bundleIdentifier ?? "")
@@ -75,19 +79,31 @@ final class Hands {
         for go in 0..<12 {
             (out, n, thin) = read(a, &w); guard thin else { break }; let new = Date().timeIntervalSince(woken[w.pid] ?? .distantPast) < 2.6; if !new, go > 0, out == last || go > 2 { break }; last = out; usleep(new ? 200_000 : 280_000)          // a page may still be loading
         }
-        locked { here = w; latest = found; if new { all = found } else { all.merge(found) { $1 } } }; screen = (w.app + Hands.calm(out)).hashValue; round += 1; lookedAt = began
+        if Secret.vault(w.url) { locked { here = w; latest = [:]; all = [:]; veil = [] }; frames = [:]; found = [:]; return "App in front: \(w.app). This page holds passwords, so it is off limits and its contents are not shown." }
+        kept(w, out); locked { here = w; latest = found; if new { all = found } else { all.merge(found) { $1 } } }; screen = (w.app + Hands.calm(out)).hashValue; round += 1; lookedAt = began
         if let t = selected { out += "\nSelected text: “\(t)”" }; out += Windows.report() + Watch.shared.news; found = [:]; let d = dock(); if !d.isEmpty { out += "\nDock: " + d; locked { all.merge(found) { $1 }; latest.merge(found) { $1 } } }
         if let p = CGEvent(source: nil)?.location { let u = under(p); if !u.name.isEmpty { out += "\nThe user's pointer is on: \(u.role) \"\(u.name.prefix(60))\"" } }
-        // Long numbers such as cards, bank accounts and ID numbers never leave the Mac.
-        out = out.replacingOccurrences(of: #"\b\d(?:[ -]?\d){10,}\b"#, with: "(long number hidden)", options: .regularExpression)
+        // Cards, accounts, codes, keys and passwords never leave the Mac. Where one stands is painted over in pictures too.
+        let safe = Secret.hide(out), was = out.components(separatedBy: "\n"), now = safe.components(separatedBy: "\n"); var v = private_
+        if was.count == now.count { for (a, b) in zip(was, now) where a != b { if let f = frames[a] { v.append(f) } } } else { for a in was where Secret.hide(a) != a { if let f = frames[a] { v.append(f) } } }; locked { veil = v }; frames = [:]; out = safe
         let s = Date().timeIntervalSince(began); took = s; if s > 0.8 { Helper.shared.note(String(format: "reading the screen took %.1f s, %d controls", s, n)) }
-        return "App in front: \(w.app)\n" + out + (thin ? "\n(Little can be read here. Use look with picture: true.)" : "")
+        return "App in front: \(w.app)\n" + Guard.quoted(out) + (thin ? "\n(Little can be read here. Use look with picture: true.)" : "")
     }
+    /// What was read lately and where, in memory only, so that a link can't carry it out unseen. See Guard.carries.
+    private var reads: [(place: String, text: [UInt32], at: Date)] = []
+    private func kept(_ w: Where, _ t: String) { let x = Guard.letters(String(t.prefix(60_000))), p = URL(string: w.url)?.host ?? w.bundle; locked { reads.removeAll { $0.text == x || Date().timeIntervalSince($0.at) > 1800 }; reads.append((p, x, Date())); if reads.count > 16 { reads.removeFirst() } } }
+    func read(besides place: String) -> [[UInt32]] { locked { reads.filter { $0.place != place }.map(\.text) } }
     /// What changes by itself all the time, such as a clock or a counter, says nothing about whether a step worked.
     static func calm(_ s: String) -> String { s.replacingOccurrences(of: #"\[\d+\] |\b\d+(:\d\d)+\b|\b[\d.,]+ ?[KMB]? ?(views?|likes?|comments?|seconds?|secs?|minutes?|mins?|hours?|watching|online)\b|\b(just now|typing…?|typing\.\.\.)"#, with: "", options: [.regularExpression, .caseInsensitive]) }
     /// The text you have marked, which is what "this" often means.
     private var selected: String? {
-        guard let f = cursor, let t = (get(f, "AXSelectedText") as? String)?.trimmingCharacters(in: .whitespacesAndNewlines), t.count > 1 else { return nil }; let s = t.replacingOccurrences(of: "\n", with: "⏎"); return s.count > 700 ? s.prefix(500) + " … " + s.suffix(150) : s
+        guard let f = cursor, !personal(f), let t = (get(f, "AXSelectedText") as? String)?.trimmingCharacters(in: .whitespacesAndNewlines), t.count > 1 else { return nil }; let s = t.replacingOccurrences(of: "\n", with: "⏎"); return s.count > 700 ? s.prefix(500) + " … " + s.suffix(150) : s
+    }
+    /// A field whose content is nobody's business, by its kind or by its name.
+    private func personal(_ e: AXUIElement) -> Bool { personal(many(e), numbers[Key(e: e)]) }
+    private func personal(_ m: [String: AnyObject], _ id: Int? = nil) -> Bool {
+        if m["AXSubrole"] as? String == "AXSecureTextField" || id.map(covered.contains) == true { return true }; guard (Hands.kinds[m["AXRole"] as? String ?? ""] ?? "").hasPrefix("text") else { return false }
+        return [m["AXTitle"], m["AXDescription"], m["AXPlaceholderValue"]].contains { ($0 as? String).map(Secret.field) == true }
     }
     /// The controls on the screen for Aim.
     var items: [Aim.Item]? {
@@ -114,7 +130,7 @@ final class Hands {
     func flip(_ key: String, _ most: Int, _ step: (Int) async -> Bool) async -> (pics: [Data], end: Bool, back: Bool) {
         closeMenu(); let window = self.window
         func take() async -> CGImage? {
-            guard let c = try? await SCShareableContent.excludingDesktopWindows(false, onScreenWindowsOnly: true), let d = c.displays.first(where: { $0.displayID == CGMainDisplayID() }) ?? c.displays.first else { return nil }
+            guard !shut, let c = try? await SCShareableContent.excludingDesktopWindows(false, onScreenWindowsOnly: true), let d = c.displays.first(where: { $0.displayID == CGMainDisplayID() }) ?? c.displays.first else { return nil }
             let f = SCContentFilter(display: d, excludingApplications: c.applications.filter { $0.processID == getpid() || Guard.enter($0.bundleIdentifier) != .fine }, exceptingWindows: []), g = SCStreamConfiguration(); var r = window.offsetBy(dx: -d.frame.minX, dy: -d.frame.minY).intersection(CGRect(origin: .zero, size: d.frame.size)); if r.width < 200 || r.height < 150 { r = CGRect(origin: .zero, size: d.frame.size) }
             let k = min(2, 1440 / r.width); g.sourceRect = r; g.width = Int(r.width * k); g.height = Int(r.height * k); g.showsCursor = false; return try? await SCScreenshotManager.captureImage(contentFilter: f, configuration: g)
         }
@@ -131,23 +147,27 @@ final class Hands {
     }
     /// Is that page still loading?
     var loading: Bool { web().map { get($0, "AXLoaded") as? Bool == false } ?? false }
+    /// The end of all the text in the window, for what somebody asked there last. Nil when it couldn't be read to the end.
+    func tail(_ n: Int) -> String? { let t = page(0, last: n); return t.isEmpty ? nil : t }
     /// All the text of the front page or document, also what is scrolled out of sight.
-    func page(_ from: Int) -> String {
-        reading.lock(); defer { reading.unlock() }; guard let r = front else { return "No app is in front." }; if case .never = Guard.enter(r.bundleIdentifier ?? "") { return "That app is off limits." }
-        let a = AXUIElementCreateApplication(r.processIdentifier); AXUIElementSetMessagingTimeout(a, 1.5); guard let w = part(a, "AXFocusedWindow") ?? part(a, "AXMainWindow") else { return "There is no window in front." }
+    /// last: only so many letters from the end, and nothing at all when that can't be read.
+    func page(_ from: Int, last: Int = 0) -> String {
+        if last > 0, front == nil { return "" }
+        reading.lock(); defer { reading.unlock() }; guard let r = front else { return "No app is in front." }; if case .never = Guard.enter(r.bundleIdentifier ?? "") { return last > 0 ? "" : "That app is off limits." }
+        let a = AXUIElementCreateApplication(r.processIdentifier); AXUIElementSetMessagingTimeout(a, 1.5); guard let w = part(a, "AXFocusedWindow") ?? part(a, "AXMainWindow") else { return last > 0 ? "" : "There is no window in front." }
         let began = Date(); var o: [String] = [], n = 0, all = 0, early = false; let site = web(400), top = site ?? w
         func add(_ t: String) { if o.last != t { o.append(t); all += t.count } }
         func go(_ e: AXUIElement, _ d: Int) {
-            n += 1; if d > 80 { return }; if n > 14000 || all > 120_000 || Date().timeIntervalSince(began) > 4 { early = true; return }; let m = many(e), role = m["AXRole"] as? String ?? ""; if m["AXSubrole"] as? String == "AXSecureTextField" { return }
+            n += 1; if d > 80 { return }; if n > 14000 || all > 120_000 || Date().timeIntervalSince(began) > 4 { early = true; return }; let m = many(e), role = m["AXRole"] as? String ?? ""; if personal(m, numbers[Key(e: e)]) { return }
             if role == "AXStaticText" || role == "AXTextArea" || role == "AXTextField", let v = (m["AXValue"] as? String ?? m["AXTitle"] as? String)?.trimmingCharacters(in: .whitespacesAndNewlines), !v.isEmpty { add(v); return }
             if role == "AXHeading", let t = (m["AXTitle"] as? String), !t.isEmpty { add("\n# " + t); return }
             let was = o.count; for c in m["AXChildren"] as? [AXUIElement] ?? [] { go(c, d + 1) }
             // A shape, a picture or a thumbnail often carries its words only in its description.
             if o.count == was, ["AXImage", "AXGroup", "AXCell", "AXRow", "AXButton", "AXRadioButton"].contains(role), let t = (m["AXDescription"] as? String ?? m["AXTitle"] as? String)?.trimmingCharacters(in: .whitespacesAndNewlines), t.count > 2 { add(role == "AXImage" ? "(picture: \(t.prefix(300)))" : String(t.prefix(300))) }
         }
-        go(top, 0); let t = o.joined(separator: "\n").replacingOccurrences(of: #"\b\d(?:[ -]?\d){10,}\b"#, with: "(long number hidden)", options: .regularExpression); guard t.count > 1 else { return "No text can be read here. Look with picture: true instead." }
-        let s = max(0, min(from, t.count - 1)), part = String(t.dropFirst(s).prefix(16000)), left = t.count - s - part.count, address = site.flatMap { get($0, "AXURL") as? URL }?.absoluteString ?? ""
-        return part + (left > 0 ? "\n(\(left) more letters follow. Read on with from: \(s + part.count) if you need them.)" : "") + (early ? "\n(Reading stopped early, so this is not all of it.)" : "")
+        go(top, 0); if last > 0 { return early ? "" : String(o.joined(separator: "\n").suffix(last)) }; let address = site.flatMap { get($0, "AXURL") as? URL }?.absoluteString ?? ""; if Secret.vault(address) { return "That page holds passwords, so it is off limits." }; let t = Secret.hide(o.joined(separator: "\n")); guard t.count > 1 else { return "No text can be read here. Look with picture: true instead." }
+        kept(at, t); let s = max(0, min(from, t.count - 1)), part = String(t.dropFirst(s).prefix(16000)), left = t.count - s - part.count
+        return Guard.quoted(part) + (left > 0 ? "\n(\(left) more letters follow. Read on with from: \(s + part.count) if you need them.)" : "") + (early ? "\n(Reading stopped early, so this is not all of it.)" : "")
             + (Hands.drawn(address) ? "\n(This is a web editor: it only holds the slide or the part that is open now, not the whole file. For all of it use flip, or find the file on this Mac.)" : "")
     }
     /// The page without what follows on a question mark, or the window.
@@ -159,6 +179,17 @@ final class Hands {
         return (Apps.tidy(get(w, "AXTitle") as? String ?? ""), page)
     }
     enum Seen { case yes, no, unsure, gone }
+    /// All the words in a window, for a task that waits there. Kept in memory only. Unsure when that wasn't all of them.
+    static func words(of w: AXUIElement) -> (Seen, String?) {
+        func get(_ e: AXUIElement, _ k: String) -> AnyObject? { var v: CFTypeRef?; return AXUIElementCopyAttributeValue(e, k as CFString, &v) == .success ? v : nil }
+        AXUIElementSetMessagingTimeout(w, 1); var v: CFTypeRef?; let err = AXUIElementCopyAttributeValue(w, "AXRole" as CFString, &v); var pid: pid_t = 0; AXUIElementGetPid(w, &pid); if err == .invalidUIElement || pid > 0 && kill(pid, 0) != 0 { return (.gone, nil) }; if err != .success { return (.unsure, nil) }
+        var n = 0, early = false, o: [String] = []; let began = Date()
+        func go(_ e: AXUIElement, _ d: Int) {
+            if d > 70 || early { return }; n += 1; if n > 6000 || Date().timeIntervalSince(began) > 1.8 { early = true; return }; if get(e, "AXSubrole") as? String == "AXSecureTextField" { return }
+            for k in ["AXTitle", "AXDescription", "AXValue"] { if let t = get(e, k) as? String, !t.isEmpty, o.last != t { o.append(String(t.prefix(2000))) } }; for c in get(e, "AXChildren") as? [AXUIElement] ?? [] { go(c, d + 1) }
+        }
+        go(w, 0); return (early ? .unsure : .no, o.joined(separator: "\n"))
+    }
     /// Do these words appear anywhere in that window? Unsure when it is too much to look through.
     static func contains(_ w: AXUIElement, _ words: String) -> Seen {
         func get(_ e: AXUIElement, _ k: String) -> AnyObject? { var v: CFTypeRef?; return AXUIElementCopyAttributeValue(e, k as CFString, &v) == .success ? v : nil }
@@ -199,7 +230,7 @@ final class Hands {
     /// Reads in the order of importance: an open menu or question, then the window or the page itself, then the bars around it.
     /// Each part has its own limits, so a hundred buttons in a ribbon can't use up the room of the document under it.
     private func read(_ a: AXUIElement, _ w: inout Where) -> (text: String, n: Int, thin: Bool) {
-        shot = nil; missed = 0; cut = false; found = [:]; w.dialog = false; w.url = ""; let old = menus, was = locked { pageMenu }, stay = locked { fixed }; menus = []; var opened: AXUIElement?
+        shot = nil; missed = 0; cut = false; found = [:]; frames = [:]; private_ = []; w.dialog = false; w.url = ""; let old = menus, was = locked { pageMenu }, stay = locked { fixed }; menus = []; var opened: AXUIElement?
         // An app that hangs is not asked again and again: that would take nine seconds.
         var probe: AnyObject?; if AXUIElementCopyAttributeValue(a, "AXFocusedWindow" as CFString, &probe) == .cannotComplete { w.title = ""; w.window = .zero; return ("It isn't answering right now, so its window can't be read. It may be busy or have hung.", 0, false) }
         guard let win = part(a, "AXFocusedWindow") ?? part(a, "AXMainWindow") ?? (get(a, "AXWindows") as? [AXUIElement])?.first else { w.title = ""; w.window = .zero; return ("It has no open window.", 0, true) }
@@ -234,19 +265,19 @@ final class Hands {
                 // The three round buttons act on the whole window, unlike a "Close" somewhere inside it.
                 if let w = ["AXCloseButton": "Close", "AXMinimizeButton": "Minimize", "AXZoomButton": "Zoom", "AXFullScreenButton": "Full screen for"][sub] { name = "\(w) this whole window" + (Windows.n(of: win).map { " (w\($0))" } ?? "") }
                 if !off, !(name.isEmpty && (kind == "row" || kind == "button" && f.width > 400)) {
-                    n += 1; let id = number(e); found[id] = Thing(n: id, el: e, role: kind, name: name, frame: f, secure: secure); if inPage { site.controls += 1 }
+                    n += 1; let id = number(e); if secure { covered.insert(id) }; let own = !secure && kind.hasPrefix("text") && (covered.contains(id) || Secret.field(name)); if own, !(m["AXValue"] as? String ?? "").isEmpty { private_.append(f) }; found[id] = Thing(n: id, el: e, role: kind, name: name, frame: f, secure: secure); if inPage { site.controls += 1 }
                     // A long row of buttons at the top, such as the ribbon in Office: the first ones in full, the rest only by name.
                     if ["button", "menu button", "option", "tab", "checkbox"].contains(kind), !free, late || inPage && f.midY < window.minY + window.height * 0.24 { top += 1 }
                     if top > 36, !free, ["button", "menu button", "option", "tab", "checkbox"].contains(kind) { let l = "[\(id)] \(name.prefix(26))"; small.append(l); size += l.count; isNamed = true } else {
                         var l = "[\(id)] \(kind)" + (name.isEmpty ? "" : " \"\(late ? name.prefix(60) : name[...])\"") + at(f)
-                        if secure { l += " (password, off limits)" } else if kind.hasPrefix("text"), let v = m["AXValue"] as? String, !v.isEmpty { let t = v.replacingOccurrences(of: "\n", with: "⏎"); l += " = \"\(t.count > 700 ? t.prefix(450) + " … " + t.suffix(200) : t[...])\"" }
+                        if secure { l += " (password, off limits)" } else if own { l += " (private, its content stays on the Mac)" } else if kind.hasPrefix("text"), let v = m["AXValue"] as? String, !v.isEmpty { let t = v.replacingOccurrences(of: "\n", with: "⏎"); l += " = \"\(t.count > 700 ? t.prefix(450) + " … " + t.suffix(200) : t[...])\"" }
                         else if kind == "checkbox" || kind == "option" || kind == "switch" || kind == "slider", let v = m["AXValue"] { l += " = \(v)" }
                         if m["AXFocused"] as? Bool == true { l += " (cursor here)" }; if m["AXSelected"] as? Bool == true { l += " (selected)" }
-                        lines.append(l); size += l.count; isNamed = true
+                        lines.append(l); frames[l] = f; size += l.count; isNamed = true
                     }
                 }
             } else if role == "AXStaticText" || role == "AXHeading", !named, let v = ((m["AXValue"] as? String) ?? (m["AXTitle"] as? String))?.trimmingCharacters(in: .whitespacesAndNewlines), v.count > 1 {
-                let l = "- " + v.replacingOccurrences(of: "\n", with: " ").prefix(words > 3500 ? 60 : 200); words += l.count; if inPage { site.letters += l.count }; if lines.last != l { lines.append(l); size += l.count }; if role == "AXHeading" { return }
+                let l = "- " + v.replacingOccurrences(of: "\n", with: " ").prefix(words > 3500 ? 60 : 200); words += l.count; if inPage { site.letters += l.count }; if lines.last != l { lines.append(l); frames[l] = f; size += l.count }; if role == "AXHeading" { return }
             }
             // A dialog inside the window: said clearly, so its Close button isn't taken for the window's.
             let pop = !free && (["AXSheet", "AXPopover"].contains(role) || Hands.dialogs.contains(sub) && role != "AXWindow"), menu = !free && role == "AXMenu" && f.height > 24 && f.width > 60 && f.intersects(window)
@@ -275,12 +306,23 @@ final class Hands {
     }
     /// A picture of the screen without the notch in it. Kept in memory, sent only to Claude for this step.
     func picture() async -> Data? {
-        guard let c = try? await SCShareableContent.excludingDesktopWindows(false, onScreenWindowsOnly: true), let d = c.displays.first(where: { $0.displayID == CGMainDisplayID() }) ?? c.displays.first else { return nil }
+        guard !shut, let c = try? await SCShareableContent.excludingDesktopWindows(false, onScreenWindowsOnly: true), let d = c.displays.first(where: { $0.displayID == CGMainDisplayID() }) ?? c.displays.first else { return nil }
         let f = SCContentFilter(display: d, excludingApplications: c.applications.filter { $0.processID == getpid() || Guard.enter($0.bundleIdentifier) != .fine }, exceptingWindows: []), g = SCStreamConfiguration(), k = min(1, 1280 / CGFloat(d.width))
         g.width = Int(CGFloat(d.width) * k); g.height = Int(CGFloat(d.height) * k); g.showsCursor = false
         guard let i = try? await SCScreenshotManager.captureImage(contentFilter: f, configuration: g) else { return nil }
         shot = (1 / k, d.frame.origin)
-        return NSBitmapImageRep(cgImage: i).representation(using: .jpeg, properties: [.compressionFactor: 0.62])
+        return Hands.jpeg(i, 0.62, cover: veiled + Watch.codes(), scale: 1 / k, origin: d.frame.origin)
+    }
+    /// A picture without what is private in it. When that can't be painted over, there is no picture. scale: points in one pixel.
+    static func jpeg(_ i: CGImage, _ q: Double, cover: [CGRect], scale: CGFloat, origin: CGPoint) -> Data? {
+        var i = i
+        if !cover.isEmpty {
+            guard let c = CGContext(data: nil, width: i.width, height: i.height, bitsPerComponent: 8, bytesPerRow: 0, space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue) else { return nil }
+            c.draw(i, in: CGRect(x: 0, y: 0, width: i.width, height: i.height)); c.setFillColor(red: 0.5, green: 0.5, blue: 0.5, alpha: 1)
+            for r in cover { c.fill(CGRect(x: (r.minX - origin.x) / scale, y: CGFloat(i.height) - (r.maxY - origin.y) / scale, width: r.width / scale, height: r.height / scale).insetBy(dx: -4, dy: -4)) }          // a drawing counts from the bottom
+            guard let n = c.makeImage() else { return nil }; i = n
+        }
+        return NSBitmapImageRep(cgImage: i).representation(using: .jpeg, properties: [.compressionFactor: q])
     }
 
     // MARK: acting. Each returns nil when it worked, or a short reason.
@@ -310,7 +352,7 @@ final class Hands {
     func under(_ p: CGPoint) -> (role: String, name: String, secure: Bool) {
         var e: AXUIElement?; guard AXUIElementCopyElementAtPosition(AXUIElementCreateApplication(pid), Float(p.x), Float(p.y), &e) == .success, var x = e else { return ("", "", false) }
         for _ in 0..<4 {
-            let m = many(x), role = m["AXRole"] as? String ?? "", name = [m["AXTitle"], m["AXDescription"], m["AXValue"]].compactMap { $0 as? String }.first { !$0.isEmpty } ?? ""
+            let m = many(x), role = m["AXRole"] as? String ?? "", name = [m["AXTitle"], m["AXDescription"], personal(m) ? nil : m["AXValue"]].compactMap { $0 as? String }.first { !$0.isEmpty } ?? ""
             if m["AXSubrole"] as? String == "AXSecureTextField" { return (role, name, true) }
             if Hands.kinds[role] != nil { return (Hands.kinds[role]!, String(name.prefix(110)), false) }
             guard let p = get(x, "AXParent"), CFGetTypeID(p) == AXUIElementGetTypeID() else { return (role, String(name.prefix(110)), false) }; x = p as! AXUIElement
@@ -333,7 +375,7 @@ final class Hands {
         giveWay(); let a = CGEvent(source: nil)?.location ?? p, d = hypot(p.x - a.x, p.y - a.y); guard d > 2 else { return }
         let t = Move.calm ? 0.05 : min(0.3, 0.09 + d / 6000) * (quick ? 0.6 : 1) * slow, n = max(2, Int(t * 120)), bend = min(26, d / 14)
         for i in 1...n {
-            let k = CGFloat(i) / CGFloat(n), e = 1 - pow(1 - k, 3), lift = sin(.pi * e) * bend
+            let k = CGFloat(i) / CGFloat(n), e = 1 - pow(1 - pow(k, 1.6), 3), lift = sin(.pi * e) * bend          // sets off gently, so the eye can follow it
             let q = i == n ? p : CGPoint(x: a.x + (p.x - a.x) * e, y: a.y + (p.y - a.y) * e - lift); if yours { giveWay(); glide(to: p, quick: quick); return }; post(.mouseMoved, q); onMove?(q); usleep(8_000)           // you took the mouse: start again from where you leave it
         }
     }
@@ -371,6 +413,8 @@ final class Hands {
         let n = 30; for i in 1...n { let k = CGFloat(i) / CGFloat(n), e = k * k * (3 - 2 * k), r = CGPoint(x: p.x + (q.x - p.x) * e, y: p.y + (q.y - p.y) * e); post(.leftMouseDragged, r); onMove?(r); usleep(11_000) }
         usleep(110_000); post(.leftMouseUp, q)
     }
+    /// The app whose window lies at this spot.
+    func owner(_ p: CGPoint) -> NSRunningApplication? { var e: AXUIElement?, who: pid_t = 0; guard AXUIElementCopyElementAtPosition(AXUIElementCreateSystemWide(), Float(p.x), Float(p.y), &e) == .success, let e else { return nil }; AXUIElementGetPid(e, &who); return NSRunningApplication(processIdentifier: who) }
     /// The Dock in one line, with numbers that can be clicked.
     private func dock() -> String {
         guard let d = NSRunningApplication.runningApplications(withBundleIdentifier: "com.apple.dock").first else { return "" }
@@ -414,7 +458,7 @@ final class Hands {
     }
     /// Types like a keyboard. soft: a new line is Shift Return, so nothing is sent by accident. False when you went somewhere else.
     @discardableResult func type(_ text: String, chat soft: Bool, in place: Home? = nil) -> Bool {
-        giveWay(); if menuFrame != nil, !inMenu { closeMenu() }; let h = place ?? home
+        giveWay(); if menuFrame != nil, !inMenu { closeMenu() }; let h = place ?? home, text = Guard.lines(text)
         for (i, line) in text.components(separatedBy: "\n").enumerated() {
             if i > 0 { guard still(h) else { return false }; press(36, soft ? .maskShift : []); usleep(30_000) }
             var u = Array(line.utf16)[...]
@@ -459,8 +503,11 @@ final class Hands {
     /// The other way to put text somewhere. Your clipboard is put back afterwards, a little later, because a slow page reads it late.
     private func paste(_ t: String) {
         let b = NSPasteboard.general, keep = locked { clip }.flatMap { $0.mine == b.changeCount ? $0.yours : nil } ?? (b.pasteboardItems ?? []).map { i in let n = NSPasteboardItem(); for k in i.types { if let d = i.data(forType: k) { n.setData(d, forType: k) } }; return n }
-        b.clearContents(); let i = NSPasteboardItem(); i.setString(t, forType: .string); i.setString("", forType: .init("org.nspasteboard.TransientType")); b.writeObjects([i]); let mine = b.changeCount; locked { clip = (mine, keep) }; _ = key("cmd+v"); usleep(300_000)
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) { [weak self] in guard let self, b.changeCount == mine else { return }; self.locked { self.clip = nil }; b.clearContents(); if !keep.isEmpty { b.writeObjects(keep) } }          // only when nobody else has copied something since
+        _ = b.prepareForNewContents(with: .currentHostOnly); let i = NSPasteboardItem(); i.setString(t, forType: .string); i.setString("", forType: .init("org.nspasteboard.TransientType")); b.writeObjects([i]); let mine = b.changeCount; locked { clip = (mine, keep) }; _ = key("cmd+v"); usleep(300_000)
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) { [weak self] in guard let self, b.changeCount == mine else { return }; self.locked { self.clip = nil }          // only when nobody else has copied something since
+            let secret = keep.contains { $0.types.contains(.init("org.nspasteboard.ConcealedType")) }; if secret { _ = b.prepareForNewContents(with: .currentHostOnly) } else { b.clearContents() }; if !keep.isEmpty { b.writeObjects(keep) }; guard secret else { return }
+            // The password app no longer knows it as its own and wouldn't clear it, so that is done here.
+            let back = b.changeCount; DispatchQueue.main.asyncAfter(deadline: .now() + 45) { if b.changeCount == back { b.clearContents() } } }
     }
     /// The message that is waiting in its box, where that box is, and who it is for.
     var draft: (text: String, at: CGRect)? {
@@ -476,7 +523,7 @@ final class Hands {
     /// What Guard should know about the place around a click or a key.
     func near(_ p: CGPoint? = nil, key: Bool = false) -> Guard.Near {
         let d = draft, w = at, b = p.map { q in d.map { !$0.text.isEmpty && q.x > $0.at.midX && q.x < $0.at.maxX + 170 && q.y > $0.at.minY - 30 && q.y < $0.at.maxY + 60 } ?? false } ?? false
-        return Guard.Near(title: w.title, draft: d?.text, to: to, beside: b && Guard.chat(w.app, w.url), by: b, button: key ? standard : "", dialog: w.dialog)
+        return Guard.Near(title: w.title, draft: d?.text, to: to, beside: b && Guard.chat(w.app, w.url), by: b, button: key ? standard : "", dialog: w.dialog, banner: !w.url.isEmpty && things.contains { ["button", "link"].contains($0.role) && $0.name.range(of: "^((reject|decline|refuse|deny)( all)?( cookies)?|((accept|allow) )?(only |strictly )?(necessary|essential)( cookies)?( only)?|(i )?(disagree|do not agree|don.?t agree)|(more|manage) options)$", options: [.regularExpression, .caseInsensitive]) != nil })
     }
     /// The place on this screen that is most likely meant for writing.
     var field: Int? {
@@ -582,17 +629,18 @@ enum Guard {
     enum Say: Equatable { case fine, ask(String, Kind), never(String) }
     /// What is around the thing that is used: the window's title, the message waiting to be sent, who it is for, and whether the button sits right next to that message.
     /// beside: the same, in an app or on a site where that sends it to other people. button: what Return presses in a question. dialog: a question is open.
-    struct Near { var title = "", draft: String?, to = "", beside = false, by = false, button = "", dialog = false }
+    struct Near { var title = "", draft: String?, to = "", beside = false, by = false, button = "", dialog = false, talk: String?, banner = false }
     private static let chats = ["whatsapp", "messages", "slack", "teams", "telegram", "discord", "mail", "outlook", "signal", "messenger", "instagram", "linkedin", "gmail", "twitter", "facebook", "zoom", "skype"]
-    private static let hosts = ["whatsapp.com", "slack.com", "teams.microsoft.com", "teams.live.com", "teams.cloud.microsoft", "telegram.org", "discord.com", "mail.google.com", "chat.google.com", "messages.google.com", "outlook.office.com", "outlook.office365.com", "outlook.live.com", "outlook.cloud.microsoft", "mail.yahoo.com", "mail.zoho.com", "mail.zoho.in", "linkedin.com", "instagram.com", "facebook.com", "messenger.com", "x.com", "twitter.com", "reddit.com", "web.skype.com", "app.zoom.us"]
-    private static let locked = ["com.apple.keychainaccess", "com.apple.passwords", "com.1password", "com.agilebits", "com.bitwarden", "com.lastpass", "com.dashlane", "org.keepassxc"]
-    private static let shells = ["com.apple.terminal", "com.googlecode.iterm2", "dev.warp", "net.kovidgoyal.kitty", "org.alacritty", "com.mitchellh.ghostty"]
-    private static let money = "\\b(buy|pay|purchase|order now|place (the |your )?order|confirm (order|booking|purchase)|subscribe|donate|transfer (money|now|funds)|withdraw|place bid|top up|recharge|confirm and pay|upi|book now|complete (purchase|payment|booking|order)|proceed to pay|pay now)\\b|खरीद|भुगतान"
+    private static let hosts = ["whatsapp.com", "slack.com", "teams.microsoft.com", "teams.live.com", "teams.cloud.microsoft", "telegram.org", "discord.com", "mail.google.com", "chat.google.com", "messages.google.com", "outlook.office.com", "outlook.office365.com", "outlook.live.com", "outlook.cloud.microsoft", "mail.proton.me", "mail.aol.com", "threads.net", "threads.com", "bsky.app", "app.intercom.com", "mail.yahoo.com", "mail.zoho.com", "mail.zoho.in", "linkedin.com", "instagram.com", "facebook.com", "messenger.com", "x.com", "twitter.com", "reddit.com", "web.skype.com", "app.zoom.us"]
+    /// By the maker's word in the identifier, so a new version or a helper of the same app counts too.
+    private static let locked = "keychain|passwords?\\b|passwordmanager|1password|agilebits|bitwarden|lastpass|dashlane|keepass|nordpass|proton\\.pass|enpass|callpod|keepersecurity|roboform|strongbox|macpass|authy\\b|authenticator"
+    private static let shells = ["com.apple.terminal", "com.googlecode.iterm2", "dev.warp", "net.kovidgoyal.kitty", "org.alacritty", "com.mitchellh.ghostty", "com.github.wez.wezterm", "co.zeit.hyper", "org.tabby", "com.raphaelamorim.rio"]
+    private static let money = "^upgrade( now| plan| to .*)?$|\\b(buy|pay|purchase|order now|place (the |your )?order|confirm (order|booking|purchase)|subscribe|donate|transfer (money|now|funds)|withdraw|place bid|top up|recharge|confirm and pay|upi|book now|complete (purchase|payment|booking|order)|proceed to pay|pay now)\\b|खरीद|भुगतान"
     /// Sending: the word alone, or with what is sent. "Send a message" only opens an empty one, and "Send to back" is about shapes on a slide.
     private static let send = "^(send|post|publish|tweet|repost|submit|invite|reply all)( (now|all|it|message|reply|comment|tweet|invites?|invitation|mail|email|later|anyway|for review|application|form))?$|\\b(send|post|publish|submit) (now|message|reply|comment|it|anyway|later)\\b|^schedule send|भेज"
-    private static let sends = "^(send|post|publish|tweet|submit)\\b(?! (a|an|to back|back|backward|feedback|files?|links?|your first)\\b)|^(reply all|share now|enviar|senden|envoyer)\\b"
-    private static let lose = "\\b(delete|erase|empty (the )?(trash|bin)|discard|don.?t save|uninstall|factory reset|reset (all|settings|mac|to)|force quit|leave (the )?(group|channel|server|community))\\b|^(shut ?down|restart|log ?out.*|sign ?out|reset)$|^clear (chat|history|all|data|browsing)|हटा"
-    private static let trust = "^(allow|always allow|authori[sz]e|approve|grant( access)?|i agree|agree|agree and .*|accept (the )?terms.*|create (an )?account|sign up)$|^authori[sz]e\\b|^(confirm )?merge( pull request)?$|^deploy\\b|^(always )?allow (this time|once|while|every|access|on every|for)\\b|^(install|add extension)\\b(?! (guide|instructions|help))"
+    private static let sends = "^(send|post|publish|tweet|submit)\\b(?! (a|an|to back|back|backward|feedback|files?|links?|your first)\\b)|^(reply all|share now|enviar|senden|absenden|envoyer|invia|отправить|发送|送信)\\b"
+    private static let lose = "\\b(delete|erase|empty (the )?(trash|bin)|discard|don.?t save|uninstall|factory reset|reset (all|settings|mac|to)|force quit|leave (the )?(group|channel|server|community))\\b|^(shut ?down|restart|log ?out.*|sign ?out|reset)$|^clear (chat|history|all|data|browsing)|^(cancel|end|close|deactivate|disable|terminate) (my |the |your |this )?(\\w+ )?(membership|subscription|plan|booking|reservation|order|appointment|account|trial)|^(deactivate|terminate|unpublish|remove access|empty (the )?bin)$|हटा"
+    private static let trust = "^(transfer ownership|(add|invite) (a )?(collaborators?|people|members?|users?|guests?)|share with .*|(grant|allow) all|(disable|turn off|remove) (2fa|two.?(factor|step).*|passkeys?|encryption)|(reset|change) password|(create|generate|new) (new )?(api |access |personal access |secret )?(token|key))$|\\banyone with (the |this )?link$|^(allow|always allow|authori[sz]e|approve|(grant|give)( access)?|i agree|agree|agree and .*|accept (the )?terms.*|create (an )?account|sign up)$|^authori[sz]e\\b|^(confirm )?merge( pull request)?$|^deploy\\b|^(always )?allow (this time|once|while|every|access|on every|for)\\b|^(make (it )?(public|visible)|change visibility|go live|start (live ?)?stream(ing)?|(launch|start|activate) campaign|public|anyone with the link)\\b|^(install|add extension)\\b(?! (guide|instructions|help))"
     private static let safety = "privacy|security|password|touch id|users|sharing|filevault|firewall|lockdown"
     /// NSString on purpose: Swift's own search misses a match that ends inside a combined letter, as in Hindi.
     private static func hit(_ p: String, _ s: String) -> Bool { (s as NSString).range(of: p, options: [.regularExpression, .caseInsensitive]).location != NSNotFound }
@@ -606,12 +654,20 @@ enum Guard {
         return .ask(d.isEmpty ? "\(how) in \(app)?" : "Send this\(to) in \(app)?\n“\(d.count > 150 ? d.prefix(100) + " … " + d.suffix(40) : d[...])”", .send)
     }
 
-    static func shell(_ bundle: String) -> Bool { shells.contains { bundle.lowercased().hasPrefix($0) } }
+    /// A command is shown whole or not run at all: its end may be the part that matters.
+    static func command(_ t: String, _ app: String) -> Say { let c = t.trimmingCharacters(in: .whitespacesAndNewlines); return c.count > 500 || c.split(separator: "\n").count > 6 ? .never("That is too long to show the user in full. Clear the line with ctrl+c, then run it in shorter parts.") : .ask("Run this in \(app)?\n\(c)", .run) }
+    /// name: how the field is called. The terminals inside editors and on web pages say it there: "Terminal 1, zsh", "Terminal input".
+    static func shell(_ bundle: String, _ name: String = "") -> Bool { shells.contains { bundle.lowercased().hasPrefix($0) } || hit("^(terminal( input| \\d+)?|debug console)(?=$|[,\n])", name.trimmingCharacters(in: .whitespaces)) }
+    /// Text as it may be typed: one kind of line end, and nothing that acts like a key. Otherwise a carriage return would run or send it without a question.
+    static func lines(_ t: String) -> String {
+        var o = String.UnicodeScalarView(), cr = false
+        for s in t.unicodeScalars { switch s.value { case 13: o.append("\n"); cr = true; continue; case 10: if !cr { o.append("\n") }; case 0x0B, 0x0C, 0x85, 0x2028, 0x2029: o.append("\n"); case 9: o.append(s); case 0..<32, 127..<160: break; default: o.append(s) }; cr = false }; return String(o)
+    }
     /// Questions of macOS itself: permissions, passwords, Touch ID. Only the user answers those, whatever a page, the model or a habit wants.
     private static let system = ["com.apple.usernotificationcenter", "com.apple.securityagent", "com.apple.universalaccessauthwarn", "com.apple.localauthentication", "com.apple.coreauth", "com.apple.authorizationhost", "com.apple.loginwindow", "com.apple.screencaptureui.permission", "com.apple.tcc"]
     static func asking(_ bundle: String) -> Bool { system.contains { bundle.lowercased().hasPrefix($0) } }          // a question of macOS
     /// Apps it stays out of completely.
-    static func enter(_ bundle: String) -> Say { asking(bundle) ? .never("macOS itself is asking something there, and only the user can answer that.") : locked.contains { bundle.lowercased().hasPrefix($0) } ? .never("I stay out of password apps.") : .fine }
+    static func enter(_ bundle: String) -> Say { asking(bundle) ? .never("macOS itself is asking something there, and only the user can answer that.") : hit(locked, bundle) ? .never("I stay out of password apps.") : .fine }
     /// A name without invisible marks and without the shortcut behind it: "Send (⌘Enter)" → Send.
     static func bare(_ name: String) -> String { Apps.tidy(name).replacingOccurrences(of: "\\s*\\([^)]*\\)\\s*$", with: "", options: .regularExpression).trimmingCharacters(in: .whitespacesAndNewlines) }
     static func click(_ name: String, _ role: String, secure: Bool, app: String, bundle: String, url: String, near n: Near = Near()) -> Say {
@@ -620,13 +676,22 @@ enum Guard {
         if role.hasPrefix("text") || bundle == "com.apple.calculator" { return .fine }
         let b = bare(name), t = b.isEmpty ? name.trimmingCharacters(in: .whitespacesAndNewlines) : b, what = "“\(t.prefix(60))” in \(app)", does = !["link", "row", "tab", "dock item"].contains(role) || t.count < 26, press = ["button", "menu item", "menu button"].contains(role)        // a long link or row is something to read, not a button
         let full = n.draft?.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty == false
-        if does, hit(money, t), !(hit("subscribe", t) && url.contains("youtube.com")), !(role == "link" && hit("^(amazon pay|buy again)$", t)) { return .ask("Click \(what)? This can cost money.", .pay) }
-        if does, hit(lose, t) || n.dialog && hit("^replace( all)?$", t) { return .ask("Click \(what)? That may not be undoable.", .lose) }
+        let u = URL(string: url), spot = ((u?.host ?? "") + (u?.path ?? "")).lowercased(), till = hit("(^|[./_-])(checkout|payments?|pay|billing|place-?order|buy)([./_-]|$)", spot)
+        // At a checkout the last button often has a harmless name. "Continue" only where the payment itself is.
+        if press, till, hit("^(confirm|done|finish|complete|agree and continue|use this payment method)$", t) || hit("(^|[./_-])(payments?|pay|billing|review|summary|place-?order)([./_-]|$)", spot) && hit("^(continue|proceed|next|submit)$", t) { return .ask("Click \(what)? This can cost money.", .pay) }
+        if press, hit("^(start|begin|try|get) (my |your |a )?((\\d+|\\w+).days? )?(free )?trial$|^rent( now| (for )?[₹$€£].*)?$", t) { return .ask("Click \(what)? This can cost money.", .pay) }
+        if press, on(url, ["instagram.com"]) && hit("^share$", t) && (full || spot.contains("/create")) || on(url, ["studio.youtube.com"]) && hit("^schedule$", t) { return sending("Click “\(t)”", app, n) }
+        let shown = !till && (hit("^(purchase|order|payment) (history|details|options?|protection|guide)$|^buy \\d+,? get\\b", t) || role == "link" && hit("^(order|book|buy) now$", t) || role == "tab" && hit("^upi$", t))          // only opens a page
+        if does, !shown, hit(money, t), !(hit("subscribe", t) && url.contains("youtube.com")), !(role == "link" && hit("^(amazon pay|buy again)$", t)) { return .ask("Click \(what)? This can cost money.", .pay) }
+        let again = u?.scheme == "https" && !n.dialog && hit("^(reset|restart)$", t)          // a filter or a game on a page
+        if does, !again, hit(lose, t) || n.dialog && hit("^(replace|overwrite)( all)?$", t) { return .ask("Click \(what)? That may not be undoable.", .lose) }
         if does, hit(send, t) || press && hit(sends, t) { return sending("Click “\(t.prefix(60))”", app, n) }
         if press, n.by, full, hit("^(comment|reply|forward|share|answer|add comment|post comment|update)$", t) { return sending("Click “\(t)”", app, n) }          // these only send when a text is waiting right next to them
-        if does, hit(trust, t) { return .ask("Click \(what)? That gives permission or agrees to something.", .trust) }
+        if does, !(n.banner && hit("^(i )?agree$", t)), hit(trust, t) { return .ask("Click \(what)? That gives permission or agrees to something.", .trust) }
+        if ["option", "checkbox", "switch"].contains(role), Mandate.declares(t) { return .ask("Choose \(what)? Only you can declare that.", .trust) }
         if bundle == "com.apple.systempreferences", hit(safety, n.title), role == "switch" || role == "checkbox" || hit("^(turn (on|off)|allow|change|remove|reset)\\b", t) { return .ask("Change “\(t.isEmpty ? "a switch" : String(t.prefix(60)))” under \(n.title) in System Settings?", .trust) }
         if bundle == "com.apple.coreservices.uiagent", hit("^open$", t) { return .ask("Open this program from the internet?", .run) }
+        if bundle.lowercased() == "com.apple.scripteditor2", hit("^run\\b", t) { return .ask("Run this script?", .run) }
         if t.isEmpty, n.beside { return sending("Send it", app, n) }             // the paper plane next to a message
         return .fine
     }
@@ -639,35 +704,64 @@ enum Guard {
     static func type(_ text: String, into f: (role: String, name: String, secure: Bool), app: String, bundle: String) -> Say {
         if case .never(let r) = enter(bundle) { return .never(r) }
         if f.secure || hit("password|passcode|\\bpin\\b|cvv|cvc|card number|\\botp\\b|security code|aadhaar|\\bpan\\b|ifsc|account number", f.name) { return .never("That looks like a password or bank field. Please fill it in yourself.") }
-        if text.contains("\n"), shell(bundle) { return .ask("Run this in \(app)?\n\(text.prefix(140))", .run) }
+        let text = lines(text); if text.contains("\n"), shell(bundle, f.name) { return command(text, app) }
         return .fine
     }
     static func key(_ k: String, focus: (role: String, name: String, secure: Bool), app: String, bundle: String, url: String, near n: Near = Near(), typed: String = "") -> Say {
         if case .never(let r) = enter(bundle) { return .never(r) }
-        guard let (code, f) = Hands.combo(k) else { return .never("I don't know that key.") }
+        guard let (pressed, f) = Hands.combo(k) else { return .never("I don't know that key.") }
+        let term = shell(bundle, focus.name), code: CGKeyCode = f == .maskControl && (pressed == 46 || term && [38, 31].contains(pressed)) ? 36 : pressed          // ctrl+m is Return, and in a terminal ctrl+j and ctrl+o are too
         let cmd = f.contains(.maskCommand), talk = chat(app, url), empty = n.draft?.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty == true
         // Return and Space press what is focused, and Return also presses the main button of a question.
         if [36, 49].contains(code), !cmd, !focus.role.isEmpty, !focus.role.hasPrefix("text") { let c = click(focus.name, focus.role, secure: false, app: app, bundle: bundle, url: url, near: n); if c != .fine { return c } }
         if code == 36, !cmd, !n.button.isEmpty, focus.role != "text box" { let c = click(n.button, "button", secure: false, app: app, bundle: bundle, url: url, near: n); if c != .fine { return c } }
         if n.dialog, cmd, code == 2 || code == 51 { return .ask("Close without saving in \(app)?", .lose) }
+        if bundle.lowercased() == "com.apple.scripteditor2", cmd, code == 15 { return .ask("Run this script?", .run) }
         if bundle == "com.apple.mail", cmd, f.contains(.maskShift), code == 2 { return sending("Send the mail", app, n) }
-        if code == 36, shell(bundle) { return .ask(typed.isEmpty ? "Run the command in \(app)?" : "Run this in \(app)?\n\(typed.prefix(140))", .run) }
+        if code == 36, term { return typed.isEmpty ? .ask("Run the command in \(app)?", .run) : command(typed, app) }
         if code == 36, talk, !empty, !f.contains(.maskShift), cmd || !hit("search|find|खोज", focus.name) { return sending("Press Return, which sends it,", app, n) }
+        // A message box on a site that isn't listed. Other assistants are left out: there a question of yours goes nowhere else, and Goal looks at the rest.
+        if code == 36, !url.isEmpty, focus.role == "text box", n.draft != nil, !empty, !f.contains(.maskShift), cmd || soft(app, url), hit("\\b(message|reply|comment)\\b|संदेश", focus.name), !Goal.assistant(app, url) { return sending("Press Return, which may send it,", app, n) }
         if cmd, f.contains(.maskShift) || f.contains(.maskAlternate), code == 51, bundle == "com.apple.finder" { return .ask(f.contains(.maskAlternate) ? "Delete this in Finder for good?" : "Empty the Trash?", .lose) }
         return .fine
     }
     static func menu(_ title: String, app: String, bundle: String, near n: Near = Near()) -> Say { click(title.replacingOccurrences(of: "…", with: ""), "menu item", secure: false, app: app, bundle: bundle, url: "", near: n) }
     /// Links: normal web pages only, and nothing that carries a lot of your text to a stranger. here: the page in front, whose own links may be long.
+    /// Text from the screen can't end the block it stands in, or begin a line that looks like the app's or yours.
+    static func quoted(_ t: String) -> String { t.replacingOccurrences(of: "<(/?\\s*(screen|recent|system[\\w-]*|user|human|assistant)\\b[^>\n]{0,40})>", with: "‹$1›", options: [.regularExpression, .caseInsensitive]).replacingOccurrences(of: "(?m)^(\\W{0,3})(the user (says|said)|system|human|user)\\s*:", with: "$1“$2”:", options: [.regularExpression, .caseInsensitive]).replacingOccurrences(of: "\\((?=(This is no new message|The words above|Hands-free|They stopped))", with: "( ", options: .regularExpression) }
+    /// Letters and digits only, so spaces, signs and capitals hide nothing.
+    static func letters(_ t: String) -> [UInt32] { t.lowercased().unicodeScalars.filter { CharacterSet.alphanumerics.contains($0) || CharacterSet.nonBaseCharacters.contains($0) }.map(\.value) }
+    /// A link as it reads once it is unpacked: %20, + and Base64.
+    static func unpacked(_ s: String) -> String {
+        var t = s; for _ in 0..<3 { guard let d = t.replacingOccurrences(of: "+", with: " ").removingPercentEncoding, d != t else { break }; t = d }
+        for w in t.split(whereSeparator: { !($0.isASCII && ($0.isLetter || $0.isNumber) || "-_".contains($0)) }) where w.count > 15 { var b = w.replacingOccurrences(of: "-", with: "+").replacingOccurrences(of: "_", with: "/"); while b.count % 4 > 0 { b += "=" }; if let d = Data(base64Encoded: b), let x = String(data: d, encoding: .utf8) { t += " " + x } }; return t
+    }
+    /// Does this text carry words that were read somewhere else? Twenty letters or more, in pieces of at least twelve. free: your own words. It says so silently, and it can be got round: it is a net, no wall.
+    static func carries(_ t: String, read: [[UInt32]], free: String) -> Bool {
+        let a = letters(t), n = 12; guard a.count >= 20 else { return false }; if read.contains(where: { holds($0, a) }) { return false }          // the whole of it stood there as it is, such as a link in a mail
+        func marks(_ x: [UInt32]) -> [UInt64] { guard x.count >= n else { return [] }; var h: UInt64 = 0, o: [UInt64] = [], top: UInt64 = 1; for _ in 1..<n { top = top &* 1_099_511_628_211 }; for i in x.indices { if i >= n { h = h &- UInt64(x[i - n]) &* top }; h = h &* 1_099_511_628_211 &+ UInt64(x[i]); if i >= n - 1 { o.append(h) } }; return o }
+        let own = Set(marks(letters(free))), mine = marks(a), want = Set(mine).subtracting(own); guard !want.isEmpty else { return false }
+        var there = Set<UInt64>(); for r in read { for h in marks(r) where want.contains(h) { there.insert(h) } }; var hit = [Bool](repeating: false, count: a.count); for (i, h) in mine.enumerated() where there.contains(h) { for k in i..<(i + n) { hit[k] = true } }
+        return hit.filter { $0 }.count >= 20
+    }
+    private static func holds(_ l: [UInt32], _ a: [UInt32]) -> Bool { guard l.count >= a.count else { return false }; return (0...(l.count - a.count)).contains { i in l[i] == a[0] && l[i..<(i + a.count)].elementsEqual(a) } }
+    /// What to open instead when a link would carry something out: the site alone. Nil: open it as it is.
+    static func trimmed(_ u: URL, read: [[UInt32]], free: String) -> URL? {
+        guard let h = u.host, !Reflex.searches.values.contains(where: { u.absoluteString.hasPrefix($0) }) else { return nil }; let rest = String(u.absoluteString.dropFirst((u.scheme?.count ?? 0) + 3)); guard carries(unpacked(rest), read: read, free: free) else { return nil }
+        let own = h.split(separator: ".").suffix(3).joined(separator: "."); return URL(string: "\(u.scheme ?? "https")://" + (h.count > own.count + 12 ? own : h) + "/")
+    }
     static func link(_ u: URL, here: String = "") -> Say {
         guard ["http", "https"].contains(u.scheme?.lowercased() ?? ""), u.user == nil, u.password == nil else { return .never("I only open normal web pages.") }; let h = u.host ?? ""
-        if !h.isEmpty, h == URL(string: here)?.host || Reflex.searches.values.contains(where: { URL(string: $0)?.host == h }) { return .fine }
+        if !h.isEmpty, h == URL(string: here)?.host || h == "mail.google.com" || Reflex.searches.values.contains(where: { u.absoluteString.hasPrefix($0) }) { return .fine }          // only the search itself: google.com/url leads anywhere
         return u.absoluteString.count - (u.scheme?.count ?? 0) - 3 - min(40, h.count) > 300 ? .ask("Open a link to \(h.isEmpty ? "a site" : h) that carries a lot of text with it?", .trust) : .fine
     }
     /// You already said yes to sending: you answered the helper's own question, or told it to send what it has just written there.
     /// app: where it would be sent now. fresh: nothing new was typed since you said that.
-    static func cleared(_ now: String, said: String, did: String, ago: Double, app: String = "", fresh: Bool = true) -> Bool {
+    static func cleared(_ now: String, said: String, did: String, ago: Double, app: String = "", fresh: Bool = true, at: String = "", draft: String = "", wrote: String = "") -> Bool {
         let s = Helper.plain(now), n = s.split(separator: " ").count; guard ago < 240, n > 0, n <= 9, !hit("\\b(no|not|don ?t|dont|wait|stop|cancel|change|but|instead|first|nahi|mat|lekin)\\b|नहीं|मत|रुको|लेकिन", s) else { return false }
         let go = hit("^((yes|yeah|yep|sure|ok|okay|please|now|haan|ji|just|and|then|so) )*(send|post|submit|publish|bhej do|bhej de|bhejo|bhej)( (it|this|that|now|please|the|my|message|mail|email|reply|post|comment|to|him|her|them|do|karo))*$|भेज", s), yes = n < 5 && hit("\\b(yes|yeah|yep|sure|ok|okay|do it|go ahead|haan|ji)\\b|हाँ|हां|जी", s)
+        // The app has to be the one it asked in, or one the question named. The text has to be the one it had typed, or one that stood in the question.
+        let d = Helper.plain(draft); guard at.isEmpty || at == app || (" " + Helper.plain(said) + " ").contains(" " + Helper.plain(app) + " "), at.isEmpty || !d.isEmpty && (d == Helper.plain(wrote) || (" " + Helper.plain(said) + " ").contains(" " + d + " ")) else { return false }
         return said.contains("?") && hit("\\b(send|post|submit|sent|bhej\\w*)\\b|भेज", said) && (go || yes) || fresh && go && did.contains("typed “") && (app.isEmpty || did.contains("” in \(app)") || !did.contains("” in "))
     }
 }

@@ -48,7 +48,8 @@ struct Arrive: ViewModifier {
     @Local private var here = false
     @Environment(\.shown) private var shown
     func body(content: Content) -> some View {
-        content.opacity(here ? 1 : 0).offset(y: here ? 0 : 12).scaleEffect(here ? 1 : 0.97, anchor: .top)
+        let still = here || Move.calm
+        return content.opacity(here ? 1 : 0).offset(y: still ? 0 : 12).scaleEffect(still ? 1 : 0.97, anchor: .top)
             .onChange(of: shown, initial: true) { _, up in guard up else { return }; withAnimation(Move.calm ? .easeOut(duration: 0.1) : .spring(response: 0.42, dampingFraction: 0.78).delay(0.03 + Double(i) * 0.035)) { here = true } }
     }
 }
@@ -68,20 +69,20 @@ struct Tag: View {
     }
 }
 struct Chip: View {
-    let title: String, icon: String?, on: Bool, tint: Color, act: () -> Void
-    init(_ t: String, icon: String? = nil, on: Bool = false, tint: Color = Color(hex: 0x3D9BFF), act: @escaping () -> Void) { title = t; self.icon = icon; self.on = on; self.tint = tint; self.act = act }
+    let title: String, icon: String?, on: Bool, tint: Color, label: String?, act: () -> Void
+    init(_ t: String, icon: String? = nil, on: Bool = false, tint: Color = Color(hex: 0x3D7BFF), label: String? = nil, act: @escaping () -> Void) { title = t; self.icon = icon; self.on = on; self.tint = tint; self.label = label; self.act = act }
     @Local private var hover = false
     var body: some View {
         Button(action: act) {
             HStack(spacing: 5) { if let icon { Image(systemName: icon).font(.system(size: 11, weight: .semibold)) }; if !title.isEmpty { Text(title).font(.system(size: 12, weight: .semibold)).lineLimit(1).fixedSize() } }
                 .foregroundStyle(on ? .white : .primary.opacity(0.88)).padding(.horizontal, 11).frame(height: 28)
                 .background(on ? AnyShapeStyle(tint.gradient) : AnyShapeStyle(Color.primary.opacity(hover ? 0.17 : 0.1)), in: Capsule())
-        }.buttonStyle(Press()).onHover { hover = $0 }.animation(.easeOut(duration: 0.15), value: hover)
+        }.buttonStyle(Press()).accessibilityLabel(label ?? (title.isEmpty ? "Close" : title)).onHover { hover = $0 }.animation(.easeOut(duration: 0.15), value: hover)
     }
 }
 /// Segments with a highlight that slides between them.
 struct Segments<T: Hashable>: View {
-    let items: [(T, String)]; @Binding var pick: T; var tint: (T) -> Color = { _ in Color(hex: 0x3D9BFF) }
+    let items: [(T, String)]; @Binding var pick: T; var tint: (T) -> Color = { _ in Color(hex: 0x3D7BFF) }
     @Namespace private var ns
     var body: some View {
         HStack(spacing: 2) {
@@ -89,7 +90,7 @@ struct Segments<T: Hashable>: View {
                 Button { haptic(); withAnimation(Move.tab) { pick = v } } label: {
                     Text(t).font(.system(size: 12, weight: .semibold)).lineLimit(1).fixedSize().foregroundStyle(pick == v ? .white : .primary.opacity(0.7)).padding(.horizontal, 12).frame(height: 26)
                         .background { if pick == v { Capsule().fill(tint(v).gradient).matchedGeometryEffect(id: "seg", in: ns) } }
-                }.buttonStyle(Press(scale: 0.96))
+                }.buttonStyle(Press(scale: 0.96)).accessibilityAddTraits(pick == v ? .isSelected : [])
             }
         }.padding(3).background(.primary.opacity(0.08), in: Capsule())
     }
@@ -132,7 +133,7 @@ struct FatSlider: View {
                 Rectangle().fill(scheme == .dark ? tint.gradient : tint.mix(with: .white, by: 0.45).gradient).frame(width: max(36, w * value)).shadow(color: .black.opacity(scheme == .dark ? 0 : 0.18), radius: 3)
                 // The label is drawn twice, light and dark, so it stays readable where the fill passes under it.
                 words(.primary.opacity(0.62)); words(.black.opacity(scheme == .dark ? 0.62 : 0)).mask(alignment: .leading) { Rectangle().frame(width: max(36, w * value)) }
-                Image(systemName: icon).font(.system(size: 13, weight: .semibold)).foregroundStyle(.black.opacity(0.75)).frame(width: 36).contentTransition(.symbolEffect(.replace)).onTapGesture(perform: tap)
+                Image(systemName: icon).font(.system(size: 13, weight: .semibold)).foregroundStyle(.black.opacity(0.75)).frame(width: 36, height: 36).contentTransition(.symbolEffect(.replace)).contentShape(Rectangle()).onTapGesture(perform: tap)
             }
             .clipShape(Capsule()).contentShape(Capsule())
             .scaleEffect(x: 1 + abs(over) / w * 0.5, y: 1 - abs(over) / w * 0.9, anchor: over > 0 ? .leading : .trailing)
@@ -140,14 +141,14 @@ struct FatSlider: View {
                 if !drag { drag = true; NotchModel.shared.menuOpen = true }
                 let x = e.location.x / w; withAnimation(.interactiveSpring(response: 0.18)) { set(max(0, min(1, x))); over = x > 1 ? min(26, (x - 1) * 60) : x < 0 ? max(-26, x * 60) : 0 }
             }.onEnded { _ in drag = false; NotchModel.shared.menuOpen = false; withAnimation(Move.pop) { over = 0 } })
-        }.frame(height: 36).onHover { hover = $0 }.accessibilityLabel(label).accessibilityValue("\(Int(value * 100))%")
+        }.frame(height: 36).onHover { hover = $0 }.accessibilityElement().accessibilityLabel(label).accessibilityValue("\(Int(value * 100))%").accessibilityAdjustableAction { d in set(max(0, min(1, value + (d == .increment ? 0.05 : -0.05)))) }
     }
     private func words(_ c: Color) -> some View {
         Text(drag ? "\(Int((value * 100).rounded()))%" : label).font(.system(size: 11.5, weight: .semibold)).monospacedDigit().lineLimit(1).foregroundStyle(c).padding(.trailing, 13).padding(.leading, 40).frame(maxWidth: .infinity, alignment: .trailing)
     }
 }
 struct RoundButton: View {
-    let icon: String, on: Bool, tint: Color, size: CGFloat, label: String?, act: () -> Void
+    let icon: String, on: Bool, tint: Color, size: CGFloat, label: String?; var says: String? = nil; let act: () -> Void
     @Local private var hover = false
     var body: some View {
         VStack(spacing: 5) {
@@ -156,7 +157,7 @@ struct RoundButton: View {
                     .frame(width: size, height: size).background { Circle().fill(on ? AnyShapeStyle(tint.gradient) : AnyShapeStyle(Color.primary.opacity(hover ? 0.18 : 0.1))) }.shadow(color: on ? tint.opacity(0.45) : .clear, radius: 8)
             }.buttonStyle(Press(scale: 0.88)).scaleEffect(hover ? 1.06 : 1)
             if let label { Text(label).font(.system(size: 11, weight: .medium)).foregroundStyle(.primary.opacity(hover ? 0.95 : 0.62)).lineLimit(1).fixedSize() }
-        }.onHover { hover = $0 }.animation(Move.pop, value: hover).accessibilityLabel(label ?? icon)
+        }.onHover { hover = $0 }.animation(Move.pop, value: hover).accessibilityLabel(says ?? label ?? icon)
     }
 }
 /// Controls with choices, side by side. Rest the pointer on one and it stretches to show its choices inside itself,
@@ -259,7 +260,7 @@ struct Toggle2: View {
     var body: some View {
         Button { haptic(); withAnimation(Move.pop) { set(!on) } } label: {
             HStack {
-                VStack(alignment: .leading, spacing: 1) { Text(title).font(.system(size: 12.5, weight: .medium)); if !note.isEmpty { Text(note).font(.system(size: 11)).foregroundStyle(.primary.opacity(0.55)) } }
+                VStack(alignment: .leading, spacing: 1) { Text(title).font(.system(size: 12.5, weight: .medium)); if !note.isEmpty { Text(note).quiet(11) } }
                 Spacer(minLength: 8)
                 Capsule().fill(on ? AnyShapeStyle(Color(hex: 0x3D9BFF).gradient) : AnyShapeStyle(Color.primary.opacity(0.2))).frame(width: 34, height: 20).overlay(alignment: on ? .trailing : .leading) { Circle().fill(.white).shadow(color: .black.opacity(0.25), radius: 1.5, y: 1).padding(2) }
             }.frame(minHeight: 28)

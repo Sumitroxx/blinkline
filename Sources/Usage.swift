@@ -53,10 +53,17 @@ final class UsageStore: ObservableObject {
     }
     /// The accounts whose numbers are known. Without any, the usage page and card stay away.
     var known: Bool { Account.all.contains { !self[$0].limits.isEmpty } }
+    /// Numbers are there, or can be asked for. Then the card on Home is there too, with its refresh button.
+    var askable: Bool { known || AccountStore.shared.on && Paths.claude != nil }
     /// Claude's own command tells the limits with /usage, which costs nothing. This app never sees or opens a sign-in.
-    func fetch(force: Bool = false) {
-        guard !Helper.testing, !busy, AccountStore.shared.on, let exe = Paths.claude, Date().timeIntervalSince(lastFetch) > UsageStore.gap(misses, force) else { return }
-        let at = UsageStore.places(Account.all.map(\.name)) { Paths.exists(Paths.home + "/" + $0) }; busy = true; found = false; lastFetch = Date(); ask(Account.all.filter { at[$0.name] != nil }, at, exe)
+    /// now: you pressed the button, so it asks at once, also when Claude gave no numbers before.
+    func fetch(force: Bool = false, now: Bool = false) {
+        if now, !Helper.testing, !busy {          // a press always gets an answer
+            if Paths.claude == nil { ControlStore.shared.say("Claude Code isn't on this Mac"); return }
+            if Date().timeIntervalSince(lastFetch) <= 5 { ControlStore.shared.say("Just refreshed"); return }
+        }
+        guard !Helper.testing, !busy, AccountStore.shared.on, let exe = Paths.claude, Date().timeIntervalSince(lastFetch) > (now ? 5 : UsageStore.gap(misses, force)) else { return }
+        let at = UsageStore.places(Account.all.map(\.name), UsageStore.profiles) { Paths.exists(Paths.home + "/" + $0) }; for a in Account.all where at[a.name] == nil { take(a, Usage(error: "No folder found")) }; busy = true; found = false; lastFetch = Date(); ask(Account.all.filter { at[$0.name] != nil }, at, exe)
     }
     /// Seconds until it may ask again. A Claude that gave no numbers three times in a row is asked four times a day, not all the time.
     static func gap(_ misses: Int, _ open: Bool) -> Double { misses > 2 ? 21600 : open ? 120 : 600 }
@@ -65,15 +72,19 @@ final class UsageStore: ObservableObject {
     private func ask(_ l: [Account], _ at: [String: String], _ exe: String) {
         guard let a = l.first, let folder = at[a.name] else { busy = false; misses = found ? 0 : misses + 1; save(); return }
         var e = ["USAGECARD_SKIP": "1"]; if !folder.isEmpty { e["CLAUDE_CONFIG_DIR"] = Paths.home + "/" + folder }
-        run(exe, ["-p", "/usage", "--output-format", "stream-json", "--verbose", "--strict-mcp-config", "--no-session-persistence", "--tools", "", "--setting-sources", ""], env: e) { [weak self] out, _ in
-            guard let self else { return }; let got = UsageStore.report(out); if !got.isEmpty { self.found = true }
+        var over = false; let finish: ([Limit]) -> Void = { [weak self] got in
+            guard let self, !over else { return }; over = true; if !got.isEmpty { self.found = true }
             self.take(a, got.isEmpty ? Usage(error: "No new numbers from Claude") : Usage(limits: got, updated: Date())); self.ask(Array(l.dropFirst()), at, exe)
         }
+        after(40) { finish([]) }          // a Claude that never ends doesn't block the button
+        run(exe, ["-p", "/usage", "--output-format", "stream-json", "--verbose", "--strict-mcp-config", "--no-session-persistence", "--tools", "", "--setting-sources", ""], env: e) { out, _ in finish(UsageStore.report(out)) }
     }
+    static var profiles: [String: [String]] { Dictionary(Account.all.map { ($0.name, $0.profiles) }, uniquingKeysWith: { a, _ in a }) }
     /// Where Claude keeps each account. A folder with the account's name, such as .claude-work, is clear. The usual folder, written as "", belongs to the one account that is left. When several are left nobody can say whose it is, so none of them gets its numbers.
-    static func places(_ names: [String], _ there: (String) -> Bool) -> [String: String] {
+    static func places(_ names: [String], _ profiles: [String: [String]] = [:], _ there: (String) -> Bool) -> [String: String] {
         var p: [String: String] = [:]
-        for n in names { var s = n.lowercased(); if s.hasPrefix("claude ") { s.removeFirst(7) }; let f = ".claude-" + s.replacingOccurrences(of: " ", with: "-"); if there(f) { p[n] = f } }
+        for n in names { if let f = profiles[n]?.map({ "." + $0.lowercased() }).first(where: { $0.hasPrefix(".claude-") && there($0) }), !p.values.contains(f) { p[n] = f } }          // the app's own folder says it best, whatever you call the account
+        for n in names where p[n] == nil { var s = n.lowercased(); if s.hasPrefix("claude ") { s.removeFirst(7) }; let f = ".claude-" + s.replacingOccurrences(of: " ", with: "-"); if there(f), !p.values.contains(f) { p[n] = f } }
         let left = names.filter { p[$0] == nil }; if left.count == 1 { p[left[0]] = "" }; return p
     }
     /// Reads the limits out of what the command wrote.

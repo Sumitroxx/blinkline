@@ -167,7 +167,7 @@ final class NotchController: NSObject {
     func start() {
         model.host = self
         panel.isOpaque = false; panel.backgroundColor = .clear; panel.hasShadow = false; panel.hidesOnDeactivate = false; panel.isMovable = false
-        panel.level = .popUpMenu; panel.becomesKeyOnlyIfNeeded = true; panel.ignoresMouseEvents = true; panel.animationBehavior = .none
+        panel.level = .popUpMenu; panel.becomesKeyOnlyIfNeeded = true; panel.ignoresMouseEvents = true; panel.animationBehavior = .none; panel.allowsToolTipsWhenApplicationIsInactive = true
         panel.contentView = NotchHost(rootView: RootView())
         apply(); if ProcessInfo.processInfo.environment["BLINKLINE_NOHOVER"] == nil { watch() }
         NotificationCenter.default.addObserver(forName: NSApplication.didChangeScreenParametersNotification, object: nil, queue: .main) { [weak self] _ in self?.apply() }
@@ -176,7 +176,7 @@ final class NotchController: NSObject {
         if let s = screen { model.setScreen(s) }
         panel.collectionBehavior = [.canJoinAllSpaces, .stationary, .ignoresCycle, Prefs.shared.fullScreen ? .fullScreenAuxiliary : .fullScreenNone]
         panel.appearance = Prefs.shared.tone == .auto ? nil : NSAppearance(named: Prefs.shared.tone == .dark ? .darkAqua : .aqua)
-        if Prefs.shared.island { fit(); panel.orderFrontRegardless() } else { panel.orderOut(nil) }
+        if Prefs.shared.island { fit(now: true); panel.orderFrontRegardless() } else { panel.orderOut(nil) }
     }
 
     // MARK: size: full size only while something is moving or open, otherwise just a sliver at the top
@@ -187,12 +187,14 @@ final class NotchController: NSObject {
         if panel.frame != f { panel.setFrame(f, display: true) }
     }
     func grow() { shrink?.cancel(); setHeight(NotchController.canvas.height) }
-    func fit() {
+    /// Grows at once. Gets smaller only after the shape has settled, or the window's edge would cut the shape off flat.
+    func fit(now: Bool = false) {
         guard model.phase != .open else { grow(); return }
-        setHeight(model.phase == .peek ? model.size.height + 34 : max(model.size.height, 12))
+        let h = model.phase == .peek ? model.size.height + 34 : max(model.size.height, 12)
+        if now || h >= panel.frame.height { setHeight(h) } else { settleSoon() }
     }
     func settleSoon() {
-        shrink?.cancel(); let w = DispatchWorkItem { [weak self] in self?.fit(); if self?.model.open == false, self?.inSince == nil { self?.model.unmount() }; self?.track() }
+        shrink?.cancel(); let w = DispatchWorkItem { [weak self] in self?.fit(now: true); if self?.model.open == false, self?.inSince == nil { self?.model.unmount() }; self?.track() }
         shrink = w; DispatchQueue.main.asyncAfter(deadline: .now() + 0.7, execute: w)
     }
     func key() { if !panel.isKeyWindow { panel.makeKeyAndOrderFront(nil) } }
@@ -230,7 +232,7 @@ final class NotchController: NSObject {
         return abs(p.x - s.frame.midX) < (model.hasNotch ? model.notchWidth / 2 + 60 : 110) && p.y >= s.frame.maxY - (model.hasNotch ? model.barHeight : 12)
     }
     func track() {
-        guard Prefs.shared.island, let s = screen else { return }
+        guard Prefs.shared.island || model.open, let s = screen else { return }
         let p = NSEvent.mouseLocation, down = NSEvent.pressedMouseButtons & 1 == 1
         if model.phase != .tucked { Gaze.shared.aim(p, from: CGPoint(x: s.frame.midX, y: s.frame.maxY - 22)) }
         let files = down && NSPasteboard(name: .drag).changeCount != dragCount && !model.open && NSPasteboard(name: .drag).types?.contains(where: { [.fileURL, .URL, .png, .tiff, .string].contains($0) }) == true
@@ -260,6 +262,7 @@ final class NotchController: NSObject {
     private var held: Bool {
         if model.setup != nil || model.pinned || model.prompting || model.dropping || model.menuOpen { return true }
         if model.tab == .claude, AskStore.shared.hot { return true }
+        if model.tab == .helper, case .reading = VoiceCheck.shared.step { return true }          // you are reading aloud, and the microphone is on
         return panel.isKeyWindow && !AskStore.shared.text.isEmpty      // halfway through typing a question
     }
 
@@ -289,7 +292,8 @@ final class NotchController: NSObject {
         guard e.window === panel, model.open else { return e }
         let typing = panel.firstResponder is NSText
         if e.keyCode == 53 {
-            if model.prompting { withAnimation(Move.open) { NoteStore.shared.prompting = false; NoteStore.shared.playing = false } } else { model.close() }; return nil
+            if model.setup != nil, SetupStore.shared.single { SetupStore.shared.cancel(); return nil }          // back to the page you came from
+            if model.prompting { withAnimation(Move.open) { NoteStore.shared.prompting = false; NoteStore.shared.playing = false; NoteStore.shared.camera = false } } else { model.close() }; return nil
         }
         if model.prompting {
             let N = NoteStore.shared
@@ -382,7 +386,7 @@ struct RootView: View {
 /// Content that comes into focus: blurred, faded and a little higher at first.
 struct Haze: ViewModifier {
     var amount: CGFloat, x: CGFloat = 0, y: CGFloat
-    func body(content: Content) -> some View { content.blur(radius: amount * 10).opacity(1 - amount).offset(x: x * amount, y: y * amount) }
+    func body(content: Content) -> some View { let a = Move.calm ? 0 : amount; return content.blur(radius: a * 10).opacity(1 - amount).offset(x: x * a, y: y * a) }          // with Reduce Motion on it only fades
 }
 
 /// Both materials stay in place and cross-fade, so the shape always grows out of the edge instead of appearing.
@@ -607,13 +611,7 @@ struct PeekView: View {
         .onTapGesture { if peek.id != "helper" { tap() } }
         .onHover { h in withAnimation(Move.tab) { hover = h } }
     }
-    private func tap() {
-        if let c = peek.chat { ChatStore.shared.open(c); Live.shared.dismiss() }
-        else if let f = peek.act { f(); Live.shared.away() }
-        else if peek.id == "music" || peek.id == "track" { NotchModel.shared.open(.music) }
-        else if peek.id == "timer" { NotchModel.shared.open(.focus) }
-        else { NotchModel.shared.open() }
-    }
+    private func tap() { Live.shared.openPeek(peek) }
     private var slim: some View {
         HStack(spacing: 0) {
             icon(18).frame(width: 34, height: 22)

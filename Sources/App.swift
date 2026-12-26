@@ -7,6 +7,7 @@ import Carbon.HIToolbox
 @main enum Main {
     static func main() {
         signal(SIGPIPE, SIG_IGN)          // a helper program that has just died must not take the notch with it when something is still written to it
+        if CommandLine.arguments.contains("--phone") { Phone.run(Paths.share) }          // the tools for Claude on your phone, see Phone
         if CommandLine.arguments.contains("--self-test") { SelfTest.run() }
         if #available(macOS 26, *), CommandLine.arguments.contains("--second-ear") { SelfTest.secondEar() }
         if let i = CommandLine.arguments.firstIndex(of: "--voices") {          // which voices the notch can really speak with
@@ -44,10 +45,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             if there() || Keeper.handOver() { exit(0) }
         }
         Parts.unpack()
-        UsageStore.shared.start(); ChatStore.shared.start(); MediaStore.shared.start(); Levels.shared.start(); Battery.shared.start()
-        notch.start(); Live.shared.start(); Reroute.shared.start(); NoticeStore.shared.start(); Helper.shared.start(); ClipStore.shared.sync()
+        CardsControl.shared.show(); UsageStore.shared.start(); ChatStore.shared.start(); MediaStore.shared.start(); Levels.shared.start(); Battery.shared.start()
+        notch.start(); Live.shared.start(); Reroute.shared.start(); NoticeStore.shared.start(); Helper.shared.start(); AgendaDesk.shared.start(); if !Helper.testing, Helper.shared.enabled, let j = Memory.shared.book.left(named: false, talk: nil, Date()), j.why.isEmpty { after(4) { if Helper.shared.goal == nil, !Helper.shared.busy, NightDesk.shared.list.allSatisfy({ $0.over || Memory.clean($0.ask, 600) != j.ask }) { Bubble.shared.say("I was interrupted", "Say “go on”, or ask what I was doing") } } }; PhoneDesk.shared.start(); NightDesk.shared.start(); ClipStore.shared.sync()
         status.button?.target = self; status.button?.action = #selector(clicked); status.button?.sendAction(on: [.leftMouseUp, .rightMouseUp]); title()
-        UsageStore.shared.$usage.receive(on: RunLoop.main).sink { [weak self] _ in self?.title(); Live.shared.remood() }.store(in: &bag)
+        UsageStore.shared.$usage.receive(on: RunLoop.main).sink { [weak self] _ in self?.title(); Live.shared.remood(); CardsControl.shared.render() }.store(in: &bag)
         ChatStore.shared.$chats.receive(on: RunLoop.main).sink { _ in Live.shared.remood() }.store(in: &bag)
         Helper.shared.$live.removeDuplicates().receive(on: RunLoop.main).sink { [weak self] _ in self?.title() }.store(in: &bag)
         MediaStore.shared.$now.map(\.playing).removeDuplicates().receive(on: RunLoop.main).sink { _ in Live.shared.changed() }.store(in: &bag)
@@ -61,7 +62,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         HotKeys.shared.add(kVK_ANSI_N, controlKey | optionKey) { NotchModel.shared.open ? NotchModel.shared.close() : NotchModel.shared.open(pinned: true) }
         HotKeys.shared.add(kVK_ANSI_L, controlKey | optionKey) { Helper.shared.toggleListening("shortcut") }
         HotKeys.shared.add(kVK_ANSI_K, controlKey | optionKey) { NotchModel.shared.open(.claude, pinned: true) }
-        if let t = ProcessInfo.processInfo.environment["BLINKLINE_TASK"] {            // for testing: one or more tasks, split by |
+        if Helper.bench, let t = ProcessInfo.processInfo.environment["BLINKLINE_TASK"] {            // for testing: one or more tasks, split by |
             setbuf(stdout, nil); if ProcessInfo.processInfo.environment["BLINKLINE_LIVE"] != nil { Helper.shared.rehearseLive(true) }; let t0 = Date(); var last = "", todo = t.split(separator: "|").map(String.init), quiet = Date(), asked = Date()
             Timer.scheduledTimer(withTimeInterval: 0.05, repeats: true) { _ in
                 let h = Helper.shared, l = "\(h.state) \(h.line)"; if l != last { last = l; asked = Date(); print(String(format: "%.2f", Date().timeIntervalSince(t0)), l) }
@@ -76,7 +77,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         if Prefs.shared.ready, Keeper.clicked { after(1) { NotchModel.shared.open(pinned: true) } }
         if let t = ProcessInfo.processInfo.environment["BLINKLINE_OPEN"] { after(1.5) { NotchModel.shared.open(Tab(rawValue: t), pinned: true) } }     // for testing
     }
-    func applicationWillTerminate(_ n: Notification) { NoteStore.shared.write() }
+    func applicationWillTerminate(_ n: Notification) { NoteStore.shared.write(); Memory.shared.flush(); PhoneDesk.shared.close() }
     /// Clicking the icon while the notch is already running opens it.
     func applicationShouldHandleReopen(_ a: NSApplication, hasVisibleWindows: Bool) -> Bool { NotchModel.shared.open(pinned: true); return false }
 
@@ -96,7 +97,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         add("Show Blinkline", to: m, on: P.island) { [weak self] in P.island.toggle(); self?.notch.apply() }
         add("Settings", to: m) { NotchModel.shared.open(.settings, pinned: true) }
         m.addItem(.separator())
-        m.addItem(.separator()); add("Quit", to: m) { NSApp.terminate(nil) }
+        m.addItem(.separator()); add(NightDesk.shared.soon.map { "Quit (no job at \(Night.clock($0)))" } ?? "Quit", to: m) { NightDesk.shared.quit(); NSApp.terminate(nil) }
         return m
     }
     private final class Item: NSMenuItem {

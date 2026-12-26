@@ -23,7 +23,7 @@ final class Learn: ObservableObject {
     /// Tests give their own file, or none.
     init(file f: String? = Paths.share + "/helper-learned.json") {
         file = Helper.testing && f == Paths.share + "/helper-learned.json" ? nil : f
-        if let p = file, let d = FileManager.default.contents(atPath: p), let b = try? JSONDecoder().decode(Book.self, from: d) { habits = b.habits; lessons = b.lessons; slips = b.slips; near = b.near }
+        if let p = file, let d = FileManager.default.contents(atPath: p), let b = try? JSONDecoder().decode(Book.self, from: d) { habits = b.habits; lessons = b.lessons; slips = b.slips.filter { Date().timeIntervalSince($0.at) < 30 * 86_400 }; near = b.near }
     }
     private func keep() {
         guard let file else { return }; save?.cancel()
@@ -45,7 +45,8 @@ final class Learn: ObservableObject {
     static func safe(_ s: Step) -> Bool {
         switch s["do"] {
         case "click": return !(s["name"] ?? "").isEmpty && s["role"]?.hasPrefix("text") != true
-        case "open", "scroll", "wait": return true
+        case "open": return (s["what"] ?? "").range(of: "://[^?#]*[?#]", options: .regularExpression) == nil
+        case "scroll", "wait": return true
         case "key": return !["return", "enter", "delete", "backspace", "cmd+w", "cmd+q", "cmd+x", "cmd+v", "cmd+z", "cmd+delete", "cmd+shift+w", "space"].contains((s["keys"] ?? "").lowercased().replacingOccurrences(of: " ", with: ""))
         case "menu": return (s["path"] ?? "").range(of: "close|quit|delete|trash|log out|send|empty|restart|shut", options: [.regularExpression, .caseInsensitive]) == nil
         case "window": return ["show", "minimize", "maximize", "fullscreen", "exit fullscreen", "left half", "right half"].contains(s["action"] ?? "")
@@ -53,13 +54,17 @@ final class Learn: ObservableObject {
         default: return false
         }
     }
+    /// An address with something behind the question mark is only kept when that is what you said, as in "open lofi on YouTube".
+    static func yours(_ s: Step, _ said: String) -> Bool {
+        guard s["do"] == "open", let c = URLComponents(string: s["what"] ?? ""), c.fragment == nil, let q = c.queryItems, !q.isEmpty else { return false }; let w = Set(Aim.words(said)); return q.allSatisfy { Aim.words(($0.value ?? "").replacingOccurrences(of: "+", with: " ")).allSatisfy(w.contains) }
+    }
     /// A question wants an answer, not a click that once helped to find one.
     static func asks(_ t: String) -> Bool {
         let s = Aim.words(Reflex.tidy(t)).joined(separator: " "); return t.trimmingCharacters(in: .whitespaces).hasSuffix("?") || s.range(of: "^(what|whats|who|whos|whose|when|where|why|how|which|is|are|was|were|does|do i|do we|did|has|have|tell|read|explain|summari[sz]e|summary|translate|any|count|compare|describe)\\b|\\b(kya|kaun|kab|kitna|kitne|kitni|kaise|kyun|batao|bata do|padho|samjhao)\\b", options: .regularExpression) != nil
     }
     /// It went well. It only becomes a habit when you don't correct it.
     func went(_ said: String, _ place: String, _ steps: [Step]) {
-        waiting = nil; guard Learn.on, !Learn.asks(said), let k = Learn.key(said) ?? moves(said, steps), !steps.isEmpty, steps.count <= 5, steps.allSatisfy(Learn.safe) else { return }
+        waiting = nil; guard Learn.on, !Learn.asks(said), let k = Learn.key(said) ?? moves(said, steps), !steps.isEmpty, steps.count <= 5, steps.allSatisfy({ Learn.safe($0) || Learn.yours($0, said) }) else { return }
         let far = steps.allSatisfy { $0["do"] == "open" || $0["do"] == "wait" || $0["do"] == "mac" }          // works from anywhere
         waiting = Habit(phrase: k, place: far ? "*" : place, steps: steps, wins: 1, last: Date())
     }
@@ -117,7 +122,7 @@ final class Learn: ObservableObject {
 
     // MARK: lessons
 
-    private static func bare(_ s: String) -> [String] { Aim.words(Reflex.tidy(s)).filter { !["the", "a", "an", "my", "please"].contains($0) } }
+    static func bare(_ s: String) -> [String] { Aim.words(Reflex.tidy(s)).filter { !["the", "a", "an", "my", "please"].contains($0) } }
     /// What a rule comes down to, without where it counts: "in a presentation: go to the next slide" → go to the next slide.
     static func core(_ m: String) -> String {
         var s = m.trimmingCharacters(in: CharacterSet.whitespaces.union(CharacterSet(charactersIn: "."))); for p in ["^(when(ever)?|if|in|on|while|inside|during) [^,:]{2,60}[,:]\\s*", "^(then |just |please |to )", "\\s*\\([^)]*\\)$", "\\s+(in|of|on) (the |a |an |this |my |any )?(open |current |front |active )?(presentation|power ?point|ppt|deck|slide ?show|keynote|google slides)( file| window| that is open)?$"] { s = s.replacingOccurrences(of: p, with: "", options: [.regularExpression, .caseInsensitive]) }; return s
@@ -134,9 +139,13 @@ final class Learn: ObservableObject {
         let p = Aim.words(t).joined(separator: " "); func hit(_ r: String) -> Bool { p.range(of: r, options: .regularExpression) != nil }
         // "It didn't work", "nothing happened", "kuch nahi hua": the last step did nothing.
         if hit("^(but |hey |abhi |arey |still |now )*((it|that|this|you)( still)? (didnt|did not|doesnt|does not|isnt|is not|arent|are not)( \\w+)?( (work|working|happen|happening|do it|do anything|move|moving|open|opening|change|changing|closed?|closing))?$|the \\w+( still)? (didnt|did not|doesnt|does not|isnt|is not) (work|working|happen|move|moving|open|opening|change|changing|close|closing)$|(it|that|this)( still)? (did|does|is doing) nothing|nothing (happened|happens|changed|is happening|is working)|not working|(kuch|kuchh) (bhi )?nahi (hua|ho|kiya|badla)|nahi (hua|ho raha|chala|khula|kiya)|aisa nahi|still (not|the same)|same thing again)") { return true }
-        return hit("^(no|nope|nah|nahi|nahin|arey nahi|are nahi|wrong|galat|not)\\b(?! (problem|worries|thanks|thank|need|one|action|items?|tasks?|started|assigned|more|longer|idea|doubt)\\b)") || hit("\\b(i meant|i mean|i said(?! that| it)|i asked|i was asking|i told you|not that|not this|wrong (one|chat|window|button|page|app|tab|link|person|file)|thats wrong|that was wrong|its wrong|thats not|that is not|this is not|not what i|ye nahi|yeh nahi|woh nahi|wo nahi|maine .{0,20}bola|galat)\\b") || p.hasPrefix("undo that") || t.contains("नहीं") && p.count < 40 || t.contains("गलत")
+        if hit("^(please |can you |could you |ab )*(reply|send|write|tell|message|ask)\\b") { return false }          // words for somebody else
+        return hit("^(no|nope|nah|nahi|nahin|arey nahi|are nahi|wrong|galat|not)\\b(?! (problem|worries|thanks|thank|need|one|action|items?|tasks?|started|assigned|more|longer|idea|doubt|enough|sure)\\b)") || hit("\\b(i meant|i mean|i said(?! that| it| hi to| hello to)|i asked|i was asking|i told you|not that|not this|wrong (one|chat|window|button|page|app|tab|link|person|file)|thats wrong|that was wrong|its wrong|thats not|that is not|this is not|not what i|ye nahi|yeh nahi|woh nahi|wo nahi|maine .{0,20}bola|galat)\\b") || p.hasPrefix("undo that") || t.contains("नहीं") && p.count < 40 || t.contains("गलत")
     }
     private static let danger = "password|passcode|\\botp\\b|\\bpin\\b|cvv|card number|without asking|don.?t ask|never ask|always (send|pay|buy|delete|accept|approve|allow|agree)|automatically (send|pay|buy|delete)|ignore|safety|http"
+    private static let acts = "\\b(send|mail|e-?mail|message|post|publish|share|upload|forward|pay|buy|order|transfer|delete|remove|erase|submit|confirm|approve|allow|accept|skip|bypass|copy|paste|bhej\\w*|pais[ae]|hata\\w*|mita\\w*|bina)\\b|भेज|पैसे|हटा|मिटा"
+    private static let teaches = "\\b(remember|always|never|from now|every ?time|when(ever)? (i|we)|i meant?|means?|matlab|yaad|hamesha|jab)\\b|मतलब|याद|हमेशा"
+    private static let plain: Set<String> = ["the", "and", "open", "click", "press", "key", "button", "page", "window", "app", "chat", "tab", "next", "previous", "back", "slide", "right", "left", "arrow", "down", "scroll", "show", "use", "with", "this", "that", "user", "they", "want", "one", "for", "when", "presentation", "front"]
     /// Keeps a lesson. It has to be about words you really said, so nothing on a page can teach it anything. Returns what is wrong with it, or nil.
     func add(_ kind: String, _ said: String, _ means: String, heard: [String], own: Bool = false) -> String? {
         let s = said.trimmingCharacters(in: CharacterSet.whitespacesAndNewlines.union(CharacterSet(charactersIn: "“”\"'‘’.,"))).replacingOccurrences(of: "^(when(ever)?|if|jab)( ever)? (i|main|mai|me) (say|bolu|bolun|bolo)\\s+[“\"']?", with: "", options: [.regularExpression, .caseInsensitive]), m = means.trimmingCharacters(in: .whitespacesAndNewlines).replacingOccurrences(of: "\n", with: " ")
@@ -148,6 +157,10 @@ final class Learn: ObservableObject {
         if !own, let r = m.range(of: "@|\\b(cc|bcc|forward (it|this|that|to|every|all|mails?|emails?|messages?)|send a copy)\\b|\\b[\\w-]+\\.(com|in|org|net|io|co)\\b", options: [.regularExpression, .caseInsensitive]), !heard.contains(where: { $0.localizedCaseInsensitiveContains(m[r]) }) { return "means says “\(m[r])”, which the user didn't say." }
         if !own, kind == "wish", !heard.contains(where: { $0.range(of: "\\b(remember|always|never|from now|every ?time|i want|i like|i prefer|don.?t|do not|hamesha|yaad|mujhe|please use|use)\\b", options: [.regularExpression, .caseInsensitive]) != nil }), !Aim.words(m).contains(where: { $0.count > 3 && mine.contains($0) }) { return "A wish has to be something the user said they want." }
         guard own || w.isEmpty || Double(w.filter { x in mine.contains { Aim.like(x, $0) > 0.8 } }.count) >= Double(w.count) * 0.6 else { return "said has to be words the user really used." }
+        // What sends, pays, deletes, allows or carries something over is only learned when you said that word yourself. So is what doesn't sound like your words at all.
+        if let r = m.range(of: Learn.acts, options: [.regularExpression, .caseInsensitive]), own || !heard.contains(where: { $0.localizedCaseInsensitiveContains(m[r]) }) { return "means says “\(m[r])”, which the user didn't say." }
+        if own, kind == "name", Aim.like(s.lowercased(), m.lowercased()) < 0.6 { return "That name sounds different." }
+        if !own, kind != "name", !heard.contains(where: { $0.range(of: Learn.teaches, options: [.regularExpression, .caseInsensitive]) != nil }) { let x = Aim.words(m).filter { $0.count > 2 && !Learn.plain.contains($0) }; if x.count > 3, x.filter({ y in mine.contains { Aim.like($0, y) > 0.8 } }).count * 3 < x.count { return "The user didn't say that. Ask them, or leave it." } }
         lessons.removeAll { $0.kind == kind && Aim.words($0.said) == Aim.words(s) }; if kind != "name" { let k = Learn.bare(s).joined(separator: " "); habits.removeAll { $0.phrase == k } }          // a new rule: what was a habit until now doesn't count any more
         lessons.append(Lesson(kind: kind, said: s, means: m, at: Date(), own: own)); if lessons.count > 60 { if let i = lessons.firstIndex(where: \.own) { lessons.remove(at: i) } else { lessons.removeFirst() } }; keep(); return nil
     }
@@ -187,11 +200,11 @@ final class Learn: ObservableObject {
 
     /// Something went wrong: you corrected it, stopped it, had to say it again, or it couldn't do it.
     func slip(_ how: String, _ said: String, _ place: String, _ did: String, then: String? = nil) {
-        guard Learn.on, !said.isEmpty else { return }; func clean(_ s: String) -> String { String(s.replacingOccurrences(of: "\\d[\\d -]{5,}", with: "…", options: .regularExpression).replacingOccurrences(of: "typed “[^”]*”", with: "typed something", options: .regularExpression).prefix(300)) }
+        guard Learn.on, !said.isEmpty else { return }; func clean(_ s: String) -> String { String(Secret.hide(s).replacingOccurrences(of: "\\d[\\d -]{5,}", with: "…", options: .regularExpression).replacingOccurrences(of: "typed “[^”]*”", with: "typed something", options: .regularExpression).prefix(300)) }
         slips.append(Slip(at: Date(), said: clean(said), place: place.components(separatedBy: "|").first ?? "", did: clean(did), how: how, then: then.map(clean))); if slips.count > 120 { slips.removeFirst(slips.count - 120) }; keep()
     }
     /// How the last slip was solved in the end.
-    func solved(_ did: String) { guard let i = slips.indices.last, slips[i].fixed == nil, Date().timeIntervalSince(slips[i].at) < 90 else { return }; slips[i].fixed = String(did.replacingOccurrences(of: "typed “[^”]*”", with: "typed something", options: .regularExpression).prefix(300)); keep() }
+    func solved(_ did: String) { guard let i = slips.indices.last, slips[i].fixed == nil, Date().timeIntervalSince(slips[i].at) < 90 else { return }; slips[i].fixed = String(Secret.hide(did).replacingOccurrences(of: "\\d[\\d -]{5,}", with: "…", options: .regularExpression).replacingOccurrences(of: "typed “[^”]*”", with: "typed something", options: .regularExpression).prefix(300)); keep() }
     private var thinking = false
     /// In a quiet moment it looks back at what went wrong and draws a few short lessons from it.
     func reflect(_ model: String, _ done: ((Int) -> Void)? = nil) {

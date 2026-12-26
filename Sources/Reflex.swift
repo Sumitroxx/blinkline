@@ -5,7 +5,7 @@ import AppKit
 enum Reflex {
     /// loose: the app was only guessed from the start of its name or its sound. Then something on the screen with that name comes first.
     /// shows: something on the screen has to change when it works.
-    struct Move { let say: String, early: Bool, run: () -> Void; var answer = false; var check: (() -> String?)? = nil; var loose = false, shows = false }      // check: does it and returns what went wrong; not on the main thread
+    struct Move { let say: String, early: Bool, run: () -> Void; var answer = false; var check: (() -> String?)? = nil; var loose = false, shows = false, more = false }      // check: does it and returns what went wrong; not on the main thread
 
     /// In a session, a name alone does nothing: it may just be talk. "Open YouTube" still works.
     static var strict = false
@@ -21,10 +21,14 @@ enum Reflex {
         ("(go )?back|peeche( jao)?|previous page", "cmd+[", "Back"), ("(go )?forward|aage( jao)?", "cmd+]", "Forward"), ("refresh|reload( (the |this )?page)?", "cmd+r", "Refreshed"), ("new window", "cmd+n", "New window"),
         ("hide (this|the window|it)", "cmd+h", "Hidden"), ("zoom in", "cmd+=", "Bigger"), ("zoom out", "cmd+-", "Smaller"), ("select (all|everything)", "cmd+a", "Selected"), ("copy( (this|that|it))?", "cmd+c", "Copied"), ("paste( (this|that|it))?( here)?", "cmd+v", "Pasted"),
         ("undo( (this|that|it))?", "cmd+z", "Undone"), ("redo( (this|that|it))?", "cmd+shift+z", "Redone"), ("save( (this|it|the file))?", "cmd+s", "Saved"), ("find( on (this|the) page)?", "cmd+f", "Find"), ("(go to (the )?)?top|sabse upar", "cmd+up", "Top"), ("(go to (the )?)?(bottom|end)|sabse neeche", "cmd+down", "Bottom")]
+    /// Where "play" means that something should start. The search opens at once, and Claude starts the right one.
+    private static let plays: Set<String> = ["youtube", "spotify", "netflix"]
     private static func full(_ p: String, _ s: String) -> [String]? {
         guard let r = try? NSRegularExpression(pattern: "^(?:\(p))$", options: .caseInsensitive), let m = r.firstMatch(in: s, range: NSRange(s.startIndex..., in: s)) else { return nil }
         return (0..<m.numberOfRanges).map { i in Range(m.range(at: i), in: s).map { String(s[$0]) } ?? "" }
     }
+    /// More than words to search for: a second step, or something about your own account.
+    private static func steps(_ q: String) -> Bool { q.range(of: "\\b(and|then|aur|phir) (then |also |please )?(open|play|click|tell|send|show|add|buy|compare|give|reply|copy|read|pick|choose|write)\\b|\\b(aur|phir)\\b.* (karo|chalao)$|^(kholo|jao|chalo|mera|meri|mere)\\b|^my (last |latest )?(orders?|cart|wishlist|playlists?|subscriptions|channel|inbox|mails?|emails?|drafts?|history|library)\\b|\\b(kholo|khol do|likho|bhejo|bhej do|banao|dikhao|batao|lagao)$", options: .regularExpression) != nil }
     /// Small words people say around a command.
     static func tidy(_ t: String) -> String {
         var s = t.lowercased().replacingOccurrences(of: "[.?!,]+$", with: "", options: .regularExpression).trimmingCharacters(in: .whitespaces)
@@ -45,9 +49,9 @@ enum Reflex {
         if s.range(of: "^google (it|this|that|karo|kar do|isko|ise)$|^(search|find|look up|play) (for )?(it|this|that|isko|ise)( \\w+)? (on|in) |^note (this|that|it)( down)?$|^google (pe|par) (search karo|dekho)$", options: .regularExpression) != nil { return nil }
         // searching: "search YouTube for lo-fi", "search lo-fi on YouTube", "google weather in Delhi"
         let names = searches.keys.sorted { $0.count > $1.count }.joined(separator: "|")
-        if let m = full("(?:search|find|look up)(?: on| in)? (\(names)) (?:for )?(.+)", s) ?? full("(\(names)) (?:pe|par|search) (.+?)(?: search karo| dhundo| chalao)?", s), let u = searches[m[1]] { return Move(say: "Searching \(m[1].capitalized)", early: false, run: web(u, m[2])) }
-        if let m = full("(?:search|find|look up|play)(?: for)? (.+) (?:on|in) (\(names))", s), let u = searches[m[2]] { return Move(say: "Searching \(m[2].capitalized)", early: false, run: web(u, m[1])) }
-        if let m = full("google (?:for )?(.+)", s), sites["google " + m[1]] == nil { return Move(say: "Searching Google", early: false, run: web(searches["google"]!, m[1])) }
+        if let m = full("(?:search|find|look up)(?: on| in)? (\(names)) (?:for )?(.+)", s) ?? full("(\(names)) (?:pe|par|search) (.+?)(?: search karo| dhundo| chalao)?", s), let u = searches[m[1]] { if steps(m[2]) { return nil }; var v = Move(say: "Searching \(m[1].capitalized)", early: false, run: web(u, m[2])); v.more = s.hasSuffix(" chalao") && plays.contains(m[1]); return v }
+        if let m = full("(?:search|find|look up|play)(?: for)? (.+) (?:on|in) (\(names))", s), let u = searches[m[2]] { if steps(m[1]) { return nil }; var v = Move(say: "Searching \(m[2].capitalized)", early: false, run: web(u, m[1])); v.more = s.hasPrefix("play ") && plays.contains(m[2]); return v }
+        if let m = full("google (?:for )?(.+)", s), sites["google " + m[1]] == nil { if steps(m[1]) { return nil }; return Move(say: "Searching Google", early: false, run: web(searches["google"]!, m[1])) }
         // opening apps and sites, also "YouTube kholo" and just "YouTube"
         if let m = full("(?:open(?: up)?|launch|start|show me|go to|switch to|take me to) (?:the |my )?(.+?)(?: app| website)?", s) ?? full("(.+?) (?:kholo|khol do|open karo|chalao)", s) ?? (!strict && (sites[s] != nil || s.split(separator: " ").count <= 3 && Apps.all.contains { Apps.clean($0.name) == Apps.clean(s) }) ? ["", s] : nil), let r = open(m[1]) { return r }
         // moving around
@@ -80,19 +84,19 @@ enum Reflex {
             if let v = Maths.eval(e.replacingOccurrences(of: " ", with: "")), v.isFinite { return Move(say: "\(m[1]) is \(v.formatted(.number.precision(.fractionLength(0...4))))", early: false, run: {}, answer: true) }
         }
         // plain dictation: only "type …" with the cursor in a text field. "Write to Riya that …" needs thinking.
-        if let m = full("type (?:this |down |out )?[:]?(.+)", raw.trimmingCharacters(in: .whitespaces)), full("(?:(?:an?|the|me|my|to|in|into|on|for|something|his|her|their|your)\\b.*|.* (?:in|into|on|to) (?:the |my )?\\S+(?: \\S+)?)", m[1]) == nil {
+        if let m = full("type (?:this |down |out )?[:]?(.+)", raw.trimmingCharacters(in: .whitespaces)), full("(?:(?:an?|the|me|my|to|in|into|on|for|something|his|her|their|your)\\b.*|.* (?:in|into|on|to) (?:the |my )?\\S+(?: \\S+)?|.* (?:and|then|aur|phir) (?:then )?(?:press|hit|click|send|submit|enter|bhej|bhejo|search|post|save)\\b.*)", m[1]) == nil {
             let t = m[1]; var v = Move(say: "Typed", early: false, run: {}); v.check = {
                 let H = Hands.shared; H.aim(); let f = H.focused; guard H.editable == true else { return "No text field is active, so nothing was typed yet" }
                 guard Guard.type(t, into: f, app: H.app, bundle: H.bundle) == .fine else { return "This place needs care" }; switch H.write(t, chat: Guard.soft(H.app, H.url)) { case .no: return "The text didn't appear"; case .moved: return "You went to another place while I was typing"; default: return nil }
             }; return v
         }
-        if let c = Commands.preview(s), !["quit", "human", "rewri", "lock", "open"].contains(where: { s.hasPrefix($0) }) { return Move(say: c.hasPrefix("=") ? c : "Done", early: false) { _ = Commands.perform(s) } }
+        if let c = Commands.preview(s), s.hasPrefix("note ") || s.range(of: "\\b(and|then|aur|phir)\\b", options: .regularExpression) == nil, !["quit", "human", "rewri", "lock", "open"].contains(where: { s.hasPrefix($0) }) { return Move(say: c.hasPrefix("=") ? c : "Done", early: false) { _ = Commands.perform(s) } }
         return nil
     }
     private static func open(_ n: String) -> Move? {
         let name = n.trimmingCharacters(in: .whitespaces); guard !name.isEmpty, name.split(separator: " ").count <= 4 else { return nil }
         // "Google" is the site, not Google Chrome: a site with exactly that name comes before an app that only starts with it.
-        if let a = Commands.app(name), Apps.clean(a.1) == Apps.clean(name) || sites[name] == nil && (name.count > 3 && Apps.clean(a.1).hasPrefix(Apps.clean(name))), Guard.enter(Bundle(url: a.0)?.bundleIdentifier ?? "") == .fine { let go = { Spaces.show(a.0, a.1) }, exact = Apps.clean(a.1) == Apps.clean(name); var v = Move(say: "Opening \(a.1)", early: exact, run: { DispatchQueue.global(qos: .userInteractive).async { _ = go() } }); v.check = go; v.loose = !exact; return v }
+        if let a = Commands.app(name), Apps.clean(a.1) == Apps.clean(name) || sites[name] == nil && name.count > 3, Guard.enter(Bundle(url: a.0)?.bundleIdentifier ?? "") == .fine { let go = { Spaces.show(a.0, a.1) }, exact = Apps.clean(a.1) == Apps.clean(name); var v = Move(say: "Opening \(a.1)", early: exact, run: { DispatchQueue.global(qos: .userInteractive).async { _ = go() } }); v.check = go; v.loose = !exact; return v }
         if let u = sites[name] { return Move(say: "Opening \(name.capitalized)", early: true, run: web(u)) }
         // misheard, but only one app sounds like it: "what's up" is WhatsApp
         if name.count > 3 { let q = Apps.clean(name), l = Dictionary(grouping: Apps.all.filter { let c = Apps.clean($0.name); return c.count > 3 && Aim.sound(c) == Aim.sound(q) && Aim.sound(q).count > 2 && Apps.far(c, q) < 4 }, by: { $0.url }); if l.count == 1, let a = l.first?.value.first, Guard.enter(Bundle(url: a.url)?.bundleIdentifier ?? "") == .fine { let go = { Spaces.show(a.url, a.name) }; var v = Move(say: "Opening \(a.name)", early: false, run: { DispatchQueue.global(qos: .userInteractive).async { _ = go() } }); v.check = go; v.loose = true; return v } }
@@ -103,10 +107,11 @@ enum Reflex {
     static func all(_ raw: String) -> [Move]? {
         if let m = one(raw) { return [m] }
         let s = tidy(raw), names = searches.keys.sorted { $0.count > $1.count }.joined(separator: "|")
-        if let m = full("(?:open(?: up)?|go to|launch) (\(names)) (?:and|then|and then|aur|phir) (?:search|find|play|look)(?: for| up)? (.+)", s), let u = searches[m[1]], full(".* (?:and|then|aur|phir) .*", m[2]) == nil { return [Move(say: "Searching \(m[1].capitalized)", early: false, run: web(u, m[2]))] }
+        if let m = full("(?:open(?: up)?|go to|launch) (\(names)) (?:and|then|and then|aur|phir) (search|find|play|look)(?: for| up)? (.+)", s), let u = searches[m[1]], full(".* (?:and|then|aur|phir) .*", m[3]) == nil { var v = Move(say: "Searching \(m[1].capitalized)", early: false, run: web(u, m[3])); v.more = m[2] == "play" && plays.contains(m[1]); return [v] }
         let parts = s.replacingOccurrences(of: #"\s+(and then|then|and|aur|phir)\s+"#, with: "\u{1}", options: .regularExpression).split(separator: "\u{1}").map(String.init)
-        guard parts.count > 1, parts.count <= 4 else { return nil }
-        let m = parts.compactMap(one); return m.count == parts.count ? m : nil
+        guard parts.count > 1, parts.count <= 4, !parts[0].hasPrefix("type ") else { return nil }          // the words to type belong together, with their capitals
+        let m = parts.compactMap(one); guard m.count == parts.count else { return nil }
+        if let k = m.firstIndex(where: \.more) { return k == 0 ? [m[0]] : nil }; return m
     }
     /// Said so far, still talking: the app or site can open already. Returns its name so it isn't opened twice.
     /// whole: something like "and" follows, so the name is complete.

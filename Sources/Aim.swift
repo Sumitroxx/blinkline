@@ -68,15 +68,15 @@ enum Aim {
     static func score(_ g: Goal, _ name: String) -> Double? {
         let w = g.words, all = Array(words(name).prefix(18)), top = words(head(name)); guard !all.isEmpty, !w.isEmpty else { return nil }
         if g.joined == top.joined() || g.joined == all.joined() || w.joined() == top.joined() { return 1 }; if g.exact { return nil }                       // also when it was split differently: "what's app", "in fra"
-        var used = Set<Int>(), sum = 0.0, sure = 0
+        var used = Set<Int>(), sum = 0.0, sure = 0, front = false
         for (k, x) in w.enumerated() {
             var best = 0.0, at = -1
             for (i, y) in all.enumerated() where !used.contains(i) { let v = like(x, y); if v > best { best = v; at = i } }
             if best < 0.8 { for i in all.indices.dropLast() where all[i] + all[i + 1] == x { best = 0.95; at = i; used.insert(i + 1) }; if best < 0.8, k + 1 < w.count, let i = all.firstIndex(of: x + w[k + 1]) { best = 0.95; at = i } }          // one word on the screen, two in your mouth, or the other way round
-            if best < 0.8, k > 0, all.contains(w[k - 1] + x) { sum += 0.95; sure += 1; continue }
-            guard best >= 0.8 else { return nil }; if best > 0.85 { sure += 1 }; used.insert(at); sum += at < max(3, top.count) ? best : best * 0.72          // words far behind the name count less
+            if best < 0.8, k > 0, let i = all.firstIndex(of: w[k - 1] + x) { sum += 0.95; sure += 1; if i < top.count { front = true }; continue }
+            guard best >= 0.8 else { return nil }; if best > 0.85 { sure += 1 }; used.insert(at); if at < top.count { front = true }; sum += at < max(3, top.count) ? best : best * 0.72          // words far behind the name count less
         }
-        guard sure > 0 else { return nil }; return 0.7 * sum / Double(w.count) + 0.3 * min(1, Double(w.count) / Double(max(1, min(6, top.count))))
+        guard sure > 0 else { return nil }; return (front ? 1 : 0.7) * (0.7 * sum / Double(w.count) + 0.3 * min(1, Double(w.count) / Double(max(1, min(6, top.count)))))          // only in the preview, such as "Design Team, Neha: ok": Claude decides
     }
 
     // MARK: choosing

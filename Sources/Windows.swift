@@ -11,7 +11,9 @@ enum Windows {
 
     enum Place: String { case here, away, minimized }
     struct Win: Equatable {
-        let id: CGWindowID, n: Int, pid: pid_t, app: String, title: String, frame: CGRect, place: Place, full: Bool, fresh: Bool
+        let id: CGWindowID, n: Int, pid: pid_t, app: String, title: String, frame: CGRect, place: Place, full: Bool, fresh: Bool; var hush = false
+        /// The title as Claude may see it: nothing of password apps and private windows, and no codes.
+        var told: String { hush ? "" : Secret.hide(title) }
         static func == (a: Win, b: Win) -> Bool { a.id == b.id }
     }
     private static let lock = NSLock(); private static var numbers: [CGWindowID: Int] = [:], born: [CGWindowID: Date] = [:], last = 0, began = false
@@ -28,7 +30,7 @@ enum Windows {
             let level = (w[kCGWindowLayer as String] as? NSNumber)?.intValue ?? 0, t = title ?? (w[kCGWindowName as String] as? String ?? "")
             guard (0..<24).contains(level), (w[kCGWindowAlpha as String] as? NSNumber)?.doubleValue ?? 1 > 0.05, f.width >= 90, f.height >= 60, r.activationPolicy == .regular || !t.isEmpty else { return }
             seen.insert(i); if numbers[i] == nil { last += 1; numbers[i] = last; born[i] = start ? .distantPast : Date() }
-            out.append(Win(id: i, n: numbers[i]!, pid: pid, app: name(r), title: Apps.tidy(t), frame: f, place: p, full: f.width >= screen.width && f.height >= screen.height - 1, fresh: Date().timeIntervalSince(born[i]!) < 90))
+            out.append(Win(id: i, n: numbers[i]!, pid: pid, app: name(r), title: Apps.tidy(t), frame: f, place: p, full: f.width >= screen.width && f.height >= screen.height - 1, fresh: Date().timeIntervalSince(born[i]!) < 90, hush: Guard.enter(r.bundleIdentifier ?? "") != .fine || Secret.closed(Apps.tidy(t))))
         }
         let d = Spaces.displays(), now = Set(d.map(\.now)), real = Set(now.flatMap { Spaces.content($0, hidden: false) })
         for w in info { if let i = (w[kCGWindowNumber as String] as? NSNumber)?.uint32Value, w[kCGWindowIsOnscreen as String] as? Bool == true, real.isEmpty || real.contains(i) { add(i, .here) } }          // macOS lists these front to back
@@ -49,7 +51,7 @@ enum Windows {
         let x = w.frame.midX / s.width, y = w.frame.midY / s.height, v = y < 0.4 ? "top" : y > 0.6 ? "bottom" : "", h = x < 0.4 ? "left" : x > 0.6 ? "right" : "", at = v + (v.isEmpty || h.isEmpty ? "" : " ") + h
         return "\(size), \(Int(w.frame.width))×\(Int(w.frame.height))" + (k > 0.65 ? "" : at.isEmpty ? ", in the middle" : ", \(at)")
     }
-    private static func line(_ w: Win, _ s: CGSize, where p: Bool = true) -> String { "w\(w.n) \(w.app)" + (w.title.isEmpty || w.title == w.app ? "" : " “\(w.title.prefix(48))”") + (p ? ": \(looks(w, s))" : "") + (w.fresh ? ", just opened" : "") }
+    private static func line(_ w: Win, _ s: CGSize, where p: Bool = true) -> String { "w\(w.n) \(w.app)" + (w.told.isEmpty || w.told == w.app ? "" : " “\(w.told.prefix(48))”") + (p ? ": \(looks(w, s))" : "") + (w.fresh ? ", just opened" : "") }
     static func text(_ l: [Win], screen s: CGSize, idle: [String] = []) -> String {
         let here = l.filter { $0.place == .here }, away = l.filter { $0.place == .away }, small = l.filter { $0.place == .minimized }; if l.isEmpty { return "" }; var o = "\nOpen windows, front to back:"
         for (i, w) in here.prefix(12).enumerated() { o += "\n" + line(w, s) + (i == 0 ? " (in front)" : "") }
@@ -128,7 +130,7 @@ enum Windows {
     static func act(_ what: String, _ name: String, _ w: Int? = nil) -> (ok: Bool, say: String) {
         let win: Win; switch which(w, name, what) { case .one(let x): win = x; case .none(let why):
             if ["show", "restore"].contains(what), w == nil, let r = app(name), let u = r.bundleURL { let bad = Spaces.show(u, Windows.name(r)); return (bad == nil, bad ?? "\(Windows.name(r)) is in front.") }; return (false, why) }
-        guard let r = NSRunningApplication(processIdentifier: win.pid) else { return (false, "\(win.app) isn't running any more.") }; let s = NSScreen.screens.first?.frame.size ?? .zero, n = win.title.isEmpty || win.title == win.app ? win.app : "\(win.app) “\(win.title.prefix(40))”"
+        guard let r = NSRunningApplication(processIdentifier: win.pid) else { return (false, "\(win.app) isn't running any more.") }; let s = NSScreen.screens.first?.frame.size ?? .zero, n = win.told.isEmpty || win.told == win.app ? win.app : "\(win.app) “\(win.told.prefix(40))”"
         if what == "show" || what == "restore" { let bad = Spaces.show(win); return (bad == nil, bad ?? "\(n) is in front.") }
         if what == "close" { return close(win, r, n, s) }
         if win.place == .away || element(win) == nil { if let bad = Spaces.show(win) { return (false, bad) } }

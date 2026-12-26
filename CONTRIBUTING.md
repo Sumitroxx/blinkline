@@ -17,17 +17,28 @@ The self-test clicks nothing and sends nothing. [How Blinky works](docs/how-it-w
 
 | Part | Files in `Sources/` |
 |---|---|
-| Blinky: listening, deciding, acting | `Helper`, `Sound`, `Reflex`, `Aim`, `Hands`, `Watch`, `Learn` |
+| Blinky: deciding, acting | `Helper`, `Reflex`, `Aim`, `Hands`, `Watch`, `Files`, `Learn` |
+| Listening: microphone, both recognizers, the voice check | `Sound`, `SecondEar`, `Hearing`, `VoiceCheck` |
+| Tasks that go on by themselves, and their limits | `Goal` |
+| What was promised: times in words; the list; the file and the ringing | `Moment`, `Agenda`, `AgendaDesk` |
+| Jobs at a set time: deciding; the Mac around it | `Night`, `NightDesk` |
+| The milestones of such a task, what proves them, waiting and pauses | `Job` |
+| Phone control: tools, socket and permission rules; what each action does | `Phone`, `PhoneDesk` |
 | Blinky's safety check | `Guard`, in `Hands.swift` |
+| What your own request already allows | `Mandate` |
+| Notes of open tasks and ways that worked | `Memory` |
+| Hiding secrets; taking file changes back | `Secret`, `Undo` |
 | The panel: window, pages, cards | `Notch`, `PagesA`, `PagesB`, `Cards`, `Live` |
 | Chats and the ask box | `Chats` |
 | Tests | `SelfTest`, `Judge`, `Flow`, and `tests/` |
 
 ## Rules that don't bend
 
-- **Safety first.** A change to `Guard` needs a test in `SelfTest.swift`. Blinky must ask before it sends, pays, deletes or grants a permission, and must never type a password.
+- **Safety first.** A change to `Guard` needs a test in `SelfTest.swift`. Blinky must ask before it pays, deletes, grants a permission or runs code, and before it sends anything your own words didn't name. It must never type a password. The same goes for `Goal.harmless` and `Goal.own`, which decide what a task may answer or settle by itself, and for `Mandate`, which decides when a request was the yes. Its default is to ask.
+- **The phone gets no extra rights.** An action that sends, deletes, listens or ends something belongs in the group `sure` in `Phone.swift`, so the phone asks first.
 - **No sign-ins.** Nothing may read, copy or store a Claude sign-in or anything from the keychain.
 - **No tracking, and no new servers** without an issue that discusses it first.
+- **Text that is stored or leaves the Mac** goes through `Secret.hide`. What is stored also goes through `Memory.clean`, has mode 0600 and an end date.
 - **No private data** in code, tests, screenshots or logs. Use invented names.
 
 ## Sending a change

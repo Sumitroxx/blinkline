@@ -27,10 +27,13 @@ enum Apps {
         for r in NSWorkspace.shared.runningApplications where r.activationPolicy == .regular { if let u = r.bundleURL, let n = r.localizedName, seen.insert(clean(n) + u.path).inserted { out.append((n, u)) } }
         out.append(("Finder", URL(fileURLWithPath: "/System/Library/CoreServices/Finder.app"))); lock.lock(); list = out; read = Date(); busy = false; lock.unlock(); return out
     }
-    /// The exact name, or the start of it.
+    /// Without the maker and the year, as people say it: "Google Chrome" is Chrome, "Adobe Premiere Pro 2026" is Premiere Pro.
+    static func short(_ n: String) -> String { clean(n.replacingOccurrences(of: "^(Google|Microsoft|Adobe) +| +20\\d\\d$", with: "", options: .regularExpression)) }
+    private static let nick = ["vscode": "visualstudiocode", "systempreferences": "systemsettings"]
+    /// The exact name, the name without its maker, or the start of it.
     static func named(_ n: String, in l: [App]? = nil) -> App? {
-        let q = clean(n), l = l ?? all; guard q.count >= 2 else { return nil }
-        return l.first { clean($0.name) == q } ?? l.filter { clean($0.name).hasPrefix(q) }.min { $0.name.count < $1.name.count }
+        let c = clean(n), q = nick[c] ?? c, l = l ?? all; guard q.count >= 2 else { return nil }
+        return l.first { clean($0.name) == q } ?? l.first { short($0.name) == q } ?? l.filter { clean($0.name).hasPrefix(q) }.min { $0.name.count < $1.name.count }
     }
     /// The best guess for a name that was said, or nil when nothing comes close.
     static func find(_ n: String, in l: [App]? = nil) -> App? {

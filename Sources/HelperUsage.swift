@@ -41,7 +41,7 @@ final class HelperUsage: ObservableObject {
     init() { if let d = FileManager.default.contents(atPath: file), let l = try? JSONDecoder().decode([String: Day].self, from: d) { days = l }
         if let w = Prefs.d.array(forKey: "helperWeek") as? [Double], w.count == 2, w[1] + 7 * 86400 > Date().timeIntervalSince1970 { said = (w[0], w[1]) }
         // The claude command uses the usual folder, see UsageStore.places. No sign-in file is opened to find out whose that is.
-        account = UsageStore.places(Account.all.map(\.name)) { Paths.exists(Paths.home + "/" + $0) }.first { $0.value.isEmpty }?.key
+        account = UsageStore.places(Account.all.map(\.name), UsageStore.profiles) { Paths.exists(Paths.home + "/" + $0) }.first { $0.value.isEmpty }?.key
     }
     private func change(_ f: (inout Day) -> Void) {
         guard !Helper.testing, Helper.fake == nil else { return }; var d = days[HelperUsage.name.string(from: Date())] ?? Day(); f(&d); days[HelperUsage.name.string(from: Date())] = d

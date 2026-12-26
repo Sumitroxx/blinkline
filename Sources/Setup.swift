@@ -12,11 +12,12 @@ final class SetupStore: ObservableObject {
     @Published var uses = true
     @Published var alerts = true
     @Published var single = false
+    @Published var blinky = false
     var found: [Account] = []
 
     func begin(_ s: SetupStep, single one: Bool) {
         found = Account.all.isEmpty ? AccountStore.find() : Account.all
-        drafts = found.map { Draft(a: $0) }; uses = !found.isEmpty; alerts = Prefs.shared.ready ? ClaudeHook.on : true; single = one
+        drafts = found.map { Draft(a: $0) }; uses = !found.isEmpty; alerts = Prefs.shared.ready ? ClaudeHook.on : true; single = one; blinky = false
         withAnimation(Move.open) { NotchModel.shared.setup = s }
     }
     func add() { withAnimation(Move.tab) { drafts.append(Draft(a: Account(name: "Claude \(drafts.count + 1)", hex: Account.palette[drafts.count % Account.palette.count], app: "/Applications/Claude.app", profiles: []))) } }
@@ -27,8 +28,8 @@ final class SetupStore: ObservableObject {
     /// Saves the Claude step. Also switches on everything that was waiting for an account.
     func saveClaude() {
         AccountStore.shared.save(uses ? drafts.map(\.a) : [])
-        if uses, !drafts.isEmpty { if alerts != ClaudeHook.on { ClaudeHook.set(alerts) } } else if ClaudeHook.on, !Paths.legacy { ClaudeHook.set(false) }
-        if AccountStore.shared.on { ChatStore.shared.start(); Reroute.shared.start(); UsageStore.shared.fetch(); after(2) { TokenStore.shared.update(minGap: 0) } }
+        if uses, !drafts.isEmpty { if alerts != ClaudeHook.on, !ClaudeHook.set(alerts) { ControlStore.shared.say("Couldn't change Claude Code's settings") } } else if ClaudeHook.on, !Paths.legacy { ClaudeHook.set(false) }
+        if AccountStore.shared.on { ChatStore.shared.start(); Reroute.shared.start(); UsageStore.shared.fetch(force: true); after(2) { TokenStore.shared.update(minGap: 0) } }
         UsagePage.pick = Account.first.name; Prefs.shared.objectWillChange.send()
     }
     func next() {
@@ -40,9 +41,15 @@ final class SetupStore: ObservableObject {
         if n == .done { Live.shared.feel(.happy, 4); after(0.35) { Live.shared.sparkle() } }
     }
     func back() { haptic(); if let s = NotchModel.shared.setup, let p = SetupStep(rawValue: s.rawValue - 1) { withAnimation(Move.tab) { NotchModel.shared.setup = p } } }
+    /// Leaves one step that was opened on its own, without saving it.
+    func cancel() { haptic(); withAnimation(Move.open) { NotchModel.shared.setup = nil }; NotchModel.shared.unpin() }
     func finish() {
         Prefs.shared.ready = true
         withAnimation(Move.open) { NotchModel.shared.setup = nil }; if !single { NotchModel.shared.close() } else { NotchModel.shared.unpin() }
+        if blinky, !single {
+            blinky = false; let asked = Prefs.d.bool(forKey: "helperAsked"); Helper.shared.enabled = true
+            if Hands.allowed { after(1.2) { Bubble.shared.say("Blinky is on", "Tap the right Option key and say: open Safari") } } else if asked { after(0.5) { NotchModel.shared.open(.helper, pinned: true) } }
+        }
     }
 }
 
@@ -66,9 +73,9 @@ struct SetupPage: View {
             ZStack {
                 if !s.single { HStack(spacing: 6) { ForEach(SetupStep.allCases, id: \.self) { i in Capsule().fill(.primary.opacity(i == step ? 0.9 : 0.22)).frame(width: i == step ? 18 : 6, height: 6) } } }
                 HStack {
-                    if !s.single, step != .hello { Chip("Back") { s.back() } }
+                    if s.single { if step == .claude { Chip("Cancel") { s.cancel() } } } else if step != .hello { Chip("Back") { s.back() } }
                     Spacer()
-                    Button { s.next() } label: { Text(s.single ? "Save" : step == .hello ? "Set it up" : step == .done ? "Start using it" : "Continue").font(.system(size: 13.5, weight: .semibold)).foregroundStyle(.white).padding(.horizontal, 20).frame(height: 36).background(Color(hex: 0x3D7BFF).gradient, in: Capsule()) }.buttonStyle(Press()).keyboardShortcut(.defaultAction)
+                    Button { s.next() } label: { Text(s.single ? (step == .claude ? "Save" : "Done") : step == .hello ? "Set it up" : step == .done ? "Start using it" : "Continue").font(.system(size: 13.5, weight: .semibold)).foregroundStyle(.white).padding(.horizontal, 20).frame(height: 36).background(Color(hex: 0x3D7BFF).gradient, in: Capsule()) }.buttonStyle(Press()).keyboardShortcut(.defaultAction)
                 }
             }
         }.padding(.horizontal, 14).padding(.top, 2)
@@ -92,7 +99,7 @@ struct SetupPage: View {
                         HStack(spacing: 11) {
                             Button { s.color(d.id) } label: { Circle().fill(Color(hex: d.a.hex).gradient).frame(width: 20, height: 20) }.buttonStyle(Press(scale: 0.8)).accessibilityLabel("Change color")
                             TextField("Name", text: $d.a.name).textFieldStyle(.plain).font(.system(size: 13.5, weight: .semibold)).takesKeys()
-                            if s.drafts.count > 1 { Chip("", icon: "xmark") { let id = d.id; withAnimation(Move.tab) { s.drafts.removeAll { $0.id == id } } } }
+                            if s.drafts.count > 1 { Chip("", icon: "xmark", label: "Remove this account") { let id = d.id; withAnimation(Move.tab) { s.drafts.removeAll { $0.id == id } } } }
                         }.padding(.leading, 13).padding(.trailing, 6).frame(height: 40).background(.primary.opacity(0.07), in: Capsule())
                     }
                     HStack { if s.drafts.count < 4 { Chip("Add an account", icon: "plus") { s.add() } }; Spacer() }
@@ -137,6 +144,9 @@ struct SetupPage: View {
             title("You're all set", "Three things worth knowing")
             HStack(spacing: 10) {
                 tip("cursorarrow.rays", "Open", "Pointer to the top, or Control Option N"); tip("tray.and.arrow.down.fill", "Keep", "Drag any file up here"); tip("hand.draw.fill", "Move", "Swipe sideways with two fingers")
+            }
+            if AccountStore.shared.on, Paths.claude != nil, !Helper.shared.enabled, !prefs.hiddenPages.contains(Tab.helper.rawValue) {
+                Toggle2("Switch on Blinky", "Tap the right Option key and talk. macOS will ask for the microphone, speech, the screen and Accessibility.", s.blinky) { s.blinky = $0 }.padding(.horizontal, 14).padding(.vertical, 9).card()
             }
         }
     }

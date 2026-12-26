@@ -5,7 +5,10 @@ import UniformTypeIdentifiers
 
 enum Files {
     private static var hits: [Int: URL] = [:], count = 0; private static let lock = NSLock()
-    private static var back: (() -> String)?
+    /// What was moved, so a whole tidy-up can be taken back. job: the request it belongs to.
+    private static var log = Undo.load(Paths.share + "/undo.json"); static var job = ""
+    private static func note(_ u: URL, _ t: URL) { lock.lock(); log.note(u, t, job); log.save(Paths.share + "/undo.json"); lock.unlock() }
+    static func forget() { lock.lock(); log = Undo(); try? FileManager.default.removeItem(atPath: Paths.share + "/undo.json"); lock.unlock() }
     static let kinds: [String: String] = ["image": "kMDItemContentTypeTree == \"public.image\"", "screenshot": "kMDItemIsScreenCapture == 1", "pdf": "kMDItemContentTypeTree == \"com.adobe.pdf\"", "video": "kMDItemContentTypeTree == \"public.movie\"", "audio": "kMDItemContentTypeTree == \"public.audio\"",
         "document": "(kMDItemContentTypeTree == \"public.composite-content\" || kMDItemContentTypeTree == \"public.text\" || kMDItemContentTypeTree == \"org.openxmlformats.openxml\")", "spreadsheet": "(kMDItemContentTypeTree == \"public.spreadsheet\" || kMDItemFSName == \"*.csv\"c)", "presentation": "kMDItemContentTypeTree == \"public.presentation\"", "folder": "kMDItemContentTypeTree == \"public.folder\""]
     static let times = ["today": 0, "yesterday": 1, "week": 7, "month": 31, "year": 366]
@@ -46,6 +49,11 @@ enum Files {
         lock.lock(); defer { lock.unlock() }; if count > 900 { count = 0; hits = [:] }
         return (l.count > 12 ? "The newest 12 of \(l.count):\n" : "") + s.map { u, d in count += 1; hits[count] = u; return "f\(count) \(line(u, d))" }.joined(separator: "\n")
     }
+    /// "My latest video": the app's own search, with nothing of the model in it. Only the kind and the folder you said.
+    static func newest(_ ends: Set<String>, _ said: String) -> [String] {
+        guard let k = ends.contains("mp4") ? "video" : ends.contains("png") ? "image" : ends == ["pdf"] ? "pdf" : nil else { return [] }; let f = ["desktop", "downloads", "documents", "movies", "pictures"].first { said.contains($0) }.flatMap(folder)
+        return mdfind(query([], k, "month"), f).prefix(800).map { URL(fileURLWithPath: $0) }.map { ($0, date($0)) }.sorted { $0.1 > $1.1 }.prefix(3).map(\.0.path)
+    }
     private static func fits(_ u: URL, _ kind: String) -> Bool {
         guard let t = (try? u.resourceValues(forKeys: [.contentTypeKey]))?.contentType else { return kind.isEmpty || kind == "any" }
         switch kind { case "image": return t.conforms(to: .image); case "screenshot": return t.conforms(to: .image) && u.lastPathComponent.lowercased().contains("screen"); case "pdf": return t.conforms(to: .pdf); case "video": return t.conforms(to: .movie); case "audio": return t.conforms(to: .audio); case "folder": return t.conforms(to: .folder)
@@ -55,6 +63,8 @@ enum Files {
         let v = try? u.resourceValues(forKeys: [.fileSizeKey, .isDirectoryKey]), c = Calendar.current, t = d.formatted(date: .omitted, time: .shortened), day = c.isDateInToday(d) ? "today " + t : c.isDateInYesterday(d) ? "yesterday " + t : d.formatted(date: .abbreviated, time: .omitted)
         let where_ = u.deletingLastPathComponent().path.replacingOccurrences(of: NSHomeDirectory() + "/", with: "").replacingOccurrences(of: "Library/Mobile Documents/com~apple~", with: "iCloud ").replacingOccurrences(of: "iCloud CloudDocs", with: "iCloud Drive").replacingOccurrences(of: "Library/CloudStorage/", with: ""); return "“\(u.lastPathComponent)”" + (v?.isDirectory == true ? ", folder" : "") + ", in \(where_.isEmpty ? "home" : where_), \(day)" + (v?.fileSize.map { $0 > 0 ? ", " + ByteCountFormatter.string(fromByteCount: Int64($0), countStyle: .file) : "" } ?? "")
     }
+    /// The file that was copied last, or whose path was typed into a file chooser: it is about to be given to somebody.
+    static var given: (url: URL, copy: Int)?
     static func url(_ n: Int) -> URL? { lock.lock(); defer { lock.unlock() }; return hits[n].flatMap { FileManager.default.fileExists(atPath: $0.path) ? $0 : nil } }
 
     // MARK: doing something with one
@@ -66,17 +76,17 @@ enum Files {
     /// Not on the main thread. Returns what is true now, or what went wrong.
     static func act(_ what: String, _ u: URL?, to: String) -> (ok: Bool, say: String) {
         let m = FileManager.default
-        if what == "undo" { guard let b = back else { return (false, "There is nothing to undo.") }; back = nil; return (true, b()) }
+        if what == "undo" { lock.lock(); defer { lock.unlock() }; let r = log.back(job); log.save(Paths.share + "/undo.json"); return r }
         guard let u, mine(u.path) else { return (false, "That file isn't there any more. Search again.") }; let n = u.lastPathComponent
         func put(_ t: URL, _ say: String) -> (Bool, String) {
             guard !m.fileExists(atPath: t.path) else { return (false, "There is already something called “\(t.lastPathComponent)” there. Nothing was changed.") }
             do { try m.moveItem(at: u, to: t) } catch { return (false, "That didn't work: \(error.localizedDescription)") }; lock.lock(); for (k, v) in hits where v == u { hits[k] = t }; lock.unlock()
-            back = { do { try m.moveItem(at: t, to: u); return "“\(n)” is back where it was." } catch { return "It couldn't be put back: \(error.localizedDescription)" } }; return (true, say)
+            note(u, t); return (true, say)
         }
         switch what {
         case "open": return DispatchQueue.main.sync { NSWorkspace.shared.open(u) } ? (true, "Opened “\(n)”.") : (false, "No app here opens “\(n)”.")
         case "show": DispatchQueue.main.sync { NSWorkspace.shared.activateFileViewerSelecting([u]) }; return (true, "“\(n)” is selected in Finder.")
-        case "copy": DispatchQueue.main.sync { let b = NSPasteboard.general; b.clearContents(); b.writeObjects([u as NSURL]) }; return (true, "“\(n)” is copied. Command V puts it in a folder, a chat or a mail.")
+        case "copy": DispatchQueue.main.sync { let b = NSPasteboard.general; b.clearContents(); b.writeObjects([u as NSURL]); given = (u, b.changeCount) }; return (true, "“\(n)” is copied. Command V puts it in a folder, a chat or a mail. In an open file chooser: cmd+shift+g, then type \(u.path.hasPrefix(NSHomeDirectory() + "/") ? "~" + u.path.dropFirst(NSHomeDirectory().count) : u.path), return, return.")
         case "move":
             let d = folder(to) ?? Int(to.drop { !$0.isNumber }).flatMap(url) ?? mdfind("kMDItemContentTypeTree == \"public.folder\" && kMDItemDisplayName == \"\(to.filter { $0 != "\"" && $0 != "\\" })\"cd", nil).first.map { URL(fileURLWithPath: $0) }
             guard let d, (try? d.resourceValues(forKeys: [.isDirectoryKey]))?.isDirectory == true else { return (false, "I don't know the folder “\(to)”. Find it first, then give its number.") }; return put(d.appendingPathComponent(n), "Moved “\(n)” to \(d.lastPathComponent).")
@@ -85,7 +95,7 @@ enum Files {
             return put(u.deletingLastPathComponent().appendingPathComponent(t), "It is called “\(t)” now.")
         case "trash":
             var r: NSURL?; do { try m.trashItem(at: u, resultingItemURL: &r) } catch { return (false, "That didn't work: \(error.localizedDescription)") }
-            if let t = r as URL? { back = { do { try m.moveItem(at: t, to: u); return "“\(n)” is back." } catch { return "It couldn't be put back: \(error.localizedDescription)" } } }; return (true, "“\(n)” is in the Trash. Undo brings it back.")
+            if let t = r as URL? { note(u, t) }; return (true, "“\(n)” is in the Trash. Undo brings it back.")
         default: return (false, "I can open, show, copy, move, rename, trash or undo.")
         }
     }

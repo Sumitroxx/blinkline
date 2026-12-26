@@ -210,7 +210,7 @@ struct PrompterView: View {
     @ObservedObject private var n = NoteStore.shared
     private final class Reel { var y = 0.0, last: Date?, height = 1.0, seen = 0 }
     @Local private var reel = Reel()
-    @Local private var camera = false
+    private var camera: Bool { n.camera }
     var body: some View {
         VStack(spacing: 12) {
             TimelineView(.animation(paused: !n.playing)) { t in
@@ -223,12 +223,12 @@ struct PrompterView: View {
             .background { if camera { CameraView().opacity(0.4).clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous)).frame(width: 628).transition(.opacity) } }
             .contentShape(Rectangle()).onTapGesture { n.playing.toggle() }
             HStack(spacing: 10) {
-                RoundButton(icon: n.playing ? "pause.fill" : "play.fill", on: true, tint: Color(hex: 0xE0457F), size: 36, label: nil) { n.playing.toggle() }
-                RoundButton(icon: "backward.end.fill", on: false, tint: .gray, size: 36, label: nil) { n.rewind += 1 }
-                RoundButton(icon: "video.fill", on: camera, tint: Color(hex: 0x3D9BFF), size: 36, label: nil) { Camera.ask { ok in withAnimation(Move.soft) { camera = ok && !camera } } }
+                RoundButton(icon: n.playing ? "pause.fill" : "play.fill", on: true, tint: Color(hex: 0xE0457F), size: 36, label: nil, says: n.playing ? "Pause" : "Play") { n.playing.toggle() }
+                RoundButton(icon: "backward.end.fill", on: false, tint: .gray, size: 36, label: nil, says: "Back to the start") { n.rewind += 1 }
+                RoundButton(icon: "video.fill", on: camera, tint: Color(hex: 0x3D9BFF), size: 36, label: nil, says: "Camera") { Camera.ask { ok in withAnimation(Move.soft) { n.camera = ok && !n.camera } } }
                 FatSlider(icon: "hare.fill", value: (n.speed - 8) / 112, tint: Color(hex: 0xF4F4F7), label: "Speed", set: { n.speed = 8 + $0 * 112 }, tap: {})
                 FatSlider(icon: "textformat.size", value: (n.size - 16) / 32, tint: Color(hex: 0xF4F4F7), label: "Text size", set: { n.size = 16 + $0 * 32 }, tap: {})
-                Chip("Done", icon: "xmark") { withAnimation(Move.open) { n.prompting = false; n.playing = false } }
+                Chip("Done", icon: "xmark") { withAnimation(Move.open) { n.prompting = false; n.playing = false; n.camera = false } }
             }
         }
     }
@@ -364,7 +364,7 @@ struct SettingsPage: View {
                 Chip("Pages", icon: "square.grid.2x2.fill") { SetupStore.shared.begin(.pages, single: true) }
                 if AccountStore.shared.on { Chip("Widgets", icon: "rectangle.on.rectangle", on: !cards.hidden) { cards.toggle() } }
                 Spacer(); Text("Control Option N opens it").quiet(11.5).lineLimit(1).fixedSize(); Spacer()
-                Chip("Quit", icon: "power") { NSApp.terminate(nil) }
+                Chip("Quit", icon: "power") { NightDesk.shared.quit(); NSApp.terminate(nil) }
             }.arrive(3)
         }
     }
